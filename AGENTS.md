@@ -4,8 +4,10 @@ ADAP (Agentic Developer Autonomy Platform) é um IDP agêntico, sem portal nem f
 O agente ADAP, em Agno, recebe pedidos por chat ou ticket, raciocina com ferramentas só de
 leitura e só escreve abrindo um PR GitOps em rascunho: um humano aprova e o Argo CD aplica.
 
-**Fase atual: só a base do repositório.** Código do agente, skills de domínio, PRD, ADR,
-ofertas, deploy e credenciais reais estão fora. Se um pedido exigir isso, pare e pergunte.
+**Fase atual: v0.1.0, núcleo.** O agente `adap` é livre por dentro e travado na saída
+([ADR-0001](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md)). O que não foi validado
+está em [docs/debito.md](docs/debito.md). Deploy, credenciais reais e aplicar qualquer coisa em
+nuvem estão fora: se um pedido exigir isso, pare e pergunte.
 
 <!-- engineering-context:adap -->
 Read [this authorized context](docs/context/adap/INDEX.md) when working in this project.
@@ -18,9 +20,13 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `docs/context/adap/` | Objetivo, escopo, não-objetivos, limites de dados e fontes (gerado pela project-context-architect). |
 | `docs/agno-template.md` | Como o AgentOS do template funciona: onde cada mudança entra, storage, sandboxes. |
 | `docs/agno-template-readme.md` | Como subir, operar e fazer deploy do AgentOS (README original do template). |
+| `docs/adr/` | Decisões de arquitetura (ADR). |
+| `docs/debito.md` | Backlog do que foi decidido e ainda não validado. |
 | `docs/superpowers/plans/` | Planos de implementação aprovados. |
+| `adap/` | Núcleo: catálogo de demandas, saída travada (PR GitOps draft) e ferramentas do agente. |
+| `plugins/` | Uma pasta por capacidade (demanda), gerada pela agent-folder-architect. |
 | `app/` | Wiring do AgentOS: registro, interfaces, Company, modelos, sandbox. |
-| `agents/` | Agentes Agno. O agente ADAP entra aqui na próxima fase. |
+| `agents/` | Agentes Agno. `adap.py` é o agente ADAP. |
 | `evals/` | Avaliações de comportamento dos agentes (gastam chamadas de modelo). |
 | `db/` | Banco PostgreSQL compartilhado e adaptadores de conhecimento. |
 | `scripts/` | Setup, validação, gates de segurança. |
@@ -104,18 +110,16 @@ O projeto está registrado como **adap-agentic** (passe `project="adap-agentic"`
 ## Como criar uma capacidade nova (plugin)
 
 O ADAP é modular como o Backstage: núcleo pequeno e cada capacidade (AKS, APIM, repo com
-pipeline…) numa pasta própria com skill, ferramentas, validadores e templates. A pasta é
-gerada pela agent-folder-architect no layout `hermes`, o formato de `SKILL.md` que o
-`LocalSkills` do Agno carrega. As pastas de capacidade não se misturam com `.agents/skills/`.
+pipeline…) numa pasta própria com guia, schema e templates. A pasta é gerada pela
+agent-folder-architect no layout `hermes`. O agente lê o `SKILL.md` pela ferramenta
+`descrever_demanda`, não pelo `LocalSkills` do Agno, que pode executar scripts.
+As pastas de capacidade não se misturam com `.agents/skills/`.
 
-```sh
-A=.agents/skills/agent-folder-architect/scripts/architect.py
-python3 $A create   --spec BLUEPRINT.json --root plugins --layout hermes           # mostra o plano
-python3 $A create   --spec BLUEPRINT.json --root plugins --layout hermes --apply   # grava
-python3 $A validate --spec BLUEPRINT.json --folder plugins/<slug> --layout hermes
-```
+Uma capacidade é um tipo de demanda: `assets/demand.yaml` (schema fechado: sem campo extra,
+toda string com `enum` ou `pattern` ancorado), um template de instância kro e a RGD com os
+recursos ASO. O núcleo `adap/` não muda. Passo a passo em [plugins/README.md](plugins/README.md);
+copie um blueprint de `plugins/.blueprints/`.
 
-Comece pelo exemplo `.agents/skills/agent-folder-architect/assets/blueprint-exemplo.json`.
 Ignore `${HERMES_SKILL_DIR}` nas skills: rode os scripts pelo caminho do repo.
 
 ## Como verificar

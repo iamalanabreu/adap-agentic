@@ -9,39 +9,19 @@ AgentOS: a self-improving agent platform
 - No issues logged yet.
 
 ## Decisions
-- Hooks: gitleaks e gate de identidade ficam no pre-push (pre-commit framework); o pre-commit do git é do projectmem.
-- Skills de terceiros em .agents/skills/ ficam como vieram: fora do ruff e do mypy.
-- CLAUDE.md é uma linha (@AGENTS.md); o guia original do template foi para docs/agno-template.md.
+- ADR-0001: agente livre por dentro (só leitura), travado na saída (abrir_pr_gitops abre PR draft; humano aprova; Argo aplica) [docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md]
+- Demanda como dado: plugins/<slug>/assets/demand.yaml com schema fechado (additionalProperties false, string só com enum ou pattern ancorado); saída é instância kro em instances/; RGD do plugin compõe ASO [adap/catalog.py]
 
 ## Notes
-- chore: importa o template agentos-docker (commit 0f29d2c)
-- docs: plano de implementação da base
-- feat: instala as skills obrigatórias e a beautify-github-readme
-- docs: contexto do projeto gerado pela project-context-architect
-- New feature: feat: plugins, MCP, graphify e projectmem no escopo do projeto [scripts/setup-claude.sh]
-- New feature: feat: gitleaks e gate de identidade no pre-push, CI mínima e Claude no GitHub [scripts/check-commit-identity.sh]
+- Agno Skills (LocalSkills) expõe get_skill_script(execute=True): o agente adap não recebe skills=; lê SKILL.md via descrever_demanda
+- Importar agents/adap.py exige Postgres (app.registry conecta no import); testes conferem a fiação por AST
 
 ## Key files
-- `AGENTS.md`
-- `CLAUDE.md`
-- `compose.yaml`
-- `scripts/generate_requirements.sh`
-- `app/main.py`
-- `scripts/entrypoint.sh`
-- `app/sandbox.py`
-- `.mcp.json`
-- `scripts/aws.py`
-- `db/url.py`
-- `.agents/skills/deploy-platform/SKILL.md`
-- `agents/engineers.py`
-- `.agents/skills/create-agent/SKILL.md`
-- `app/company.py`
-- `compose.prod.yaml`
-- `evals/__main__.py`
-- `evals/cases.py`
-- `.agents/skills/review-and-improve/SKILL.md`
-- `app/__init__.py`
-- `docs/scaling.md`
+- `docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md`
+- `adap/catalog.py`
+- `/assets/demand.yaml`
+- `SKILL.md`
+- `agents/adap.py`
 
 ## Open questions
 - None logged yet.

@@ -8,9 +8,10 @@ um repo com pipeline) por chat ou ticket. O agente conhece os padrões e guardra
 plataforma, monta a mudança e abre um PR GitOps em rascunho. Uma pessoa aprova e o Argo CD aplica.
 
 > [!NOTE]
-> **Fase atual: base do repositório.** Ainda não há agente ADAP aqui. Esta fase entrega o
-> template AgentOS, as skills, os plugins, a memória e os gates de segurança para construir
-> o agente com Claude Code. Veja o [contexto do projeto](docs/context/adap/CONTEXT.md).
+> **v0.1.0: núcleo.** O agente `adap` atende quatro demandas (Storage Account, AKS, APIM e
+> repo com pipeline) e entrega cada uma como PR GitOps em rascunho. Nada foi aplicado em
+> nuvem real ainda; veja a [decisão](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md)
+> e o [débito](docs/debito.md).
 
 ## Como funciona
 
