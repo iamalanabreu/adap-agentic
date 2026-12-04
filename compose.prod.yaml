@@ -1,0 +1,37 @@
+# Production override — same platform, JWT auth on, no dev conveniences.
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+#
+# Switches RUNTIME_ENV to prd (JWT auth on — the app refuses to serve without
+# JWT_VERIFICATION_KEY or JWT_JWKS_FILE; see "Run in production" in README.md),
+# drops the dev bind mount and hot reload so the container runs the code baked
+# into the image, and reads AGENTOS_URL from .env so the scheduler reaches the
+# platform over its public URL. MCP_CONNECT_SECRET passes through the same way
+# — set it in .env and /mcp serves its own OAuth for chat-app connectors.
+#
+# The `!reset` tag (Docker Compose v2.24+) removes the dev bind mount instead
+# of merging with it; `!override` (v2.24.4+) replaces the ports list below so
+# Postgres rebinds to 127.0.0.1 instead of gaining a second mapping.
+# Compose passes .env through unchanged, placeholders included. Replace the
+# OPENAI_API_KEY placeholder and fill any optional keys you enable before
+# starting production; there is no script that strips placeholder values.
+services:
+  agentos-api:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    volumes: !reset []
+    environment:
+      RUNTIME_ENV: prd
+      SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-agentcore}
+      AGNO_DEBUG: "False"
+      AGENTOS_URL: ${AGENTOS_URL:-http://127.0.0.1:8000}
+      MCP_CONNECT_SECRET: ${MCP_CONNECT_SECRET:-}
+
+  # Keep Postgres bound to loopback for host-side GUI/psql access.
+  # Publishing it on all interfaces would expose it through Docker's
+  # iptables rules, which can bypass ufw-style host firewalls:
+  # containers still reach it over the compose network, and host-side tools
+  # (psql, python -m evals) still connect via localhost. Set a strong DB_PASS
+  # in .env — the dev default is ai/ai.
+  agentos-db:
+    ports: !override
+      - "127.0.0.1:5432:5432"
