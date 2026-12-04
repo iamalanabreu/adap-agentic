@@ -1,0 +1,29 @@
+name: PR Lint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: título do PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: "Formato: tipo(escopo opcional): descrição"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "$TITLE" =~ ^(feat|fix|docs|test|refactor|chore)(\([a-z0-9._-]+\))?!?:\ .+ ]]; then
+            echo "Título ok: $TITLE"
+          else
+            echo "Título inválido: '$TITLE'"
+            echo "Use feat:, fix:, docs:, test:, refactor: ou chore: seguido de espaço e descrição."
+            exit 1
+          fi

@@ -26,7 +26,8 @@ namespaces = false
 
 [tool.ruff]
 line-length = 120
-exclude = [".venv*", "*.md"]
+# .agents/skills: skills de terceiros copiadas como vieram (não reformatar).
+exclude = [".venv*", "*.md", ".agents"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
@@ -40,4 +41,4 @@ no_implicit_optional = true
 warn_unused_configs = true
 plugins = ["pydantic.mypy"]
 # tmp/ is untracked scratch space — never part of the validated tree.
-exclude = [".venv*", "tmp"]
+exclude = [".venv*", "tmp", ".agents"]

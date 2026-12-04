@@ -1,0 +1,77 @@
+name: Claude Code
+
+# @claude em issue ou PR. Com a palavra "review" num PR, faz revisão.
+# Repo público: só OWNER, MEMBER ou COLLABORATOR disparam (ninguém de fora gera custo).
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  claude:
+    if: |
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association) &&
+      ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body || '', '@claude')) ||
+       (github.event_name == 'issues' && (contains(github.event.issue.body || '', '@claude') || contains(github.event.issue.title, '@claude'))))
+    concurrency:
+      group: claude-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Modo (revisão ou assistente)
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_URL: ${{ github.event.issue.pull_request.url || '' }}
+          BODY: ${{ github.event.comment.body || github.event.review.body || github.event.issue.body || '' }}
+        run: |
+          is_pr=false
+          case "$EVENT_NAME" in
+            pull_request_review_comment|pull_request_review) is_pr=true ;;
+            issue_comment) [ -n "$PR_URL" ] && is_pr=true ;;
+          esac
+          if [ "$is_pr" = true ] && grep -iqE '\breview\b' <<<"$BODY"; then
+            echo "mode=review" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=assistant" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Claude (revisão)
+        if: steps.mode.outputs.mode == 'review'
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          plugin_marketplaces: https://github.com/anthropics/claude-code.git
+          plugins: |
+            code-review@claude-code-plugins
+          use_sticky_comment: true
+
+      - name: Claude (assistente)
+        if: steps.mode.outputs.mode == 'assistant'
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
