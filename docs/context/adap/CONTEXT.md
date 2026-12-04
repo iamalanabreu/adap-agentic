@@ -3,15 +3,17 @@
 Context id: `adap`. Type: `ai`.
 
 ## Objective
-Base do repositório para construir, com Claude Code, o agente ADAP em Agno: um IDP agêntico, sem portal nem formulário, em que o agente propõe e humanos aprovam.
+Construir, com Claude Code, o agente ADAP em Agno: um IDP agêntico, sem portal nem formulário, livre por dentro (ferramentas só de leitura) e travado na saída (uma ferramenta de escrita validada que abre PR GitOps em rascunho).
 
 ## Authorized scope
 - A base do repositório: template AgentOS, skills de desenvolvimento, plugins do Claude Code, MCP, memória do projeto e mapa do código.
 - Segurança da base: gitleaks no pre-push e na CI, gate de identidade de commit e segredos só no GitHub.
+- Núcleo do agente ADAP (adap/, agents/adap.py): catálogo de demandas como dado, ferramentas de leitura e a única ferramenta de escrita (PR GitOps em rascunho), conforme docs/adr/0001.
+- Plugins de capacidade em plugins/ (recurso cloud, AKS, APIM, repo com pipeline): demand.yaml, instância kro e ResourceGraphDefinition com ASO.
 
 ## Non-goals
-- Código do agente ADAP, skills de domínio (AKS, APIM, repo com pipeline) e ofertas.
-- PRD, ADR, deploy, credenciais reais e acesso de escrita a Azure ou a qualquer serviço externo.
+- Aplicar mudanças em cluster ou nuvem: só o Argo CD aplica, depois de aprovação humana.
+- Portal, formulários, PRD, deploy em produção e credenciais reais no repositório.
 
 ## Declared technology decisions
 - runtime: Agno 3.1.12 / AgentOS (FastAPI, porta 8000)
@@ -40,11 +42,11 @@ Base do repositório para construir, com Claude Code, o agente ADAP em Agno: um 
 - Marketplace claude-skills: https://github.com/alirezarezvani/claude-skills [inspected]
 
 ## Acceptance contract
-- docker compose up -d e GET /health em localhost:8000 respondem ok.
-- graphify indexa o código e responde consultas; pjm status mostra o projeto.
-- claude plugin list mostra os 5 plugins habilitados no escopo do projeto.
+- pytest -q tests passa sem chave de modelo, cobrindo catálogo, saída travada e ferramentas do agente.
+- Entrada fora do schema de uma demanda nunca chega à API do GitHub; todo PR aberto é draft.
+- O agente adap tem só ferramentas de leitura mais abrir_pr_gitops, e nenhuma que execute script.
 - gitleaks barra um push com segredo falso e o gate barra commit com outro e-mail.
-- Uma sessão nova, só com o AGENTS.md, acha contexto, skills, plugins, memória e o AgentOS.
+- Uma sessão nova, só com o AGENTS.md, acha contexto, ADR, plano, débito, plugins e o AgentOS.
 
 ## Execution state
 This context package is documentation, not a deployed application. No build, provider,
