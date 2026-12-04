@@ -21,7 +21,7 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["agents*", "app*", "db*", "evals*", "teams*"]
+include = ["adap*", "agents*", "app*", "db*", "evals*", "teams*"]
 namespaces = false
 
 [tool.ruff]
@@ -42,3 +42,7 @@ warn_unused_configs = true
 plugins = ["pydantic.mypy"]
 # tmp/ is untracked scratch space — never part of the validated tree.
 exclude = [".venv*", "tmp", ".agents"]
+
+[[tool.mypy.overrides]]
+module = ["yaml", "jsonschema"]
+ignore_missing_imports = true
