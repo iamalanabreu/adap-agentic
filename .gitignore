@@ -84,3 +84,6 @@ package-lock.json
 
 # Optional: local PyPI creds (uncomment if you ever create it)
 # .pypirc
+
+# Backups locais das skills project-context-architect / agent-folder-architect
+.architect-backups/

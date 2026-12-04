@@ -181,3 +181,6 @@ custom isolation, scorers or cleanup machinery by default.
 
 Record checks and limits in `tmp/VERIFY.md`, separating static, deterministic, model,
 container and hosted results. Do not infer deployed readiness from local checks.
+
+<!-- engineering-context:adap -->
+Read [this authorized context](docs/context/adap/INDEX.md) when working in this project.
