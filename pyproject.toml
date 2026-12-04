@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["mypy", "ruff"]
+dev = ["mypy", "ruff", "pytest==9.2.0", "pre-commit==4.7.0", "graphifyy==0.9.126", "projectmem==0.3.7"]
 
 [build-system]
 requires = ["setuptools"]

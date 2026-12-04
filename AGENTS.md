@@ -184,3 +184,57 @@ container and hosted results. Do not infer deployed readiness from local checks.
 
 <!-- engineering-context:adap -->
 Read [this authorized context](docs/context/adap/INDEX.md) when working in this project.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+<!-- >>> projectmem bridge >>> -->
+## projectmem (MANDATORY)
+
+This project uses projectmem for persistent memory + workflow rules.
+
+This project is registered with projectmem as **adap-agentic**.
+Pass `project="adap-agentic"` on any projectmem tool call.
+
+SESSION START — call `start_session()` once, BEFORE answering ANY
+question about this project. It returns the project's mandatory
+workflow rules, the memory summary and the current plan in one
+response. Do NOT answer from conversation history or by re-reading
+package.json / README / source files. Call `get_project_map()` only
+when the file layout matters.
+
+BEFORE modifying ANY file:
+  - Call `precheck_file(file_path)` — check failure history first.
+
+DURING work — use MCP write tools, NEVER edit `.projectmem/`
+files directly via filesystem write:
+  - On a bug discovery → `log_issue(summary, location)`.
+  - After each fix attempt → `record_attempt(summary, outcome, issue_id)`.
+  - After confirmation → `record_fix(summary, issue_id)`.
+    Pass the id `log_issue` returned: while several issues are open,
+    both calls are refused without it.
+  - On a design choice → `add_decision(summary)`.
+  - On a gotcha / setup detail → `add_note(summary)`.
+  - When a new decision REPLACES an older one → pass
+    `supersedes="<old event id>"` to `add_decision`. The log stays
+    append-only; the old decision is tagged retired and drops out of
+    summary.md, so the summary never shows two answers to the same
+    question. add_decision replies with each decision's id;
+    search_events(query) finds older ones.
+
+Editing `.projectmem/summary.md` or `.projectmem/PROJECT_MAP.md`
+directly bypasses event logging and breaks audit replay. The
+summary file regenerates from `events.jsonl` automatically — write
+via the MCP tools and the summary will follow.
+
+Do not re-scan source files when MCP tools can give you the same
+answer for a fraction of the tokens a re-scan costs. This is not optional.
+<!-- <<< projectmem bridge <<< -->

@@ -3,6 +3,15 @@
     "agno-docs": {
       "type": "http",
       "url": "https://docs.agno.com/mcp"
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "projectmem": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--no-sync", "python", "-m", "projectmem.mcp_server"]
     }
   }
 }
