@@ -1,0 +1,11 @@
+apiVersion: kro.run/v1alpha1
+kind: AksCluster
+metadata:
+  name: $name
+  namespace: $team
+spec:
+  team: $team
+  environment: $environment
+  location: $location
+  nodeCount: $nodeCount
+  vmSize: $vmSize

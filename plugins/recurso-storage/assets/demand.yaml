@@ -1,0 +1,50 @@
+id: recurso-storage
+title: Storage Account
+description: Usar quando um time pedir armazenamento de objetos ou arquivos na Azure
+  (Storage Account), em qualquer ambiente.
+example:
+  name: pagamentosdados
+  team: pagamentos
+  environment: hml
+  location: brazilsouth
+  redundancy: Standard_LRS
+inputs:
+  type: object
+  additionalProperties: false
+  required:
+  - name
+  - team
+  - environment
+  - location
+  - redundancy
+  properties:
+    name:
+      type: string
+      pattern: ^[a-z0-9]{3,24}$
+      description: 'Nome global da conta: 3 a 24 minúsculas ou dígitos.'
+    team:
+      type: string
+      pattern: ^[a-z][a-z0-9-]{1,30}$
+      description: Time dono (vira o namespace da instância).
+    environment:
+      type: string
+      enum:
+      - dev
+      - hml
+      - prd
+      description: Ambiente.
+    location:
+      type: string
+      enum:
+      - brazilsouth
+      - eastus2
+      description: Regiões aprovadas pela plataforma.
+    redundancy:
+      type: string
+      enum:
+      - Standard_LRS
+      - Standard_ZRS
+      description: Redundância. prd usa ZRS.
+outputs:
+- path: instances/recurso-storage/$environment/$team/$name.yaml
+  template: instance.yaml

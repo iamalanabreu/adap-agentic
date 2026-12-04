@@ -1,0 +1,11 @@
+apiVersion: kro.run/v1alpha1
+kind: RepoPipeline
+metadata:
+  name: $name
+  namespace: $team
+spec:
+  team: $team
+  environment: $environment
+  location: $location
+  template: $template
+  visibility: $visibility
