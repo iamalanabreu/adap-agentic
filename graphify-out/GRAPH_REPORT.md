@@ -1,17 +1,17 @@
-# Graph Report - adap-agentic  (2026-12-04)
+# Graph Report - adap-agentic  (2026-12-05)
 
 ## Corpus Check
-- 159 files · ~65,970 words
+- 160 files · ~66,447 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 7, .toml 1, .env 1)
 
 ## Summary
-- 1500 nodes · 2161 edges · 120 communities (100 shown, 20 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 61 edges (avg confidence: 0.9)
+- 1511 nodes · 2184 edges · 120 communities (101 shown, 19 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 58 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1c901185`
+- Built from commit: `e23e2729`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,7 +35,7 @@
 - interface
 - interface
 - spec
-- engineers.py
+- recurso-storage/assets/platform/rgd.yaml
 - mcp_check.sh
 - .mcp.json
 - entrypoint.sh
@@ -114,7 +114,7 @@
 - Hybrid SVG composition
 - cluster-aks/assets/instance.yaml
 - spec
-- example
+- spec
 - repo-pipeline/assets/instance.yaml
 - spec
 - Prompt mestre — Criar uma pasta operacional inteligente
@@ -133,10 +133,10 @@
 - tests/README.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `DemandError` - 25 edges
+1. `DemandError` - 23 edges
 2. `load()` - 23 edges
-3. `file_content()` - 19 edges
-4. `SandboxDeployment` - 19 edges
+3. `SandboxDeployment` - 19 edges
+4. `file_content()` - 19 edges
 5. `build_frames()` - 18 edges
 6. `propose()` - 18 edges
 7. `BlueprintError` - 16 edges
@@ -149,21 +149,21 @@
   AGENTS.md → adap/tools.py
 - `Decisão` --references--> `abrir_pr_gitops()`  [INFERRED]
   docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md → adap/tools.py
-- `Débito da v0.1.0` --references--> `abrir_pr_gitops()`  [INFERRED]
-  docs/debito.md → adap/tools.py
 - `plugins/` --references--> `descrever_demanda()`  [INFERRED]
   plugins/README.md → adap/tools.py
 - `agents/` --references--> `default_model()`  [INFERRED]
   agents/README.md → app/settings.py
+- `1. Find the agent worth building` --references--> `default_model()`  [INFERRED]
+  .agents/skills/create-agent/SKILL.md → app/settings.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (120 total, 20 thin omitted)
+## Communities (120 total, 19 thin omitted)
 
 ### Community 0 - "scaffold.py"
-Cohesion: 0.07
-Nodes (30): main(), mapped(), render(), rewrite(), validate(), BlueprintError, bullets(), create_folder() (+22 more)
+Cohesion: 0.06
+Nodes (35): main(), mapped(), render(), rewrite(), validate(), BlueprintError, bullets(), create_folder() (+27 more)
 
 ### Community 1 - "aws.py"
 Cohesion: 0.08
@@ -186,8 +186,8 @@ Cohesion: 0.06
 Nodes (35): _check_closed_schema(), _check_path(), Demand, DemandError, load(), plan(), propose(), call() (+27 more)
 
 ### Community 6 - "sandbox.py"
-Cohesion: 0.20
-Nodes (4): agentcore_sandbox(), docker_sandbox(), sandbox_env(), sandbox_provider()
+Cohesion: 0.11
+Nodes (6): create_claude_engineer(), create_codex_engineer(), agentcore_sandbox(), docker_sandbox(), sandbox_env(), sandbox_provider()
 
 ### Community 7 - "steps"
 Cohesion: 0.05
@@ -198,16 +198,16 @@ Cohesion: 0.14
 Nodes (22): Base do repositório adap-agentic: plano de implementação, Global Constraints, Review Focus, Tarefa 1: Template e identidade, Tarefa 2: Skills obrigatórias e beautify-github-readme, Tarefa 3: Contexto do projeto, Tarefa 4: Plugins, MCP, graphify e projectmem, Tarefa 5: Segurança e CI (+14 more)
 
 ### Community 9 - "main.py"
-Cohesion: 0.17
-Nodes (3): attach_interfaces(), mcp_auth(), AgentOS
+Cohesion: 0.14
+Nodes (4): attach_interfaces(), mcp_auth(), manager_model(), AgentOS
 
 ### Community 10 - "manifest"
 Cohesion: 0.12
 Nodes (16): description, quick_prompts, description, quick_prompts, description, quick_prompts, description, quick_prompts (+8 more)
 
 ### Community 12 - "default_model"
-Cohesion: 0.16
-Nodes (5): agents/, 1. Find the agent worth building, default_model(), manager_model(), main()
+Cohesion: 0.29
+Nodes (4): agents/, 1. Find the agent worth building, default_model(), main()
 
 ### Community 13 - "environment"
 Cohesion: 0.15
@@ -230,8 +230,12 @@ Cohesion: 0.40
 Nodes (4): interface, default_prompt, display_name, short_description
 
 ### Community 18 - "spec"
-Cohesion: 0.06
-Nodes (33): apiVersion, kind, metadata, name, name, id, template, apiVersion (+25 more)
+Cohesion: 0.14
+Nodes (14): name, name, accessTier, allowBlobPublicAccess, kind, minimumTlsVersion, owner, sku (+6 more)
+
+### Community 19 - "recurso-storage/assets/platform/rgd.yaml"
+Cohesion: 0.18
+Nodes (11): apiVersion, kind, metadata, name, id, template, spec, resources (+3 more)
 
 ### Community 21 - ".mcp.json"
 Cohesion: 0.40
@@ -294,16 +298,16 @@ Cohesion: 0.08
 Nodes (25): description, enum, type, properties, description, enum, type, description (+17 more)
 
 ### Community 45 - "properties"
-Cohesion: 0.08
-Nodes (25): description, enum, type, properties, description, enum, type, description (+17 more)
+Cohesion: 0.07
+Nodes (29): description, enum, type, inputs, additionalProperties, properties, required, type (+21 more)
 
 ### Community 47 - "AgentOS: The self-driving agent platform"
 Cohesion: 0.10
 Nodes (21): 1. Configure the host, 1. Start the platform, 2. Connect the UI, 2. Set up authentication, 3. Build your first agent, 3. Start the production services, AgentOS: The self-driving agent platform, Build and improve your agents (+13 more)
 
 ### Community 48 - "properties"
-Cohesion: 0.10
-Nodes (21): description, enum, type, properties, description, enum, type, description (+13 more)
+Cohesion: 0.08
+Nodes (25): description, enum, type, inputs, additionalProperties, properties, required, type (+17 more)
 
 ### Community 49 - "get_postgres_db"
 Cohesion: 0.11
@@ -346,8 +350,8 @@ Cohesion: 0.14
 Nodes (11): Context boundaries: adap, Acceptance contract, ADAP — Agentic Developer Autonomy Platform, Authorized scope, Constraints, Declared technology decisions, Execution state, Non-goals (+3 more)
 
 ### Community 59 - "servico-apim/SKILL.md"
-Cohesion: 0.19
-Nodes (8): apiVersion, kind, Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
+Cohesion: 0.24
+Nodes (6): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
 
 ### Community 60 - "Writing README SVGs"
 Cohesion: 0.15
@@ -370,8 +374,8 @@ Cohesion: 0.17
 Nodes (11): apiVersion, kind, metadata, name, namespace, spec, environment, location (+3 more)
 
 ### Community 65 - "template"
-Cohesion: 0.17
-Nodes (12): metadata, name, id, template, apiVersion, kind, spec, resources (+4 more)
+Cohesion: 0.14
+Nodes (14): apiVersion, kind, metadata, name, id, template, apiVersion, kind (+6 more)
 
 ### Community 66 - "projectmem AI Instructions"
 Cohesion: 0.17
@@ -386,8 +390,8 @@ Cohesion: 0.24
 Nodes (6): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
 
 ### Community 69 - "recurso-storage/assets/demand.yaml"
-Cohesion: 0.18
-Nodes (10): description, id, inputs, additionalProperties, required, type, outputs, path (+2 more)
+Cohesion: 0.15
+Nodes (12): description, example, environment, location, name, redundancy, team, id (+4 more)
 
 ### Community 70 - "recurso-storage/assets/instance.yaml"
 Cohesion: 0.18
@@ -406,8 +410,8 @@ Cohesion: 0.24
 Nodes (6): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
 
 ### Community 74 - "servico-apim/assets/demand.yaml"
-Cohesion: 0.18
-Nodes (10): description, id, inputs, additionalProperties, required, type, outputs, path (+2 more)
+Cohesion: 0.29
+Nodes (6): description, id, outputs, path, template, title
 
 ### Community 75 - "Extend an Agent"
 Cohesion: 0.20
@@ -509,9 +513,9 @@ Nodes (5): apiVersion, kind, metadata, name, namespace
 Cohesion: 0.33
 Nodes (6): spec, environment, location, nodeCount, team, vmSize
 
-### Community 101 - "example"
-Cohesion: 0.33
-Nodes (6): example, environment, location, name, redundancy, team
+### Community 101 - "spec"
+Cohesion: 0.25
+Nodes (8): apiVersion, kind, spec, environment, location, redundancy, schema, team
 
 ### Community 102 - "repo-pipeline/assets/instance.yaml"
 Cohesion: 0.33
@@ -563,23 +567,23 @@ Nodes (3): Informacoes pendentes, Pendências e suposições declaradas, Suposic
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `uv`, `AgentOS`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 901 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 903 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AgentOS: The self-driving agent platform` connect `AgentOS: The self-driving agent platform` to `agno-template-readme.md`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **Are the 12 inferred relationships involving `DemandError` (e.g. with `abrir_pr_gitops()` and `planejar_demanda()`) actually correct?**
-  _`DemandError` has 12 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Are the 10 inferred relationships involving `DemandError` (e.g. with `test_recusa_caminho_que_escapa()` and `test_recusa_entrada_fora_do_schema()`) actually correct?**
+  _`DemandError` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `scaffold.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06692242114236999 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _Cohesion score 0.05671466353217749 - nodes in this community are weakly interconnected._
 - **Are the 7 inferred relationships involving `file_content()` (e.g. with `.test_approved_example_requires_source_reference()` and `.test_expected_files_and_metadata()`) actually correct?**
   _`file_content()` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Should `aws.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.08163265306122448 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08418367346938775 - nodes in this community are weakly interconnected._
+- **Should `render_motion_gif.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._
