@@ -4,7 +4,7 @@ Estado inicial: **NAO EXECUTADO**. Estes itens sao contratos de verificação, n
 
 | ID | Critério | Metodo externo/observavel | Evidencia exigida | Severidade | Estado inicial |
 |---|---|---|---|---|---|
-| DEM-01 | planejar_demanda não devolve erro para as entradas finais | Resposta da ferramenta | JSON com arquivos | critical | NAO EXECUTADO |
+| DEM-01 | validar_manifestos não devolve erro para a proposta final | Resposta da ferramenta | JSON com arquivos | critical | NAO EXECUTADO |
 | DEM-02 | O PR aberto é draft e só contém arquivos de instances/ | Resposta de abrir_pr_gitops | URL do PR e lista de arquivos | critical | NAO EXECUTADO |
 
 ## Protocolo de execução

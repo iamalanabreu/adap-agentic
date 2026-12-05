@@ -9,12 +9,12 @@ description: "Usar quando um time pedir armazenamento de objetos ou arquivos na 
 
 ## Propósito
 
-Estruturar o pedido de Storage Account e entregá-lo como instância kro num PR GitOps em rascunho; um humano aprova e o Argo CD aplica.
+Caminho dourado para Storage Account: o agente propõe uma instância kro `StorageAccountRequest` (kro.run/v1alpha1) e a RGD da plataforma cria os recursos ASO com os padrões já fixados.
 
 ## Contexto e fonte de verdade
 
-- Contexto: Capacidade (plugin) do agente ADAP. O agente lê este guia com descrever_demanda; a única escrita é abrir_pr_gitops.
-- Fonte principal: assets/demand.yaml (schema) e assets/platform/rgd.yaml (padrões aplicados pela plataforma), versionados neste repositório.
+- Contexto: Caminho dourado opcional do agente ADAP (ADR-0002). O agente lê este guia com descrever_tipo; a trava na saída (schema + platform/policies) vale do mesmo jeito para qualquer recurso.
+- Fonte principal: assets/platform/rgd.yaml, versionado neste repositório e instalado no cluster pelo time de plataforma.
 
 ## Acionamento
 
@@ -28,18 +28,18 @@ Estruturar o pedido de Storage Account e entregá-lo como instância kro num PR 
 
 | Entrada | Obrigatória | Origem | Como validar |
 |---|---|---|---|
-| name | Sim | Conversa ou ticket de quem pediu | Nome global da conta: 3 a 24 minúsculas ou dígitos. Padrão: ^[a-z0-9]{3,24}$. |
-| team | Sim | Conversa ou ticket de quem pediu | Time dono (vira o namespace da instância). Padrão: ^[a-z][a-z0-9-]{1,30}$. |
-| environment | Sim | Conversa ou ticket de quem pediu | Ambiente. Valores: dev, hml, prd. |
-| location | Sim | Conversa ou ticket de quem pediu | Regiões aprovadas pela plataforma. Valores: brazilsouth, eastus2. |
-| redundancy | Sim | Conversa ou ticket de quem pediu | Redundância. prd usa ZRS. Valores: Standard_LRS, Standard_ZRS. |
+| metadata.name | Sim | Conversa ou ticket de quem pediu | Nome global da conta: 3 a 24 minúsculas ou dígitos. Padrão: ^[a-z0-9]{3,24}$. |
+| spec.team | Sim | Conversa ou ticket de quem pediu | Time dono (vira o namespace da instância). Padrão: ^[a-z][a-z0-9-]{1,30}$. |
+| spec.environment | Sim | Conversa ou ticket de quem pediu | Ambiente. Valores: dev, hml, prd. |
+| spec.location | Sim | Conversa ou ticket de quem pediu | Regiões aprovadas pela plataforma. Valores: brazilsouth, eastus2. |
+| spec.redundancy | Sim | Conversa ou ticket de quem pediu | Redundância. prd usa ZRS. Valores: Standard_LRS, Standard_ZRS. |
 
 ## Sequência de execução
 
 1. **Executar:** Entender o pedido e preencher as entradas; perguntar só o que faltar ou for ambíguo
    - **Comprovar por:** Valores confirmados com quem pediu na conversa
-2. **Executar:** Rodar planejar_demanda e mostrar os arquivos gerados
-   - **Comprovar por:** Resposta de planejar_demanda sem erro
+2. **Executar:** Montar a instância kro StorageAccountRequest (metadata.namespace = time) e rodar validar_manifestos até passar
+   - **Comprovar por:** Resposta de validar_manifestos com arquivos
 3. **Executar:** Com confirmação explícita, rodar abrir_pr_gitops com justificativa
    - **Comprovar por:** URL do PR draft (ou simulação, sem credencial)
 
@@ -63,7 +63,7 @@ Estruturar o pedido de Storage Account e entregá-lo como instância kro num PR 
 
 | Artefato | Critério de aceite |
 |---|---|
-| instances/recurso-storage/<environment>/<team>/<name>.yaml | Instância kro válida contra o schema da demanda, entregue num PR draft no repositório GitOps. |
+| instances/<team>/kro.run/storageaccountrequest-<name>.yaml | Instância kro que passa em validar_manifestos, entregue num PR draft no repositório GitOps. |
 
 ## Prova e conclusão
 
@@ -80,14 +80,10 @@ Classificar: erro de processo (alterar SKILL.md), ferramenta/fonte (alterar arqu
 - [Critérios objetivos](references/validation/CRITERIOS.md)
 - [Notas e aprendizado](references/notes.md)
 - [Pendências e suposições](references/pending.md)
-- [assets/demand.yaml](assets/demand.yaml)
-- [assets/instance.yaml](assets/instance.yaml)
 - [assets/platform/rgd.yaml](assets/platform/rgd.yaml)
 
 ## Portable resource manifest
 
-- [assets/demand.yaml](assets/demand.yaml)
-- [assets/instance.yaml](assets/instance.yaml)
 - [assets/platform/rgd.yaml](assets/platform/rgd.yaml)
 - [examples/LEIA-ME.md](examples/LEIA-ME.md)
 - [references/files/INDICE.md](references/files/INDICE.md)

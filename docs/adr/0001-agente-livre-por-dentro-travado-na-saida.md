@@ -1,6 +1,6 @@
 # ADR-0001: agente livre por dentro, travado na saída
 
-- **Status:** aceita (2026-12-04)
+- **Status:** aceita (2026-12-04); itens 3 e 4 substituídos pela [ADR-0002](0002-trava-por-politica-na-saida.md)
 - **Substitui:** a ADR-0003 do protótipo anterior ("pipeline de estágios fixos, sem raciocínio livre do modelo"), que não foi trazida para este repositório.
 
 ## Contexto

@@ -2,8 +2,8 @@
 Saída travada
 =============
 
-A única escrita do ADAP: revalida a demanda, renderiza de novo e abre um pull request
-em rascunho no repositório GitOps. Um humano aprova; o Argo CD aplica.
+A única escrita do ADAP: confere os manifestos na trava (adap/guard.py) e abre um pull
+request em rascunho no repositório GitOps. Um humano aprova; o Argo CD aplica.
 Sem GITOPS_REPO e GITOPS_TOKEN, devolve os arquivos sem gravar nada (simulação).
 """
 
@@ -15,15 +15,14 @@ from typing import Any
 
 import httpx
 
-from adap import catalog
-from adap.catalog import DemandError
+from adap import guard
+from adap.guard import GuardError
 
 REPO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 
 
 def propose(
-    demand_id: str,
-    inputs: dict[str, Any],
+    manifests: list[dict[str, Any]],
     justification: str,
     *,
     repo: str | None = None,
@@ -31,29 +30,27 @@ def propose(
     base: str | None = None,
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    """Valida, renderiza e abre o PR draft. Levanta DemandError antes de qualquer chamada HTTP."""
-    demands = catalog.load()
-    if demand_id not in demands:
-        raise DemandError(f"demanda desconhecida: {demand_id}")
+    """Confere e abre o PR draft. Levanta GuardError antes de qualquer chamada HTTP."""
     justification = justification.strip()
     if not justification or len(justification) > 2000:
-        raise DemandError("a justificativa é obrigatória (até 2000 caracteres)")
-    demand = demands[demand_id]
-    files = catalog.plan(demand, inputs)
-    digest = hashlib.sha256(json.dumps([demand_id, inputs], sort_keys=True).encode()).hexdigest()[:10]
+        raise GuardError("a justificativa é obrigatória (até 2000 caracteres)")
+    files = guard.check(manifests)
+    digest = hashlib.sha256(json.dumps(manifests, sort_keys=True).encode()).hexdigest()[:10]
     repo = repo or getenv("GITOPS_REPO")
     token = token or getenv("GITOPS_TOKEN")
     if not repo or not token:
         return {"simulacao": True, "arquivos": files, "motivo": "GITOPS_REPO ou GITOPS_TOKEN ausente"}
     if not REPO.match(repo):
-        raise DemandError("GITOPS_REPO precisa ser dono/repo")
+        raise GuardError("GITOPS_REPO precisa ser dono/repo")
     base = base or getenv("GITOPS_BASE", "main")
-    branch = f"adap/{demand_id}-{digest}"
-    title = f"[ADAP] {demand.title}: {inputs.get('name', digest)}"
+    branch = f"adap/proposta-{digest}"
+    kinds = ", ".join(sorted({f"{m['kind']} {m['metadata']['name']}" for m in manifests}))
+    title = f"[ADAP] {kinds}"[:200]
+    listed = "\n".join(f"- `{p}`" for p in files)
     body = (
         f"Proposta gerada pelo agente ADAP. **Revise antes de aprovar**; o Argo CD aplica após o merge.\n\n"
-        f"- Demanda: `{demand_id}`\n- Entradas: `{json.dumps(inputs, sort_keys=True)}`\n\n"
-        f"## Justificativa\n\n{justification}\n"
+        f"Passou na trava: schema oficial de cada tipo e políticas de `platform/policies/`.\n\n"
+        f"{listed}\n\n## Justificativa\n\n{justification}\n"
     )
     gh = client or httpx.Client(base_url="https://api.github.com", timeout=30)
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
@@ -61,7 +58,7 @@ def propose(
     def call(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         response = gh.request(method, f"/repos/{repo}{path}", json=payload, headers=headers)
         if response.status_code == 422 and path == "/git/refs":
-            raise DemandError(f"já existe proposta aberta para esta demanda (branch {branch})")
+            raise GuardError(f"já existe proposta aberta com estes manifestos (branch {branch})")
         response.raise_for_status()
         return response.json()
 

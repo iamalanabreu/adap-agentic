@@ -4,8 +4,10 @@ ADAP (Agentic Developer Autonomy Platform) é um IDP agêntico, sem portal nem f
 O agente ADAP, em Agno, recebe pedidos por chat ou ticket, raciocina com ferramentas só de
 leitura e só escreve abrindo um PR GitOps em rascunho: um humano aprova e o Argo CD aplica.
 
-**Fase atual: v0.1.0, núcleo.** O agente `adap` é livre por dentro e travado na saída
-([ADR-0001](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md)). O que não foi validado
+**Fase atual: v0.2.0, trava por política.** O agente `adap` é livre por dentro e travado na
+saída ([ADR-0001](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md)): propõe manifestos de
+qualquer recurso do ASO, conferidos contra o schema oficial e as políticas da plataforma
+([ADR-0002](docs/adr/0002-trava-por-politica-na-saida.md)). O que não foi validado
 está em [docs/debito.md](docs/debito.md). Deploy, credenciais reais e aplicar qualquer coisa em
 nuvem estão fora: se um pedido exigir isso, pare e pergunte.
 
@@ -23,8 +25,9 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `docs/adr/` | Decisões de arquitetura (ADR). |
 | `docs/debito.md` | Backlog do que foi decidido e ainda não validado. |
 | `docs/superpowers/plans/` | Planos de implementação aprovados. |
-| `adap/` | Núcleo: catálogo de demandas, saída travada (PR GitOps draft) e ferramentas do agente. |
-| `plugins/` | Uma pasta por capacidade (demanda), gerada pela agent-folder-architect. |
+| `adap/` | Núcleo: índice de tipos (CRDs do ASO), trava na saída, PR GitOps draft e ferramentas do agente. |
+| `platform/` | Versão fixa dos CRDs do ASO e políticas CEL (`ValidatingAdmissionPolicy`) que valem para tudo. |
+| `plugins/` | Caminhos dourados opcionais (guia + RGD do kro), gerados pela agent-folder-architect. |
 | `app/` | Wiring do AgentOS: registro, interfaces, Company, modelos, sandbox. |
 | `agents/` | Agentes Agno. `adap.py` é o agente ADAP. |
 | `evals/` | Avaliações de comportamento dos agentes (gastam chamadas de modelo). |
@@ -107,18 +110,11 @@ O projeto está registrado como **adap-agentic** (passe `project="adap-agentic"`
 9. Dúvida sobre o AgentOS: [docs/agno-template.md](docs/agno-template.md) e a versão fixa do
    Agno em `pyproject.toml`. Não contorne recusas do framework.
 
-## Como criar uma capacidade nova (plugin)
+## Como ampliar o que o ADAP atende
 
-O ADAP é modular como o Backstage: núcleo pequeno e cada capacidade (AKS, APIM, repo com
-pipeline…) numa pasta própria com guia, schema e templates. A pasta é gerada pela
-agent-folder-architect no layout `hermes`. O agente lê o `SKILL.md` pela ferramenta
-`descrever_demanda`, não pelo `LocalSkills` do Agno, que pode executar scripts.
-As pastas de capacidade não se misturam com `.agents/skills/`.
-
-Uma capacidade é um tipo de demanda: `assets/demand.yaml` (schema fechado: sem campo extra,
-toda string com `enum` ou `pattern` ancorado), um template de instância kro e a RGD com os
-recursos ASO. O núcleo `adap/` não muda. Passo a passo em [plugins/README.md](plugins/README.md);
-copie um blueprint de `plugins/.blueprints/`.
+- **Recurso do ASO:** já está disponível. Para tipos de uma versão nova do ASO, atualize url e sha256 em `platform/crds.lock.json`.
+- **Guardrail novo:** uma regra CEL em `platform/policies/` (formato `ValidatingAdmissionPolicy`), com caso que passa e caso que falha em `tests/test_guard.py`. O time de plataforma instala a mesma regra no cluster.
+- **Caminho dourado:** uma pasta em `plugins/` gerada pela agent-folder-architect (layout `hermes`) com `SKILL.md` e a RGD. Passo a passo em [plugins/README.md](plugins/README.md). O agente lê o guia pela ferramenta `descrever_tipo`, não pelo `LocalSkills` do Agno, que pode executar scripts.
 
 Ignore `${HERMES_SKILL_DIR}` nas skills: rode os scripts pelo caminho do repo.
 
@@ -126,7 +122,8 @@ Ignore `${HERMES_SKILL_DIR}` nas skills: rode os scripts pelo caminho do repo.
 
 ```sh
 ./scripts/validate.sh                              # ruff format, ruff check, mypy (igual à CI)
-pytest -q tests                                    # gate de identidade e outros testes da base
+python -m adap.schemas                             # baixa os CRDs do ASO fixados (teste contra o schema real)
+pytest -q tests                                    # trava, PR GitOps, ferramentas e gates da base
 pre-commit run --hook-stage pre-push --all-files   # gitleaks + identidade, como no push
 python3 .agents/skills/project-context-architect/scripts/context.py validate \
   --spec docs/context/adap/context.json --root .

@@ -1,6 +1,6 @@
 # ADR-0002: trava por política na saída, não catálogo de demandas
 
-- **Status:** proposta (2026-12-05), aguardando o dono
+- **Status:** aceita (2026-12-05, escolha do dono)
 - **Altera:** o item 3 (demanda como dado) e o item 4 (plugins) da [ADR-0001](0001-agente-livre-por-dentro-travado-na-saida.md). Os itens 1, 2 e 5 continuam.
 
 ## Contexto
@@ -31,6 +31,13 @@ precisamos reescrevê-lo.
    `ValidatingAdmissionPolicy`, então o que escapar da ferramenta ainda é barrado na aplicação.
 4. **Plugins viram caminhos dourados opcionais.** Uma RGD com guia continua útil para pedidos
    frequentes (ex.: "AKS padrão"), mas não é mais condição para o agente atender um pedido.
+
+## Implementação (v0.2.0)
+
+- `platform/crds.lock.json`: ASO v2.23.0, 293 CRDs, sha256 conferido no download (`python -m adap.schemas`).
+- `adap/schemas.py` (índice de tipos), `adap/guard.py` (trava), `platform/policies/` (CEL).
+- Ferramentas: `listar_tipos`, `descrever_tipo`, `listar_politicas`, `validar_manifestos` e a escrita `abrir_pr_gitops`.
+- Os plugins ficam com `SKILL.md` e a RGD; `repo-pipeline` saiu até existir um controlador GitHub (débito D04).
 
 ## Consequências
 

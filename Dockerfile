@@ -41,6 +41,10 @@ COPY --from=docker:29-cli /usr/local/bin/docker /usr/local/bin/docker
 ENV PYTHONPATH=/app
 COPY . .
 
+# Schemas oficiais do ASO fixados em platform/crds.lock.json (sha256 conferido); ver ADR-0002.
+ENV ADAP_CRDS_CACHE=/app/.cache/adap
+RUN python -m adap.schemas && python -c "from adap import schemas; schemas.index()"
+
 # ---------------------------------------------------------------------------
 # Entrypoint
 # ---------------------------------------------------------------------------

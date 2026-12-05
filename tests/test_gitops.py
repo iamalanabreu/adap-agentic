@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from adap import gitops
-from adap.catalog import DemandError
+from adap.guard import GuardError
 
 
 def github_fake(calls: list):
@@ -31,8 +31,7 @@ def github_fake(calls: list):
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
 
 
-ENTRADAS = {
-    "name": "pagamentos",
+SPEC = {
     "team": "time-a",
     "environment": "hml",
     "location": "brazilsouth",
@@ -41,11 +40,21 @@ ENTRADAS = {
 }
 
 
+def aks(**spec):
+    return [
+        {
+            "apiVersion": "kro.run/v1alpha1",
+            "kind": "AksCluster",
+            "metadata": {"name": "pagamentos", "namespace": "time-a"},
+            "spec": {**SPEC, **spec},
+        }
+    ]
+
+
 def test_abre_pr_draft_com_um_commit(monkeypatch):
     calls: list = []
     result = gitops.propose(
-        "cluster-aks",
-        ENTRADAS,
+        aks(),
         "Time precisa de cluster para hml.",
         repo="minha-org/gitops",
         token="t",
@@ -55,16 +64,15 @@ def test_abre_pr_draft_com_um_commit(monkeypatch):
     tree = next(body for method, path, body in calls if path.endswith("/git/trees"))
     assert [item["path"] for item in tree["tree"]] == list(result["arquivos"])
     pr = next(body for method, path, body in calls if path.endswith("/pulls"))
-    assert pr["draft"] is True and pr["base"] == "main" and pr["head"].startswith("adap/cluster-aks-")
+    assert pr["draft"] is True and pr["base"] == "main" and pr["head"].startswith("adap/proposta-")
     assert [m for m, *_ in calls].count("POST") == 4
 
 
 def test_entrada_invalida_nunca_chega_ao_github():
     calls: list = []
-    with pytest.raises(DemandError):
+    with pytest.raises(GuardError):
         gitops.propose(
-            "cluster-aks",
-            {**ENTRADAS, "nodeCount": 999},
+            aks(location="westeurope"),
             "x",
             repo="minha-org/gitops",
             token="t",
@@ -74,26 +82,26 @@ def test_entrada_invalida_nunca_chega_ao_github():
 
 
 def test_exige_justificativa():
-    with pytest.raises(DemandError, match="justificativa"):
-        gitops.propose("cluster-aks", ENTRADAS, "  ", repo="minha-org/gitops", token="t", client=github_fake([]))
+    with pytest.raises(GuardError, match="justificativa"):
+        gitops.propose(aks(), "  ", repo="minha-org/gitops", token="t", client=github_fake([]))
 
 
 def test_sem_credencial_e_simulacao(monkeypatch):
     monkeypatch.delenv("GITOPS_REPO", raising=False)
     monkeypatch.delenv("GITOPS_TOKEN", raising=False)
-    result = gitops.propose("cluster-aks", ENTRADAS, "Time precisa de cluster.")
+    result = gitops.propose(aks(), "Time precisa de cluster.")
     assert result["simulacao"] is True and result["arquivos"]
 
 
 def test_recusa_repo_malformado():
-    with pytest.raises(DemandError, match="GITOPS_REPO"):
-        gitops.propose("cluster-aks", ENTRADAS, "x", repo="../../evil", token="t", client=github_fake([]))
+    with pytest.raises(GuardError, match="GITOPS_REPO"):
+        gitops.propose(aks(), "x", repo="../../evil", token="t", client=github_fake([]))
 
 
 def test_mesma_demanda_gera_mesmo_branch():
     a: list = []
     b: list = []
-    gitops.propose("cluster-aks", ENTRADAS, "x", repo="minha-org/gitops", token="t", client=github_fake(a))
-    gitops.propose("cluster-aks", ENTRADAS, "y", repo="minha-org/gitops", token="t", client=github_fake(b))
+    gitops.propose(aks(), "x", repo="minha-org/gitops", token="t", client=github_fake(a))
+    gitops.propose(aks(), "y", repo="minha-org/gitops", token="t", client=github_fake(b))
     ref = [body["ref"] for _, path, body in a + b if path.endswith("/git/refs")]
     assert ref[0] == ref[1]

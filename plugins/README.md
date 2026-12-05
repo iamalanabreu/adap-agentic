@@ -1,11 +1,13 @@
 # plugins/
 
-Uma pasta por capacidade do ADAP, como no Backstage, só que sem portal.
+Caminhos dourados opcionais do ADAP ([ADR-0002](../docs/adr/0002-trava-por-politica-na-saida.md)).
+O agente atende qualquer recurso que o Azure Service Operator suporta; um plugin só existe para
+pedidos frequentes em que a plataforma quer fixar uma receita.
 
-- **Entra:** pastas geradas pela agent-folder-architect no layout `hermes`: `SKILL.md` (guia e guardrails que o agente lê com `descrever_demanda`), `assets/demand.yaml` (schema fechado e saídas), `assets/instance.yaml` (instância kro gravada no PR) e `assets/platform/rgd.yaml` (RGD do kro com os recursos ASO, instalada pelo time de plataforma). O blueprint de cada uma fica em `.blueprints/<slug>.json`.
-- **Não entra:** código Python (o núcleo é `adap/`), skills de desenvolvimento (`.agents/skills/`), valores de uma organização real.
+- **Entra:** pastas geradas pela agent-folder-architect no layout `hermes`: `SKILL.md` (guia que o agente lê com `descrever_tipo`) e `assets/platform/rgd.yaml` (RGD do kro que cria um tipo simples, como `AksCluster`, e o transforma nos recursos ASO com os padrões fixos). O blueprint de cada uma fica em `.blueprints/<slug>.json`.
+- **Não entra:** schema escrito à mão, regras que valem para todos (vão em `platform/policies/`), código Python, valores de uma organização real.
 
-## Criar ou mudar uma capacidade
+## Criar ou mudar um caminho dourado
 
 ```sh
 A=.agents/skills/agent-folder-architect/scripts/architect.py
@@ -14,13 +16,12 @@ python3 $A create   --spec plugins/.blueprints/<slug>.json --root plugins --layo
 python3 $A validate --spec plugins/.blueprints/<slug>.json --folder plugins/<slug> --layout hermes
 ```
 
-Para mudar uma pasta que já existe, use `evolve-plan` e `evolve-apply`. O teste
-`tests/test_catalog.py` carrega todos os plugins, renderiza o exemplo de cada um, confere
-que a instância usa exatamente os campos da RGD e valida cada pasta contra o blueprint.
+Para mudar uma pasta existente, use `evolve-plan` e `evolve-apply`. `tests/test_guard.py`
+valida cada pasta contra o blueprint e, com os CRDs do ASO baixados, confere os templates
+de cada RGD contra o schema oficial e as políticas.
 
-| Plugin | Demanda | Saída |
+| Plugin | Tipo kro | Recursos ASO |
 | --- | --- | --- |
-| `recurso-storage` | Storage Account (recurso cloud) | `StorageAccountRequest` → ResourceGroup + StorageAccount (ASO) |
-| `cluster-aks` | Cluster AKS | `AksCluster` → ResourceGroup + ManagedCluster (ASO) |
-| `servico-apim` | API Management | `ApimService` → ResourceGroup + Service (ASO) |
-| `repo-pipeline` | Repositório com pipeline | `RepoPipeline` (sem RGD ainda, veja [débito D04](../docs/debito.md)) |
+| `recurso-storage` | `StorageAccountRequest` | ResourceGroup + StorageAccount |
+| `cluster-aks` | `AksCluster` | ResourceGroup + ManagedCluster |
+| `servico-apim` | `ApimService` | ResourceGroup + Service |

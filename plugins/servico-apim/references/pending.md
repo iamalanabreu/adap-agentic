@@ -2,7 +2,7 @@
 
 ## Informacoes pendentes
 
-- Validar a RGD e os manifestos num cluster real com ASO e kro (docs/debito.md)
+- Aplicar a RGD num cluster real com ASO e kro (docs/debito.md D02)
 
 ## Suposicoes não verificadas
 

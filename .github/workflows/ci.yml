@@ -35,6 +35,8 @@ jobs:
           uv pip install --system -c requirements.txt -e '.[dev]'
       - name: Formato, lint e tipos
         run: bash scripts/validate.sh
+      - name: CRDs do ASO fixados (sha256 conferido)
+        run: python -m adap.schemas
       - name: Testes
         run: pytest -q tests
       - name: Testes da agent-folder-architect

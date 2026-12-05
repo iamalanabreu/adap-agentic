@@ -8,10 +8,11 @@ um repo com pipeline) por chat ou ticket. O agente conhece os padrões e guardra
 plataforma, monta a mudança e abre um PR GitOps em rascunho. Uma pessoa aprova e o Argo CD aplica.
 
 > [!NOTE]
-> **v0.1.0: núcleo.** O agente `adap` atende quatro demandas (Storage Account, AKS, APIM e
-> repo com pipeline) e entrega cada uma como PR GitOps em rascunho. Nada foi aplicado em
-> nuvem real ainda; veja a [decisão](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md)
-> e o [débito](docs/debito.md).
+> **v0.2.0: trava por política.** O agente `adap` propõe manifestos de qualquer recurso do
+> Azure Service Operator (293 tipos na v2.23.0) ou de um caminho dourado do kro, e só escreve
+> depois que eles passam no schema oficial e nas políticas da plataforma. Nada foi aplicado em
+> nuvem real ainda; veja as decisões ([ADR-0001](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md),
+> [ADR-0002](docs/adr/0002-trava-por-politica-na-saida.md)) e o [débito](docs/debito.md).
 
 ## Como funciona
 
@@ -24,8 +25,9 @@ O agente é livre por dentro e travado na saída:
 3. **Humano no meio.** Alguém revisa e aprova o PR. O Argo CD aplica no cluster, com
    Azure Service Operator (ASO) e kro.
 
-Cada capacidade (AKS, APIM, repo com pipeline…) entra como um plugin, numa pasta própria,
-como no Backstage, só que sem portal.
+Não há um plugin por recurso: o schema de cada recurso vem dos CRDs oficiais do ASO e os
+guardrails são regras CEL únicas em `platform/policies/`. Plugins são só caminhos dourados
+opcionais (uma RGD do kro com guia) para pedidos frequentes.
 
 ## Primeira sessão
 
@@ -49,9 +51,12 @@ está cada coisa, que ferramenta usar e como verificar o trabalho.
 
 | Peça | Para quê |
 | --- | --- |
+| Agente `adap` ([`agents/adap.py`](agents/adap.py), [`adap/`](adap/README.md)) | Ferramentas de leitura e a única escrita: PR GitOps em rascunho |
+| [`platform/`](platform/README.md) | CRDs do ASO fixados por sha256 e políticas CEL que valem para tudo |
+| [`plugins/`](plugins/README.md) | Caminhos dourados opcionais: guia + RGD do kro |
 | [agentos-docker](https://github.com/agno-agi/agentos-docker) | AgentOS (FastAPI, porta 8000) + PostgreSQL em Docker Compose |
 | project-context-architect | Escopo, limites e fontes em [`docs/context/adap/`](docs/context/adap/INDEX.md) |
-| agent-folder-architect | Gera uma pasta por capacidade a partir de um blueprint |
+| agent-folder-architect | Gera as pastas de caminho dourado a partir de um blueprint |
 | superpowers, ponytail, grill-me, karpathy-coder, pw | Plugins do Claude Code no escopo do projeto |
 | graphify | Mapa do código para a IA, só AST, sem chave de API |
 | projectmem | Memória do projeto entre sessões, versionada em `.projectmem/` |
@@ -62,7 +67,9 @@ está cada coisa, que ferramenta usar e como verificar o trabalho.
 
 ```sh
 ./scripts/validate.sh                              # formato, lint e tipos
-pytest -q tests                                    # testes da base
+pytest -q tests                                    # testes determinísticos, sem chave de modelo
+python -m adap.schemas                             # baixa os CRDs do ASO fixados (ativa o teste contra o schema real)
+python -m evals.adap_real                          # cenários com LLM real (ADAP_EVAL_API_KEY, _BASE_URL, _MODEL)
 pre-commit run --hook-stage pre-push --all-files   # gitleaks e identidade de commit
 ```
 

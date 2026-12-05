@@ -3,13 +3,13 @@
 Context id: `adap`. Type: `ai`.
 
 ## Objective
-Construir, com Claude Code, o agente ADAP em Agno: um IDP agêntico, sem portal nem formulário, livre por dentro (ferramentas só de leitura) e travado na saída (uma ferramenta de escrita validada que abre PR GitOps em rascunho).
+Construir, com Claude Code, o agente ADAP em Agno: um IDP agêntico, sem portal nem formulário, livre por dentro (ferramentas só de leitura) e travado na saída (uma ferramenta de escrita que confere schema oficial e políticas e abre PR GitOps em rascunho).
 
 ## Authorized scope
 - A base do repositório: template AgentOS, skills de desenvolvimento, plugins do Claude Code, MCP, memória do projeto e mapa do código.
 - Segurança da base: gitleaks no pre-push e na CI, gate de identidade de commit e segredos só no GitHub.
-- Núcleo do agente ADAP (adap/, agents/adap.py): catálogo de demandas como dado, ferramentas de leitura e a única ferramenta de escrita (PR GitOps em rascunho), conforme docs/adr/0001.
-- Plugins de capacidade em plugins/ (recurso cloud, AKS, APIM, repo com pipeline): demand.yaml, instância kro e ResourceGraphDefinition com ASO.
+- Núcleo do agente ADAP (adap/, agents/adap.py): índice de tipos a partir dos CRDs oficiais do ASO, trava na saída (schema, políticas CEL, caminho) e a única escrita (PR GitOps em rascunho), conforme docs/adr/0001 e 0002.
+- Regras da plataforma em platform/ (versão fixa dos CRDs do ASO e políticas ValidatingAdmissionPolicy) e caminhos dourados opcionais em plugins/ (guia + RGD do kro).
 
 ## Non-goals
 - Aplicar mudanças em cluster ou nuvem: só o Argo CD aplica, depois de aprovação humana.
@@ -40,10 +40,11 @@ Construir, com Claude Code, o agente ADAP em Agno: um IDP agêntico, sem portal 
 - graphify: https://pypi.org/project/graphifyy/ [inspected]
 - projectmem: https://github.com/riponcm/projectmem [inspected]
 - Marketplace claude-skills: https://github.com/alirezarezvani/claude-skills [inspected]
+- CRDs do Azure Service Operator v2.23.0: https://github.com/Azure/azure-service-operator/releases/tag/v2.23.0 [inspected]
 
 ## Acceptance contract
 - pytest -q tests passa sem chave de modelo, cobrindo catálogo, saída travada e ferramentas do agente.
-- Entrada fora do schema de uma demanda nunca chega à API do GitHub; todo PR aberto é draft.
+- Manifesto fora do schema oficial, com campo desconhecido ou que viola uma política nunca chega à API do GitHub; todo PR aberto é draft.
 - O agente adap tem só ferramentas de leitura mais abrir_pr_gitops, e nenhuma que execute script.
 - gitleaks barra um push com segredo falso e o gate barra commit com outro e-mail.
 - Uma sessão nova, só com o AGENTS.md, acha contexto, ADR, plano, débito, plugins e o AgentOS.
