@@ -13,5 +13,3 @@ spec:
   validations:
     - expression: "has(object.spec.allowBlobPublicAccess) && object.spec.allowBlobPublicAccess == false"
       message: "storage account needs allowBlobPublicAccess: false"
-    - expression: "has(object.spec.minimumTlsVersion) && object.spec.minimumTlsVersion == 'TLS1_2'"
-      message: "storage account needs minimumTlsVersion: TLS1_2"

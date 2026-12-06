@@ -1,0 +1,69 @@
+# Private storage account (no internet access): storage, private endpoint for blob, private DNS zone
+# (location global), its VNet link and the endpoint DNS zone group. Subscription and VNet ids are fictitious.
+apiVersion: resources.azure.com/v1api20200601
+kind: ResourceGroup
+metadata: {name: finance-hml, namespace: finance}
+spec:
+  location: brazilsouth
+  tags: {team: finance, environment: hml}
+---
+apiVersion: storage.azure.com/v20250601
+kind: StorageAccount
+metadata: {name: financedata, namespace: finance}
+spec:
+  owner: {name: finance-hml}
+  location: brazilsouth
+  kind: StorageV2
+  sku: {name: Standard_ZRS}
+  publicNetworkAccess: Disabled
+  networkAcls: {defaultAction: Deny, bypass: None}
+  allowBlobPublicAccess: false
+  allowSharedKeyAccess: false
+  defaultToOAuthAuthentication: true
+  allowCrossTenantReplication: false
+  supportsHttpsTrafficOnly: true
+  minimumTlsVersion: TLS1_2
+  tags: {team: finance, environment: hml}
+---
+apiVersion: network.azure.com/v1api20240601
+kind: PrivateDnsZone
+metadata: {name: privatelink-blob, namespace: finance}
+spec:
+  azureName: privatelink.blob.core.windows.net
+  owner: {name: finance-hml}
+  location: global
+  tags: {team: finance, environment: hml}
+---
+apiVersion: network.azure.com/v1api20240601
+kind: PrivateDnsZonesVirtualNetworkLink
+metadata: {name: privatelink-blob-vnet-hml, namespace: finance}
+spec:
+  owner: {name: privatelink-blob}
+  location: global
+  registrationEnabled: false
+  virtualNetwork:
+    reference: {armId: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rede-hml/providers/Microsoft.Network/virtualNetworks/vnet-hml}
+  tags: {team: finance, environment: hml}
+---
+apiVersion: network.azure.com/v20250301
+kind: PrivateEndpoint
+metadata: {name: pe-financedata-blob, namespace: finance}
+spec:
+  owner: {name: finance-hml}
+  location: brazilsouth
+  subnet:
+    reference: {armId: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rede-hml/providers/Microsoft.Network/virtualNetworks/vnet-hml/subnets/snet-private-endpoints}
+  privateLinkServiceConnections:
+    - name: financedata-blob
+      groupIds: [blob]
+      privateLinkServiceReference: {group: storage.azure.com, kind: StorageAccount, name: financedata}
+  tags: {team: finance, environment: hml}
+---
+apiVersion: network.azure.com/v20250301
+kind: PrivateEndpointsPrivateDnsZoneGroup
+metadata: {name: financedata-blob-dns, namespace: finance}
+spec:
+  owner: {name: pe-financedata-blob}
+  privateDnsZoneConfigs:
+    - name: blob
+      privateDnsZoneReference: {group: network.azure.com, kind: PrivateDnsZone, name: privatelink-blob}

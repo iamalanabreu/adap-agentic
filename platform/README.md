@@ -4,5 +4,6 @@ Platform rules that apply to everything ADAP proposes ([ADR-0002](../docs/adr/00
 
 - **In:** `crds.lock.json` (pinned version and sha256 of the Azure Service Operator CRDs used as schema) and `policies/` (CEL rules in the `ValidatingAdmissionPolicy` format).
 - **Out:** hand-written schema per resource, code, secrets.
+- **By characteristic:** a policy with the annotation `adap.io/when-schema-has: spec.<field>` applies to every type whose schema has that field (tags, `publicNetworkAccess`, `disableLocalAuth`, `allowSharedKeyAccess`, TLS), so a type never requested before is covered too. A public endpoint needs `adap.io/public-network-exception` with the reason, which shows up in the PR.
 - **How:** the write tool (`adap/guard.py`) evaluates these policies before opening the PR; the platform team installs the same files in the cluster to block again at apply. A new policy needs a passing case and a failing case in `tests/test_guard.py`.
 - **CRDs:** `python -m adap.schemas` downloads and checks the lock's file into `~/.cache/adap` (or `ADAP_CRDS_CACHE`).

@@ -31,6 +31,8 @@ spec:
       kind: ManagedCluster
       metadata:
         name: ${schema.metadata.name}
+        annotations:
+          adap.io/public-network-exception: API server stays public until a private cluster path exists (docs/debt.md D12); access needs Entra ID with Azure RBAC
       spec:
         location: ${schema.spec.location}
         owner:
@@ -47,6 +49,7 @@ spec:
         oidcIssuerProfile:
           enabled: true
         disableLocalAccounts: true
+        publicNetworkAccess: Enabled
         aadProfile:
           managed: true
           enableAzureRBAC: true

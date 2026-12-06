@@ -52,7 +52,7 @@ Golden path for Storage Account: the agent proposes a kro `StorageAccountRequest
 ## Limites operacionais
 
 - Never apply anything to a cluster or cloud; only Argo CD applies after the merge.
-- TLS 1.2 minimum, HTTPS only and no public blob access (fixed in the RGD).
+- TLS 1.2 minimum, HTTPS only, no public blob access and no account keys (fixed in the RGD).
 - In prd, prefer Standard_ZRS; LRS in prd needs an explicit justification from the requester.
 
 ## Ações sujeitas a aprovação

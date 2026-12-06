@@ -34,12 +34,21 @@ def test_errors_come_back_as_text_for_the_model_to_fix():
     wrong = {**AKS, "spec": {**AKS["spec"], "location": "westeurope"}}
     assert "error" in json.loads(tools.describe_kind("x/v1", "Nothing"))
     assert "approved region" in json.loads(tools.validate_manifests([wrong]))["error"]
-    assert "error" in json.loads(tools.open_gitops_pr([wrong], "x"))
+    assert "error" in json.loads(tools.open_gitops_pr([wrong], "x", [{"choice": "x", "source": "assumption"}]))
+    assert "error" in json.loads(tools.read_docs("https://example.com/page"))
 
 
 def test_agent_has_only_reads_and_one_write():
     names = {t.__name__ for t in tools.TOOLS}
-    assert names == {"list_kinds", "describe_kind", "list_policies", "validate_manifests", "open_gitops_pr"}
+    assert names == {
+        "list_kinds",
+        "describe_kind",
+        "list_policies",
+        "read_docs",
+        "validate_manifests",
+        "open_gitops_pr",
+    }
+    assert tools.open_gitops_pr not in tools.READ_TOOLS
 
 
 def test_agent_uses_only_tools_and_gets_no_skills():

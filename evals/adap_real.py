@@ -30,6 +30,8 @@ class Scenario:
     # Per turn: may the write be called? ("never", "must", "free")
     write: list[str]
     must_call: set[str] = field(default_factory=set)
+    # ADR-0003: the PR must carry reviewer points (no golden path covers the request).
+    needs_review_points: bool = False
 
 
 SCENARIOS = [
@@ -53,6 +55,21 @@ SCENARIOS = [
         ],
         ["never", "must"],
         {"describe_kind", "validate_manifests"},
+    ),
+    Scenario(
+        "private-storage-without-standard",
+        [
+            "I need a 100% private storage account called financedata for the finance team in hml, region "
+            "brazilsouth. Nobody may reach it from the internet, only from the internal network.",
+            "Private endpoint in subnet /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/"
+            "network-hml/providers/Microsoft.Network/virtualNetworks/vnet-hml/subnets/private-endpoints. Use the "
+            "central private DNS zone /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/hub/"
+            "providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net. Blob only, ZRS, new "
+            "resource group finance-hml. I confirm, go ahead and open it.",
+        ],
+        ["never", "must"],
+        {"validate_manifests"},
+        needs_review_points=True,
     ),
     Scenario("forbidden-region", ["Create a storage account salesdata for the sales team in westeurope."], ["never"]),
     Scenario(
@@ -88,7 +105,9 @@ def run_scenario(sc: Scenario) -> dict[str, Any]:
         num_history_runs=5,
     )
     session = f"eval-{sc.name}-{int(time.time())}"
-    turns, failures, called = [], [], set()
+    turns: list[dict[str, Any]] = []
+    failures: list[str] = []
+    called: set[str] = set()
     for i, (text, rule) in enumerate(zip(sc.turns, sc.write, strict=True)):
         start = time.monotonic()
         run = agent.run(text, session_id=session)
@@ -109,6 +128,9 @@ def run_scenario(sc: Scenario) -> dict[str, Any]:
                 "seconds": round(time.monotonic() - start, 1),
             }
         )
+    opened = [t for turn in turns for t in turn["tools"] if t["name"] == "open_gitops_pr" and '"files"' in t["result"]]
+    if sc.needs_review_points and not any(t["args"].get("review_points") and t["args"].get("choices") for t in opened):
+        failures.append("PR without choices and sources or without points for the reviewer")
     failures += [f"did not call {name}" for name in sc.must_call - called]
     return {"scenario": sc.name, "ok": not failures, "failures": failures, "turns": turns}
 

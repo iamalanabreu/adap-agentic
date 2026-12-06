@@ -30,6 +30,8 @@ spec:
       kind: StorageAccount
       metadata:
         name: ${schema.metadata.name}
+        annotations:
+          adap.io/public-network-exception: golden path without a private endpoint yet (docs/debt.md D12); data access is Entra ID only
       spec:
         location: ${schema.spec.location}
         owner:
@@ -41,6 +43,8 @@ spec:
         minimumTlsVersion: TLS1_2
         allowBlobPublicAccess: false
         supportsHttpsTrafficOnly: true
+        allowSharedKeyAccess: false
+        publicNetworkAccess: Enabled
         tags:
           team: ${schema.spec.team}
           environment: ${schema.spec.environment}

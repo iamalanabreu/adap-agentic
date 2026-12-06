@@ -1,6 +1,8 @@
 """Output guard (ADR-0002): official schema, no unknown field, CEL policies and path."""
 
+import copy
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -34,6 +36,8 @@ spec:
                 owner: {type: object, properties: {name: {type: string}}}
                 allowBlobPublicAccess: {type: boolean}
                 minimumTlsVersion: {type: string, enum: [TLS1_0, TLS1_2]}
+                publicNetworkAccess: {type: string, enum: [Disabled, Enabled]}
+                allowSharedKeyAccess: {type: boolean}
                 tags: {type: object, additionalProperties: {type: string}}
             status: {type: object}
     - name: v20260601storage
@@ -55,6 +59,9 @@ def storage(**spec):
         "owner": {"name": "rg"},
         "allowBlobPublicAccess": False,
         "minimumTlsVersion": "TLS1_2",
+        "publicNetworkAccess": "Disabled",
+        "allowSharedKeyAccess": False,
+        "tags": {"team": "team-a", "environment": "dev"},
     }
     return {
         "apiVersion": "storage.azure.com/v20260601",
@@ -79,7 +86,11 @@ def test_valid_manifest_becomes_a_file(kinds):
     [
         (storage(location="westeurope"), "approved region"),
         (storage(allowBlobPublicAccess=True), "allowBlobPublicAccess"),
-        (storage(minimumTlsVersion="TLS1_0"), "TLS1_2"),
+        (storage(minimumTlsVersion="TLS1_0"), "TLS 1.2"),
+        (storage(publicNetworkAccess="Enabled"), "publicNetworkAccess must be Disabled"),
+        (storage(allowSharedKeyAccess=True), "allowSharedKeyAccess must be false"),
+        (storage(tags={"team": "team-a"}), "team and environment"),
+        (storage(location="global", publicNetworkAccess="Enabled"), "publicNetworkAccess"),
         (storage(minimumTlsVersion="TLS9"), "is not one of"),
         (storage(locaton="brazilsouth"), "unknown field /spec/locaton"),
         ({**storage(), "spec": {"location": "brazilsouth"}}, "owner"),
@@ -105,8 +116,33 @@ def test_refuses_empty_list_and_duplicates(kinds):
 def test_policy_with_missing_field_fails_closed(kinds):
     no_tls = storage()
     del no_tls["spec"]["minimumTlsVersion"]
-    with pytest.raises(GuardError, match="TLS1_2"):
+    with pytest.raises(GuardError, match="TLS 1.2"):
         guard.check([no_tls], kinds)
+    no_network = storage()
+    del no_network["spec"]["publicNetworkAccess"]
+    with pytest.raises(GuardError, match="publicNetworkAccess"):
+        guard.check([no_network], kinds)
+
+
+def test_global_location_is_accepted(kinds):
+    assert guard.check([storage(location="global")], kinds)
+
+
+def test_public_endpoint_needs_an_annotated_reason(kinds):
+    public = storage(publicNetworkAccess="Enabled")
+    reason = "public API consumed by partners over the internet"
+    public["metadata"]["annotations"] = {"adap.io/public-network-exception": reason}
+    assert guard.check([public], kinds)
+    public["metadata"]["annotations"] = {"adap.io/public-network-exception": "because"}
+    with pytest.raises(GuardError, match="publicNetworkAccess"):
+        guard.check([public], kinds)
+
+
+def test_characteristic_policies_skip_types_without_the_field(kinds):
+    """A type with no publicNetworkAccess, tags or TLS field is not forced to have them."""
+    bare = schemas.Kind("example.azure.com/v1", "Thing", "things", True, {"type": "object"}, "")
+    thing = {"apiVersion": "example.azure.com/v1", "kind": "Thing", "metadata": {"name": "t", "namespace": "team-a"}}
+    assert guard.check([thing], {("example.azure.com/v1", "Thing"): bare})
 
 
 def test_repo_policies_are_validating_admission_policies():
@@ -183,3 +219,14 @@ def test_plugins_match_their_agent_folder_architect_blueprint():
         cmd = [sys.executable, str(architect), "validate", "--spec", str(blueprint), "--folder", str(folder)]
         out = subprocess.run([*cmd, "--layout", "hermes"], capture_output=True, text=True, check=False)
         assert json.loads(out.stdout)["ok"], out.stdout
+
+
+@pytest.mark.skipif(not schemas.bundle_path().exists(), reason="ASO CRDs not downloaded (python -m adap.schemas)")
+def test_private_storage_passes_and_a_public_one_does_not():
+    """The private storage simulation: storage, private endpoint, private DNS zone (global) and its links."""
+    manifests = list(yaml.safe_load_all((Path(__file__).parent / "fixtures" / "private-storage.yaml").read_text()))
+    assert len(guard.check(manifests)) == 6
+    public = copy.deepcopy(manifests)
+    public[1]["spec"]["publicNetworkAccess"] = "Enabled"
+    with pytest.raises(GuardError, match="publicNetworkAccess"):
+        guard.check(public)

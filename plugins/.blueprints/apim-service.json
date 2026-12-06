@@ -102,7 +102,8 @@
     "RGD installed in the management cluster and ASO with credentials configured by the platform"
   ],
   "pending": [
-    "Apply the RGD in a real cluster with ASO and kro (docs/debt.md D02)"
+    "Apply the RGD in a real cluster with ASO and kro (docs/debt.md D02)",
+    "Private network variant (private endpoint or private cluster) instead of the public-network exception (docs/debt.md D12)"
   ],
   "files": [
     {
@@ -110,7 +111,7 @@
       "purpose": "kro ResourceGraphDefinition installed by the platform team; composes the ASO resources and fixes the guardrails.",
       "origin": "Written from the official Azure Service Operator samples and the kro docs; not applied to a real cluster.",
       "status": "draft",
-      "content": "apiVersion: kro.run/v1alpha1\nkind: ResourceGraphDefinition\nmetadata:\n  name: apim-service\nspec:\n  schema:\n    apiVersion: v1alpha1\n    kind: ApimService\n    spec:\n      team: string | required=true\n      environment: string | required=true\n      location: string | required=true\n      sku: string | required=true\n      publisherEmail: string | required=true\n  resources:\n  - id: resourceGroup\n    template:\n      apiVersion: resources.azure.com/v1api20200601\n      kind: ResourceGroup\n      metadata:\n        name: ${schema.metadata.name}-rg\n      spec:\n        location: ${schema.spec.location}\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n  - id: apim\n    template:\n      apiVersion: apimanagement.azure.com/v20240501\n      kind: Service\n      metadata:\n        name: ${schema.metadata.name}\n      spec:\n        location: ${schema.spec.location}\n        owner:\n          name: ${resourceGroup.metadata.name}\n        sku:\n          name: ${schema.spec.sku}\n          capacity: 1\n        publisherEmail: ${schema.spec.publisherEmail}\n        publisherName: ${schema.spec.team}\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n"
+      "content": "apiVersion: kro.run/v1alpha1\nkind: ResourceGraphDefinition\nmetadata:\n  name: apim-service\nspec:\n  schema:\n    apiVersion: v1alpha1\n    kind: ApimService\n    spec:\n      team: string | required=true\n      environment: string | required=true\n      location: string | required=true\n      sku: string | required=true\n      publisherEmail: string | required=true\n  resources:\n  - id: resourceGroup\n    template:\n      apiVersion: resources.azure.com/v1api20200601\n      kind: ResourceGroup\n      metadata:\n        name: ${schema.metadata.name}-rg\n      spec:\n        location: ${schema.spec.location}\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n  - id: apim\n    template:\n      apiVersion: apimanagement.azure.com/v20240501\n      kind: Service\n      metadata:\n        name: ${schema.metadata.name}\n        annotations:\n          adap.io/public-network-exception: API Management cannot be created with public access disabled; restrict it after a private endpoint exists (docs/debt.md D12)\n      spec:\n        location: ${schema.spec.location}\n        owner:\n          name: ${resourceGroup.metadata.name}\n        sku:\n          name: ${schema.spec.sku}\n          capacity: 1\n        publisherEmail: ${schema.spec.publisherEmail}\n        publisherName: ${schema.spec.team}\n        publicNetworkAccess: Enabled\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n"
     }
   ]
 }

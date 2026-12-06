@@ -12,5 +12,5 @@ spec:
         operations: ["CREATE", "UPDATE"]
         resources: ["*"]
   validations:
-    - expression: "!has(object.spec) || !has(object.spec.location) || object.spec.location in ['brazilsouth', 'eastus2']"
-      message: "location must be an approved region (brazilsouth or eastus2)"
+    - expression: "!has(object.spec) || !has(object.spec.location) || object.spec.location in ['brazilsouth', 'eastus2', 'global']"
+      message: "location must be an approved region (brazilsouth or eastus2), or global for global-only resources such as private DNS zones"

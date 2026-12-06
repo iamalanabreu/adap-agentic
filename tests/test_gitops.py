@@ -26,6 +26,8 @@ def github_fake(calls: list):
             return httpx.Response(201, json={})
         if path.endswith("/pulls"):
             return httpx.Response(201, json={"html_url": "https://github.com/my-org/gitops/pull/1", "number": 1})
+        if path.endswith("/issues/1/labels"):
+            return httpx.Response(200, json=[])
         return httpx.Response(404)
 
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
@@ -38,6 +40,10 @@ SPEC = {
     "nodeCount": 2,
     "vmSize": "Standard_D4s_v5",
 }
+
+
+CHOICES = [{"choice": "2 nodes in hml", "source": "house standard"}]
+DOCS = "https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints"
 
 
 def aks(**spec):
@@ -56,6 +62,7 @@ def test_opens_draft_pr_with_one_commit(monkeypatch):
     result = gitops.propose(
         aks(),
         "Team needs a cluster for hml.",
+        CHOICES,
         repo="my-org/gitops",
         token="t",
         client=github_fake(calls),
@@ -74,6 +81,7 @@ def test_invalid_input_never_reaches_github():
         gitops.propose(
             aks(location="westeurope"),
             "x",
+            CHOICES,
             repo="my-org/gitops",
             token="t",
             client=github_fake(calls),
@@ -83,25 +91,67 @@ def test_invalid_input_never_reaches_github():
 
 def test_requires_justification():
     with pytest.raises(GuardError, match="justification"):
-        gitops.propose(aks(), "  ", repo="my-org/gitops", token="t", client=github_fake([]))
+        gitops.propose(aks(), "  ", CHOICES, repo="my-org/gitops", token="t", client=github_fake([]))
 
 
 def test_without_credentials_is_a_simulation(monkeypatch):
     monkeypatch.delenv("GITOPS_REPO", raising=False)
     monkeypatch.delenv("GITOPS_TOKEN", raising=False)
-    result = gitops.propose(aks(), "Team needs a cluster.")
+    result = gitops.propose(aks(), "Team needs a cluster.", CHOICES)
     assert result["simulated"] is True and result["files"]
 
 
 def test_refuses_malformed_repo():
     with pytest.raises(GuardError, match="GITOPS_REPO"):
-        gitops.propose(aks(), "x", repo="../../evil", token="t", client=github_fake([]))
+        gitops.propose(aks(), "x", CHOICES, repo="../../evil", token="t", client=github_fake([]))
 
 
 def test_same_request_gives_same_branch():
     a: list = []
     b: list = []
-    gitops.propose(aks(), "x", repo="my-org/gitops", token="t", client=github_fake(a))
-    gitops.propose(aks(), "y", repo="my-org/gitops", token="t", client=github_fake(b))
+    gitops.propose(aks(), "x", CHOICES, repo="my-org/gitops", token="t", client=github_fake(a))
+    gitops.propose(aks(), "y", CHOICES, repo="my-org/gitops", token="t", client=github_fake(b))
     ref = [body["ref"] for _, path, body in a + b if path.endswith("/git/refs")]
     assert ref[0] == ref[1]
+
+
+RG = {
+    "apiVersion": "resources.azure.com/v1api20200601",
+    "kind": "ResourceGroup",
+    "metadata": {"name": "finance-hml", "namespace": "finance"},
+    "spec": {"location": "brazilsouth", "tags": {"team": "finance", "environment": "hml"}},
+}
+
+
+def test_body_lists_each_choice_with_its_source(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    result = gitops.propose(aks(), "Team needs a cluster.", CHOICES)
+    assert result["labels"] == [] and "| 2 nodes in hml | house standard |" in result["body"]
+
+
+def test_without_house_standard_gets_label_and_reviewer_points():
+    calls: list = []
+    choices = [{"choice": "ZRS redundancy", "source": "official docs", "url": DOCS}]
+    with pytest.raises(GuardError, match="points for the reviewer"):
+        gitops.propose([RG], "x", choices, [], repo="my-org/gitops", token="t", client=github_fake(calls))
+    result = gitops.propose(
+        [RG], "x", choices, ["Role assignment for the app"], repo="my-org/gitops", token="t", client=github_fake(calls)
+    )
+    assert result["labels"] == ["adap/no-standard"]
+    assert ("POST", "/repos/my-org/gitops/issues/1/labels", {"labels": ["adap/no-standard"]}) in calls
+    pr = next(body for method, path, body in calls if path.endswith("/pulls"))
+    assert DOCS in pr["body"] and "- [ ] Role assignment for the app" in pr["body"]
+
+
+@pytest.mark.parametrize(
+    ("choices", "error"),
+    [
+        ([], "1 to 30 choices"),
+        ([{"choice": "x", "source": "my memory"}], "source in"),
+        ([{"choice": "x", "source": "official docs", "url": "https://example.com/blog"}], "official URL"),
+        ([{"choice": "x", "source": "house standard"}], "no house standard"),
+    ],
+)
+def test_refuses_choices_without_a_valid_source(choices, error):
+    with pytest.raises(GuardError, match=error):
+        gitops.propose([RG], "x", choices, ["check"], repo="my-org/gitops", token="t", client=github_fake([]))

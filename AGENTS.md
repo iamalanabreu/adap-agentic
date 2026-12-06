@@ -7,8 +7,8 @@ only writes by opening a draft GitOps PR: a human approves and Argo CD applies.
 **Current phase: v0.2.0, policy lock.** The `adap` agent is free inside and locked at the
 output ([ADR-0001](docs/adr/0001-free-inside-locked-at-output.md)): it proposes manifests for
 any ASO resource, checked against the official schema and the platform policies
-([ADR-0002](docs/adr/0002-policy-lock-at-output.md)). Knowledge with citations follows
-[ADR-0003](docs/adr/0003-knowledge-base-with-citations.md). What was not validated is in
+([ADR-0002](docs/adr/0002-policy-lock-at-output.md)). It reads official docs on demand and states
+the source of each choice in the PR ([ADR-0003](docs/adr/0003-knowledge-base-with-citations.md)). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 

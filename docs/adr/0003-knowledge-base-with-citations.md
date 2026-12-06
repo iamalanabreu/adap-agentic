@@ -66,6 +66,13 @@ cases with resources that have no note. The first house note is APIM's, only bec
 showed up in a real request (new API with repo, APIM and Cosmos); the next ones come from
 reviewed PRs.
 
+## Implementation (v0.2.0)
+
+- Cross-cutting policies by characteristic in `platform/policies/` (`adap.io/when-schema-has`): required tags, private network (or an annotated exception), local auth and shared keys disabled, TLS 1.2+. `approved-regions` accepts `global` for global-only resources such as private DNS zones.
+- `read_docs` (`adap/docs.py`): Microsoft Learn search, then reading only from the fixed site list, cache with date and sha256.
+- `open_gitops_pr` takes `choices` (each with `house standard`, `official docs` + URL, or `assumption`) and `review_points`; without a golden path the PR gets `adap/no-standard` and the points become a checklist. Until `knowledge/standards/` notes exist, a house standard means a golden path.
+- Eval scenario `private-storage-without-standard`. Items 3 and 4 (house notes from reviewed PRs, `adap-knowledge` base) come next.
+
 ## Consequences
 
 - The PR reviewer sees why each value was chosen and where it came from.

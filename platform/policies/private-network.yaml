@@ -1,0 +1,19 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-private-network
+  annotations:
+    # By characteristic: ADAP applies it to every type whose schema has this field (ADR-0003).
+    # In the cluster, bind it to those same kinds (docs/debt.md D10).
+    adap.io/when-schema-has: spec.publicNetworkAccess
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["*"]
+  validations:
+    - expression: "(has(object.metadata.annotations) && 'adap.io/public-network-exception' in object.metadata.annotations && object.metadata.annotations['adap.io/public-network-exception'].size() >= 20) || object.spec.publicNetworkAccess in ['Disabled', 'disabled', 'SecuredByPerimeter']"
+      message: "publicNetworkAccess must be Disabled; a public endpoint needs the annotation adap.io/public-network-exception with the reason (20+ characters)"

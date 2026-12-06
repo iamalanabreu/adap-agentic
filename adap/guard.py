@@ -50,19 +50,31 @@ def load_policies(root: Path = POLICIES) -> list[dict[str, Any]]:
     return [yaml.safe_load(p.read_text()) for p in sorted(root.glob("*.yaml"))]
 
 
-def _matches(policy: dict[str, Any], group: str, plural: str) -> bool:
+def _schema_has(schema: dict[str, Any], dotted: str) -> bool:
+    for part in dotted.split("."):
+        schema = schema.get("properties", {}).get(part)
+        if schema is None:
+            return False
+    return True
+
+
+def _matches(policy: dict[str, Any], kind: Kind) -> bool:
+    """Resource rules, plus the by-characteristic filter: only types whose schema has the field."""
+    field = (policy["metadata"].get("annotations") or {}).get("adap.io/when-schema-has")
+    if field and not _schema_has(kind.schema, field):
+        return False
+    group = kind.api_version.rpartition("/")[0]
     for rule in policy["spec"]["matchConstraints"]["resourceRules"]:
-        if {"*", group} & set(rule["apiGroups"]) and {"*", plural} & set(rule["resources"]):
+        if {"*", group} & set(rule["apiGroups"]) and {"*", kind.plural} & set(rule["resources"]):
             return True
     return False
 
 
 def _policy_errors(obj: dict[str, Any], kind: Kind, policies: Iterable[dict[str, Any]]) -> list[str]:
     env = celpy.Environment()
-    group = kind.api_version.rpartition("/")[0]
     errors = []
     for policy in policies:
-        if not _matches(policy, group, kind.plural):
+        if not _matches(policy, kind):
             continue
         for rule in policy["spec"]["validations"]:
             try:

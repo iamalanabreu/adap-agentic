@@ -79,7 +79,7 @@
   ],
   "constraints": [
     "Never apply anything to a cluster or cloud; only Argo CD applies after the merge.",
-    "TLS 1.2 minimum, HTTPS only and no public blob access (fixed in the RGD).",
+    "TLS 1.2 minimum, HTTPS only, no public blob access and no account keys (fixed in the RGD).",
     "In prd, prefer Standard_ZRS; LRS in prd needs an explicit justification from the requester."
   ],
   "decisions": [
@@ -96,7 +96,8 @@
     "RGD installed in the management cluster and ASO with credentials configured by the platform"
   ],
   "pending": [
-    "Apply the RGD in a real cluster with ASO and kro (docs/debt.md D02)"
+    "Apply the RGD in a real cluster with ASO and kro (docs/debt.md D02)",
+    "Private network variant (private endpoint or private cluster) instead of the public-network exception (docs/debt.md D12)"
   ],
   "files": [
     {
@@ -104,7 +105,7 @@
       "purpose": "kro ResourceGraphDefinition installed by the platform team; composes the ASO resources and fixes the guardrails.",
       "origin": "Written from the official Azure Service Operator samples and the kro docs; not applied to a real cluster.",
       "status": "draft",
-      "content": "apiVersion: kro.run/v1alpha1\nkind: ResourceGraphDefinition\nmetadata:\n  name: storage-account\nspec:\n  schema:\n    apiVersion: v1alpha1\n    kind: StorageAccountRequest\n    spec:\n      team: string | required=true\n      environment: string | required=true\n      location: string | required=true\n      redundancy: string | required=true\n  resources:\n  - id: resourceGroup\n    template:\n      apiVersion: resources.azure.com/v1api20200601\n      kind: ResourceGroup\n      metadata:\n        name: ${schema.metadata.name}-rg\n      spec:\n        location: ${schema.spec.location}\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n  - id: storage\n    template:\n      apiVersion: storage.azure.com/v1api20230101\n      kind: StorageAccount\n      metadata:\n        name: ${schema.metadata.name}\n      spec:\n        location: ${schema.spec.location}\n        owner:\n          name: ${resourceGroup.metadata.name}\n        kind: StorageV2\n        sku:\n          name: ${schema.spec.redundancy}\n        accessTier: Hot\n        minimumTlsVersion: TLS1_2\n        allowBlobPublicAccess: false\n        supportsHttpsTrafficOnly: true\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n"
+      "content": "apiVersion: kro.run/v1alpha1\nkind: ResourceGraphDefinition\nmetadata:\n  name: storage-account\nspec:\n  schema:\n    apiVersion: v1alpha1\n    kind: StorageAccountRequest\n    spec:\n      team: string | required=true\n      environment: string | required=true\n      location: string | required=true\n      redundancy: string | required=true\n  resources:\n  - id: resourceGroup\n    template:\n      apiVersion: resources.azure.com/v1api20200601\n      kind: ResourceGroup\n      metadata:\n        name: ${schema.metadata.name}-rg\n      spec:\n        location: ${schema.spec.location}\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n  - id: storage\n    template:\n      apiVersion: storage.azure.com/v1api20230101\n      kind: StorageAccount\n      metadata:\n        name: ${schema.metadata.name}\n        annotations:\n          adap.io/public-network-exception: golden path without a private endpoint yet (docs/debt.md D12); data access is Entra ID only\n      spec:\n        location: ${schema.spec.location}\n        owner:\n          name: ${resourceGroup.metadata.name}\n        kind: StorageV2\n        sku:\n          name: ${schema.spec.redundancy}\n        accessTier: Hot\n        minimumTlsVersion: TLS1_2\n        allowBlobPublicAccess: false\n        supportsHttpsTrafficOnly: true\n        allowSharedKeyAccess: false\n        publicNetworkAccess: Enabled\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n"
     }
   ]
 }

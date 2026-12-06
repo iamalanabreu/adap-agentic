@@ -1,0 +1,19 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-local-auth-disabled
+  annotations:
+    # By characteristic: ADAP applies it to every type whose schema has this field (ADR-0003).
+    # In the cluster, bind it to those same kinds (docs/debt.md D10).
+    adap.io/when-schema-has: spec.disableLocalAuth
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["*"]
+  validations:
+    - expression: "object.spec.disableLocalAuth == true"
+      message: "disableLocalAuth must be true (Entra ID / managed identity instead of keys)"

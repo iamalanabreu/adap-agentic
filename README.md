@@ -10,7 +10,8 @@ builds the change and opens a draft GitOps PR. A person approves and Argo CD app
 > [!NOTE]
 > **v0.2.0: policy lock.** The `adap` agent proposes manifests for any Azure Service Operator
 > resource (293 types in v2.23.0) or a kro golden path, and only writes after they pass the
-> official schema and the platform policies. Nothing has been applied to a real cloud yet; see
+> official schema and the platform policies. Each PR states where every choice came from
+> (golden path, official docs or assumption). Nothing has been applied to a real cloud yet; see
 > the decisions ([ADR-0001](docs/adr/0001-free-inside-locked-at-output.md),
 > [ADR-0002](docs/adr/0002-policy-lock-at-output.md),
 > [ADR-0003](docs/adr/0003-knowledge-base-with-citations.md)) and the [debt list](docs/debt.md).
