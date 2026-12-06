@@ -70,7 +70,7 @@ reviewed PRs.
 
 - Cross-cutting policies by characteristic in `platform/policies/` (`adap.io/when-schema-has`): required tags, private network (or an annotated exception), local auth and shared keys disabled, TLS 1.2+. `approved-regions` accepts `global` for global-only resources such as private DNS zones.
 - `read_docs` (`adap/docs.py`): Microsoft Learn search, then reading only from the fixed site list, cache with date and sha256.
-- `open_gitops_pr` takes `choices` (each with `house standard`, `official docs` + URL, or `assumption`) and `review_points`; without a golden path the PR gets `adap/no-standard` and the points become a checklist. Until `knowledge/standards/` notes exist, a house standard means a golden path.
+- `open_gitops_pr` takes `choices` (each with `house standard`, `official docs` + URL, or `assumption`) and `review_points`; without a golden path the PR gets `adap/no-standard` and the points become a checklist. A house standard is a golden path or a note in `knowledge/standards/` that follows `contracts/standard.schema.json` ([ADR-0004](0004-versioned-contracts.md)).
 - Eval scenario `private-storage-without-standard`. Items 3 and 4 (house notes from reviewed PRs, `adap-knowledge` base) come next.
 
 ## Consequences

@@ -8,8 +8,9 @@ Build, with Claude Code, the ADAP agent on Agno: an agentic IDP, with no portal 
 ## Authorized scope
 - The repository base: AgentOS template, development skills, Claude Code plugins, MCP, project memory and code map.
 - Base security: gitleaks on pre-push and in CI, commit identity gate and secrets only on GitHub.
-- ADAP agent core (adap/, agents/adap.py): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001, 0002 and 0003.
+- ADAP agent core (adap/, agents/adap.py): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0004.
 - Platform rules in platform/ (pinned ASO CRD version and ValidatingAdmissionPolicy policies) and optional golden paths in plugins/ (guide + kro RGD).
+- ADAP's contracts in contracts/ (proposal and house standard JSON Schemas) and house standard notes in knowledge/standards/.
 
 ## Non-goals
 - Applying changes to a cluster or cloud: only Argo CD applies, after human approval.

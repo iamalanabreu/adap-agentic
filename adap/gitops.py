@@ -15,48 +15,55 @@ from typing import Any
 
 import httpx
 
-from adap import docs, guard
+from adap import contracts, docs, guard
 from adap.guard import GuardError
 
 REPO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
-SOURCES = ("house standard", "official docs", "assumption")
 NO_STANDARD = "adap/no-standard"
 
 
-def _sources(
-    manifests: list[dict[str, Any]], choices: list[dict[str, str]], review_points: list[str]
-) -> tuple[bool, str]:
-    """ADR-0003: every choice states where it came from; no house standard means a label and reviewer points.
+def _has_standard(manifest: dict[str, Any]) -> bool:
+    """A golden path (kro.run) or a reviewed note in knowledge/standards/."""
+    api_version, kind = str(manifest.get("apiVersion", "")), str(manifest.get("kind", ""))
+    return api_version.startswith("kro.run/") or contracts.standard(api_version, kind) is not None
 
-    Returns (has_standard, markdown section for the PR body).
-    """
-    # shortcut: a house standard is a golden path (kro.run) until knowledge/standards/ notes exist.
-    has_standard = all(str(m.get("apiVersion", "")).startswith("kro.run/") for m in manifests if isinstance(m, dict))
-    if not choices or len(choices) > 30 or len(review_points) > 30:
-        raise GuardError("list 1 to 30 choices, each with its source (and at most 30 review points)")
+
+def _check(
+    request: dict[str, Any], manifests: list[dict[str, Any]], choices: list[dict[str, str]], review_points: list[str]
+) -> tuple[bool, str]:
+    """Contract (contracts/proposal.schema.json) plus what a schema cannot say. Returns (has_standard, PR sections)."""
+    proposal = {"request": request, "manifests": manifests, "choices": choices, "review_points": review_points}
+    problems = contracts.errors("proposal", proposal)
+    if problems:
+        raise GuardError("proposal breaks the contract: " + "; ".join(problems))
+    if any(m["metadata"]["namespace"] != request["team"] for m in manifests):
+        raise GuardError("every manifest's metadata.namespace must be the request's team")
+    has_standard = all(_has_standard(m) for m in manifests)
     rows = []
     for c in choices:
-        choice, source, url = str(c.get("choice", "")).strip(), c.get("source"), str(c.get("url", "")).strip()
-        if not 0 < len(choice) <= 300 or source not in SOURCES:
-            raise GuardError(f"each choice needs text (up to 300 characters) and a source in {SOURCES}")
-        if source == "official docs" and not docs.allowed(url):
-            raise GuardError(f"choice {choice!r}: official docs need an official URL (read_docs)")
-        if source == "house standard" and not has_standard:
-            raise GuardError(f"choice {choice!r}: there is no house standard for these types; use another source")
-        cite = f"[{url}]({url})" if url else ""
-        rows.append(f"| {choice.replace('|', '/')} | {source} | {cite} |")
-    if not has_standard and not any(str(p).strip() for p in review_points):
+        url = c.get("url", "").strip()
+        if c["source"] == "official docs" and not docs.allowed(url):
+            raise GuardError(f"choice {c['choice']!r}: official docs need an official URL (read_docs)")
+        if c["source"] == "house standard" and not has_standard:
+            raise GuardError(f"choice {c['choice']!r}: there is no house standard for these types; use another source")
+        rows.append(f"| {c['choice'].replace('|', '/')} | {c['source']} | {f'[{url}]({url})' if url else ''} |")
+    if not has_standard and not review_points:
         raise GuardError("no house standard for these types: list the points for the reviewer to check")
-    section = "## Choices and sources\n\n| Choice | Source | Reference |\n| --- | --- | --- |\n" + "\n".join(rows)
-    points = [str(p).strip()[:300] for p in review_points if str(p).strip()]
-    if points:
-        section += "\n\n## Points for the reviewer to check\n\n" + "\n".join(f"- [ ] {p}" for p in points)
-    return has_standard, section
+    origin = request["channel"] + (f" ({request['ticket']})" if request.get("ticket") else "")
+    sections = (
+        f"## Request\n\n{request['summary']}\n\n"
+        f"Team `{request['team']}`, environment `{request['environment']}`, via {origin}, "
+        "confirmed by the requester.\n\n"
+        "## Choices and sources\n\n| Choice | Source | Reference |\n| --- | --- | --- |\n" + "\n".join(rows)
+    )
+    if review_points:
+        sections += "\n\n## Points for the reviewer to check\n\n" + "\n".join(f"- [ ] {p}" for p in review_points)
+    return has_standard, sections
 
 
 def propose(
     manifests: list[dict[str, Any]],
-    justification: str,
+    request: dict[str, Any],
     choices: list[dict[str, str]],
     review_points: list[str] | None = None,
     *,
@@ -66,11 +73,8 @@ def propose(
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
     """Check and open the draft PR. Raises GuardError before any HTTP call."""
-    justification = justification.strip()
-    if not justification or len(justification) > 2000:
-        raise GuardError("a justification is required (up to 2000 characters)")
     files = guard.check(manifests)
-    has_standard, sources = _sources(manifests, choices, review_points or [])
+    has_standard, sections = _check(request, manifests, choices, review_points or [])
     labels = [] if has_standard else [NO_STANDARD]
     digest = hashlib.sha256(json.dumps(manifests, sort_keys=True).encode()).hexdigest()[:10]
     repo = repo or getenv("GITOPS_REPO")
@@ -83,7 +87,7 @@ def propose(
     body = (
         f"Proposal generated by the ADAP agent. **Review before approving**; Argo CD applies after the merge.\n\n"
         f"Passed the guard: official schema of each type and the policies in `platform/policies/`.\n\n"
-        f"{listed}\n\n## Justification\n\n{justification}\n\n{sources}\n"
+        f"{listed}\n\n{sections}\n"
     )
     if not repo or not token:
         reason = "GITOPS_REPO or GITOPS_TOKEN missing"

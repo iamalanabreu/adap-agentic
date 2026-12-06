@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from adap import docs, gitops, guard, schemas
+from adap import contracts, docs, gitops, guard, schemas
 from adap.docs import DocsError
 from adap.guard import GuardError
 
@@ -32,9 +32,12 @@ How you work:
 - metadata.namespace is the team; the resource group goes with the resource when it does not exist yet.
 - For anything the schema and the policies do not settle (dependencies, provisioning time, limits,
   network topology), read the official docs with read_docs: search first, then read the page.
-  Source order: policy > house standard (golden path guide) > official docs > your own knowledge.
+  Source order: policy > house standard (golden path guide or house_standard note) > official docs >
+  your own knowledge.
   Without a source, say it is an assumption and ask.
 - Run validate_manifests, fix until it passes, show the summary and ask for explicit confirmation.
+- In open_gitops_pr, pass the request as data (summary, team, environment, channel, ticket if any,
+  confirmed) exactly as the requester confirmed it.
 - In open_gitops_pr, list each non-trivial choice with its source: "house standard", "official docs"
   (with the URL read_docs returned) or "assumption". When no golden path covers the request, also
   list the points the reviewer must check (what you assumed, what is not in the PR).
@@ -82,7 +85,7 @@ def list_kinds(query: str) -> str:
 
 
 def describe_kind(api_version: str, kind: str) -> str:
-    """Show the short schema of a type and, for a golden path, the platform guide.
+    """Show the short schema of a type and the platform's guidance: golden path guide or house standard (null if none).
 
     Args:
         api_version: for example "containerservice.azure.com/v20260501" or "kro.run/v1alpha1".
@@ -96,6 +99,8 @@ def describe_kind(api_version: str, kind: str) -> str:
     if api_version.startswith("kro.run"):
         plugin = found.description.removeprefix("Golden path: ")
         result["guide"] = (schemas.ROOT / "plugins" / plugin / "SKILL.md").read_text()
+    else:
+        result["house_standard"] = contracts.standard(api_version, kind)
     return _json(result)
 
 
@@ -143,7 +148,7 @@ def validate_manifests(manifests: list[dict[str, Any]]) -> str:
 
 def open_gitops_pr(
     manifests: list[dict[str, Any]],
-    justification: str,
+    request: dict[str, Any],
     choices: list[dict[str, str]],
     review_points: list[str] | None = None,
 ) -> str:
@@ -154,13 +159,15 @@ def open_gitops_pr(
 
     Args:
         manifests: the same objects checked with validate_manifests.
-        justification: who asked, what for, and what was confirmed in the conversation.
+        request: the request as confirmed in the conversation: {"summary": "...", "team": "...",
+            "environment": "...", "channel": "chat" | "ticket", "ticket": "id, optional", "confirmed": true}.
+            The team is every manifest's metadata.namespace.
         choices: each non-trivial choice as {"choice": "...", "source": "house standard" | "official docs" |
             "assumption", "url": "official URL, for official docs"}.
         review_points: what the reviewer must check; required when no golden path covers the types.
     """
     try:
-        return _json(gitops.propose(manifests, justification, choices, review_points))
+        return _json(gitops.propose(manifests, request, choices, review_points))
     except GuardError as exc:
         return _json({"error": str(exc)})
     except httpx.HTTPError as exc:

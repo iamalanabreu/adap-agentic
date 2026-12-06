@@ -34,7 +34,7 @@ def test_errors_come_back_as_text_for_the_model_to_fix():
     wrong = {**AKS, "spec": {**AKS["spec"], "location": "westeurope"}}
     assert "error" in json.loads(tools.describe_kind("x/v1", "Nothing"))
     assert "approved region" in json.loads(tools.validate_manifests([wrong]))["error"]
-    assert "error" in json.loads(tools.open_gitops_pr([wrong], "x", [{"choice": "x", "source": "assumption"}]))
+    assert "error" in json.loads(tools.open_gitops_pr([wrong], {}, [{"choice": "x", "source": "assumption"}]))
     assert "error" in json.loads(tools.read_docs("https://example.com/page"))
 
 

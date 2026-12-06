@@ -59,6 +59,7 @@ everything is, which tool to use and how to verify the work.
 | --- | --- |
 | `adap` agent ([`agents/adap.py`](agents/adap.py), [`adap/`](adap/README.md)) | Read-only tools and the only write: a draft GitOps PR |
 | [`platform/`](platform/README.md) | ASO CRDs pinned by sha256 and CEL policies that apply to everything |
+| [`contracts/`](contracts/README.md) | JSON Schemas for the proposal and house standard notes |
 | [`plugins/`](plugins/README.md) | Optional golden paths: guide + kro RGD |
 | [agentos-docker](https://github.com/agno-agi/agentos-docker) | AgentOS (FastAPI, port 8000) + PostgreSQL in Docker Compose |
 | project-context-architect | Scope, boundaries and sources in [`docs/context/adap/`](docs/context/adap/INDEX.md) |
