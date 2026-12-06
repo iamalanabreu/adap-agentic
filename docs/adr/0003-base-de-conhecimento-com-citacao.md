@@ -16,42 +16,57 @@ desatualizado), com as descrições dos campos dos CRDs e com os guias dos camin
 A primeira rodada real com o pedido "nova API com repo, APIM e Cosmos" mostrou o efeito: o agente
 não sabia o nome do serviço criado pelo caminho dourado do APIM e preferiu adiar a `Api`.
 
+## Premissa: a demanda é aleatória
+
+Não dá para prever quais dos milhares de recursos vão ser pedidos, nem escrever conhecimento para
+todos antes. Por isso a proposta **não depende de conhecimento escrito antes do pedido**. Ela tem
+um piso que vale para qualquer recurso e uma camada que cresce só com o que aparece de verdade.
+
 ## Decisão proposta
 
-1. **Três fontes, uma ferramenta.** Uma ferramenta só de leitura, `buscar_conhecimento(pergunta,
-   recurso?)`, devolve trechos com a fonte de cada um:
-   - **Documentação oficial com versão fixa:** Azure (por serviço), Azure Service Operator, kro,
-     Argo CD e o controlador GitHub que a D04 escolher. Uma lista em `knowledge/fontes.yaml` com
-     URL, versão ou data de captura e sha256 do conteúdo ingerido; nada é buscado na web durante
-     uma conversa.
-   - **Padrão da casa:** uma nota por recurso em `knowledge/padroes/<grupo>/<kind>.yaml`, validada
-     por JSON Schema fechado: quando usar, valores padrão por ambiente, nomes, armadilhas,
-     dependências, tempo de provisionamento, e a política que garante cada regra quando houver.
-     Sem texto livre longo; campos curtos para o agente citar.
-   - **Lições de revisão:** quando um humano corrige ou recusa um PR do ADAP, a correção vira uma
-     proposta de nota (em PR, revisada por humano). O agente nunca grava conhecimento sozinho.
-2. **Onde fica:** o conhecimento do Agno que o template já traz (`db.create_knowledge`, Postgres
-   com pgvector e busca híbrida), numa base própria `adap-knowledge`, separada do
-   `shared-knowledge` dos operadores. Ingestão por script idempotente a partir dos arquivos do repo.
-3. **Citar é obrigatório.** As instruções exigem que cada escolha não trivial no resumo e na
-   justificativa do PR cite a nota ou o trecho (`fonte: knowledge/padroes/apimanagement/Service.yaml`
-   ou URL da doc). Sem fonte, o agente diz que é suposição e pergunta.
-4. **Ordem das fontes:** padrão da casa > documentação oficial > conhecimento do modelo. Conflito
-   entre padrão da casa e política: a política vence e a nota é corrigida.
-5. **Medido por eval.** Cada nota nova traz pelo menos um caso em `evals/adap_real.py` que só passa
-   com a particularidade certa (ex.: "APIM em prd sem VNet" deve ser corrigido ou questionado).
+1. **Piso para qualquer recurso (nada escrito antes):**
+   - **Schema oficial e políticas transversais** (ADR-0002). As regras de segurança são escritas
+     por característica, não por recurso: valem para todo `*.azure.com` que tenha o campo
+     (`publicNetworkAccess` desligado, TLS mínimo, identidade gerenciada em vez de chave local,
+     tags, região). Um recurso nunca pedido antes já nasce coberto por elas.
+   - **Documentação oficial buscada na hora.** Uma ferramenta só de leitura,
+     `ler_documentacao(recurso)`, busca a página do serviço e a do CRD só em domínios oficiais
+     numa lista fixa (Microsoft Learn, docs do ASO, kro, Argo CD), guarda em cache com data e
+     sha256 e devolve o trecho com a URL. Nada fora da lista; o conteúdo é tratado como dado,
+     nunca como instrução.
+2. **Grau de confiança declarado no PR.** Cada escolha não trivial no resumo e na justificativa
+   do PR leva a origem: `padrão da casa`, `documentação oficial (URL, data)` ou `suposição`.
+   Quando um recurso não tem padrão da casa, o PR recebe o rótulo `adap/sem-padrao` e uma lista
+   "pontos para o revisor conferir", e o agente pergunta antes o que a documentação não decide.
+3. **O padrão da casa nasce das demandas reais, não antes delas.** Uma nota por recurso em
+   `knowledge/padroes/<grupo>/<kind>.yaml` (JSON Schema fechado, campos curtos). Ela só é
+   escrita quando o recurso aparece: depois do merge de um PR `adap/sem-padrao`, o ADAP compara o
+   que propôs com o que o humano aprovou e abre um PR com a nota sugerida (o que o revisor mudou,
+   o que perguntou). Um humano revisa a nota; o agente nunca grava conhecimento sozinho.
+   Como poucos recursos concentram a maior parte dos pedidos, as notas cobrem o que importa
+   depressa sem tentar cobrir tudo.
+4. **Onde fica:** o conhecimento do Agno que o template já traz (`db.create_knowledge`, Postgres
+   com pgvector e busca híbrida), numa base `adap-knowledge` separada do `shared-knowledge`,
+   alimentada pelas notas do repo e pelo cache da documentação. `buscar_conhecimento` consulta
+   as duas.
+5. **Ordem das fontes:** política > padrão da casa > documentação oficial > conhecimento do
+   modelo. Sem fonte, o agente diz que é suposição e pergunta.
+6. **Medido por eval:** a eval ganha casos de recurso **sem** nota (o agente precisa declarar
+   `sem-padrao`, citar a documentação e não inventar) e, para cada nota nova, um caso que só passa
+   com a particularidade certa.
 
 ## Primeira entrega (quando aceita)
 
-APIM de ponta a ponta: fontes oficiais do APIM e do ASO `apimanagement`, nota de padrão para
-`Service`, `Api`, `Backend` e `ProductApi`, guia do caminho dourado dizendo os nomes que a RGD
-cria, ferramenta `buscar_conhecimento` e 3 casos de eval. Depois, um recurso por vez (Cosmos,
-AKS, Storage), na ordem dos pedidos reais.
+O piso primeiro, porque vale para qualquer pedido: políticas transversais, `ler_documentacao`
+com a lista de domínios, o grau de confiança e o rótulo `adap/sem-padrao` no PR, e casos de eval
+com recursos sem nota. A primeira nota da casa é a do APIM, só porque ele já apareceu num pedido
+real (nova API com repo, APIM e Cosmos); as próximas vêm dos PRs revisados.
 
 ## Consequências
 
 - O revisor do PR vê por que cada valor foi escolhido e de onde veio.
-- Manter as notas vira trabalho do time de plataforma; o formato fechado mantém isso pequeno.
+- Ninguém precisa escrever conhecimento antes de um pedido; o custo de manter notas cresce só com os recursos realmente pedidos, e cada nota nasce de uma revisão humana.
+- A busca na documentação oficial na hora depende da rede e de páginas que mudam; o cache com data e sha256 deixa claro no PR qual versão foi usada.
 - Precisa de embeddings (custo e uma chave de modelo de embedding) e do Postgres rodando; os
   testes determinísticos continuam sem chave, com uma base em memória para a ferramenta.
 - A documentação oficial muda: a versão fixa evita deriva silenciosa, mas exige atualizar
@@ -60,7 +75,8 @@ AKS, Storage), na ordem dos pedidos reais.
 ## Alternativas
 
 - **Só o modelo:** zero manutenção, mas sem fonte e sem padrão da casa.
-- **Busca na web em tempo real:** sempre atual, mas sem versão, sem revisão e sujeita a conteúdo
-  não confiável entrando na decisão do agente.
+- **Busca livre na web:** cobre tudo, mas sem lista de fontes, sem versão e sujeita a conteúdo
+  não confiável; ficou só a busca em domínios oficiais, com cache e citação.
+- **Escrever notas para todos os recursos antes:** impossível com demanda aleatória.
 - **Tudo em políticas:** só cobre o que é regra binária; boa parte das particularidades é
   orientação ("avise que leva 40 minutos"), não proibição.
