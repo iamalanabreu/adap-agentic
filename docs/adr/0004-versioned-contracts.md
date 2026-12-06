@@ -1,6 +1,6 @@
 # ADR-0004: versioned contracts for what crosses ADAP's boundaries
 
-- **Status:** proposed (2026-12-06), waiting for the owner's review
+- **Status:** accepted (2026-12-06, owner)
 - **Relates to:** [ADR-0002](0002-policy-lock-at-output.md) (policy lock) and [ADR-0003](0003-knowledge-base-with-citations.md) (knowledge with citations)
 
 ## Context
