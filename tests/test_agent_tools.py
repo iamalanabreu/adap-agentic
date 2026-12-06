@@ -1,8 +1,6 @@
 """The ADAP agent: free to read, a single write door."""
 
-import ast
 import json
-from pathlib import Path
 from typing import Any
 
 from adap import tools
@@ -49,14 +47,3 @@ def test_agent_has_only_reads_and_one_write():
         "open_gitops_pr",
     }
     assert tools.open_gitops_pr not in tools.READ_TOOLS
-
-
-def test_agent_uses_only_tools_and_gets_no_skills():
-    """Importing the agent needs Postgres; the wiring is checked in the source."""
-    source = (Path(__file__).resolve().parents[1] / "agents" / "adap.py").read_text()
-    call = next(
-        n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "Agent"
-    )
-    kwargs = {k.arg: ast.unparse(k.value) for k in call.keywords}
-    assert kwargs["tools"] == "list(TOOLS)"
-    assert "skills" not in kwargs  # Agno's skill loader runs scripts

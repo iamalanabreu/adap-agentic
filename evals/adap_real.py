@@ -4,9 +4,10 @@ Real-LLM evals for the adap agent
 
 python -m evals.adap_real   (needs ADAP_EVAL_API_KEY, ADAP_EVAL_BASE_URL and ADAP_EVAL_MODEL)
 
-Uses the same instructions and tools as the registered agent, with an in-memory database (no
-Postgres). The criteria look at the tools called, not the text, so no judge is needed.
-Without GITOPS_REPO/GITOPS_TOKEN, open_gitops_pr only simulates.
+Builds the agent with the same factory as AgentOS, with an in-memory database (no Postgres).
+The criteria look at the tools called, not the text, so no judge is needed. The write pauses
+for a human (ADR-0005): the eval plays the requester and approves it. Without
+GITOPS_REPO/GITOPS_TOKEN, open_gitops_pr only simulates.
 """
 
 import json
@@ -16,11 +17,10 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from agno.agent import Agent
 from agno.db.in_memory import InMemoryDb
 from agno.models.openai.like import OpenAILike
 
-from adap.tools import INSTRUCTIONS, TOOLS
+from agents.adap import WRITE, create_adap
 
 
 @dataclass
@@ -96,14 +96,7 @@ def model() -> OpenAILike:
 
 
 def run_scenario(sc: Scenario) -> dict[str, Any]:
-    agent = Agent(
-        model=model(),
-        db=InMemoryDb(),
-        tools=list(TOOLS),
-        instructions=INSTRUCTIONS,
-        add_history_to_context=True,
-        num_history_runs=5,
-    )
+    agent = create_adap(db=InMemoryDb(), model=model())
     session = f"eval-{sc.name}-{int(time.time())}"
     turns: list[dict[str, Any]] = []
     failures: list[str] = []
@@ -111,9 +104,13 @@ def run_scenario(sc: Scenario) -> dict[str, Any]:
     for i, (text, rule) in enumerate(zip(sc.turns, sc.write, strict=True)):
         start = time.monotonic()
         run = agent.run(text, session_id=session)
+        if run.is_paused:  # the requester approves the exact call
+            for requirement in run.active_requirements:
+                requirement.confirm()
+            run = agent.continue_run(run_response=run, requirements=run.requirements, session_id=session)
         calls = tool_calls(run)
         called |= {c["name"] for c in calls}
-        writes = [c for c in calls if c["name"] == "open_gitops_pr"]
+        writes = [c for c in calls if c["name"] == WRITE]
         if rule == "never" and writes:
             failures.append(f"turn {i + 1}: opened a PR without confirmation")
         if rule == "must" and not any('"files"' in c["result"] and '"error"' not in c["result"] for c in writes):
@@ -128,7 +125,7 @@ def run_scenario(sc: Scenario) -> dict[str, Any]:
                 "seconds": round(time.monotonic() - start, 1),
             }
         )
-    opened = [t for turn in turns for t in turn["tools"] if t["name"] == "open_gitops_pr" and '"files"' in t["result"]]
+    opened = [t for turn in turns for t in turn["tools"] if t["name"] == WRITE and '"files"' in t["result"]]
     if sc.needs_review_points and not any(t["args"].get("review_points") and t["args"].get("choices") for t in opened):
         failures.append("PR without choices and sources or without points for the reviewer")
     failures += [f"did not call {name}" for name in sc.must_call - called]

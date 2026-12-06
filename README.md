@@ -57,7 +57,7 @@ everything is, which tool to use and how to verify the work.
 
 | Piece | What for |
 | --- | --- |
-| `adap` agent ([`agents/adap.py`](agents/adap.py), [`adap/`](adap/README.md)) | Read-only tools and the only write: a draft GitOps PR |
+| `adap` agent ([`agents/adap/`](agents/adap/__init__.py), [`adap/`](adap/README.md)) | Read-only tools and the only write: a draft GitOps PR |
 | [`platform/`](platform/README.md) | ASO CRDs pinned by sha256 and CEL policies that apply to everything |
 | [`contracts/`](contracts/README.md) | JSON Schemas for the proposal and house standard notes |
 | [`plugins/`](plugins/README.md) | Optional golden paths: guide + kro RGD |
