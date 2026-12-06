@@ -1,6 +1,6 @@
 # ADR-0003: base de conhecimento com citação
 
-- **Status:** proposta (2026-12-06), aguardando revisão do dono; nenhum código antes do aceite
+- **Status:** aceita (2026-12-06) pelo dono, depois da simulação de uma storage account privada; a primeira entrega segue a seção abaixo
 - **Relaciona:** [ADR-0001](0001-agente-livre-por-dentro-travado-na-saida.md) (livre por dentro) e
   [ADR-0002](0002-trava-por-politica-na-saida.md) (trava por política na saída)
 
