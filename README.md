@@ -40,11 +40,15 @@ and Docker.
 git clone https://github.com/iamalanabreu/adap-agentic.git && cd adap-agentic
 git config user.name iamalanabreu
 git config user.email 317375711+iamalanabreu@users.noreply.github.com
-./scripts/setup-claude.sh        # venv, project plugins, git hooks and code map
-cp example.env .env              # fill in the model key (.env never goes to git)
-docker compose up -d --build
-curl -sSf http://localhost:8000/health
+make setup     # .venv (Python 3.14), dependencies, pre-push gates and the pinned ASO CRDs
+make verify    # every offline check CI runs: lint, types, tests, context, gitleaks, identity
+make up        # first run creates .env: fill in the model key (never committed), then run it again
 ```
+
+`make help` lists every target. With AgentOS running: `make health`, `make smoke` (MCP handshake,
+no model call), `make logs`, `make down` (keeps the database) and `make reset-db` (deletes it).
+Real-model scenarios: export `ADAP_EVAL_API_KEY`, `ADAP_EVAL_BASE_URL` and `ADAP_EVAL_MODEL` in your
+shell and run `make evals`. For Claude Code plugins and the code map, also run `./scripts/setup-claude.sh`.
 
 Then open Claude Code in the folder. It starts from [`AGENTS.md`](AGENTS.md), which says where
 everything is, which tool to use and how to verify the work.
@@ -67,13 +71,15 @@ everything is, which tool to use and how to verify the work.
 
 ## Verify
 
-```sh
-./scripts/validate.sh                              # format, lint and types
-pytest -q tests                                    # deterministic tests, no model key
-python -m adap.schemas                             # downloads the pinned ASO CRDs (enables the real-schema test)
-python -m evals.adap_real                          # real-LLM scenarios (ADAP_EVAL_API_KEY, _BASE_URL, _MODEL)
-pre-commit run --hook-stage pre-push --all-files   # gitleaks and commit identity
-```
+| Command | What it runs | Needs |
+| --- | --- | --- |
+| `make lint` | ruff format, ruff check, mypy | nothing |
+| `make test` | guard, policies, GitOps PR, docs tool, agent tools, identity gate | nothing (`make crds` once enables the real-schema tests) |
+| `make context` | project context against its spec | nothing |
+| `make security` | gitleaks and commit identity | nothing |
+| `make verify` | all four above | nothing |
+| `make up` + `make smoke` | AgentOS and Postgres in Docker, MCP handshake | Docker, model key in `.env` |
+| `make evals` | real-LLM scenarios for the `adap` agent | an OpenAI-compatible endpoint and key |
 
 CI runs the same on every PR. `@claude` on a PR or issue calls Claude Code (owner and
 collaborators only). Keys live in GitHub Secrets, never in the repository.
