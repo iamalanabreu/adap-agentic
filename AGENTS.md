@@ -33,6 +33,7 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `agents/` | Agno agents. `adap.py` is the ADAP agent. |
 | `evals/` | Agent behavior evaluations (they spend model calls). |
 | `db/` | Shared PostgreSQL database and knowledge adapters. |
+| `Makefile` | Local workflow: setup, verify, boot AgentOS, evals (`make help`). |
 | `scripts/` | Setup, validation, security gates. |
 | `tests/` | Deterministic tests of the base (no model key). |
 | `.agents/skills/` | Single place for development skills. `.claude/skills` links here. |
@@ -122,6 +123,9 @@ The project is registered as **adap-agentic** (pass `project="adap-agentic"` to 
 Ignore `${HERMES_SKILL_DIR}` in the skills: run the scripts by their repo path.
 
 ## How to verify
+
+`make verify` runs every offline check below in one go (`make help` lists all targets, including
+`make up` for AgentOS + Postgres and `make evals` for real-model scenarios).
 
 ```sh
 ./scripts/validate.sh                              # ruff format, ruff check, mypy (same as CI)
