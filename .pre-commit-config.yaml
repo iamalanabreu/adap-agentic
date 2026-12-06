@@ -1,12 +1,12 @@
-# Hooks de pre-push (o pre-commit do repo é do projectmem). Instale com:
-#   pre-commit install --hook-type pre-push     (o scripts/setup-claude.sh já faz)
+# Pre-push hooks (the repo's pre-commit hook belongs to projectmem). Install with:
+#   pre-commit install --hook-type pre-push     (scripts/setup-claude.sh already does it)
 default_install_hook_types: [pre-push]
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
       - id: gitleaks
-        name: gitleaks (commits ainda não publicados)
+        name: gitleaks (commits not yet published)
         entry: scripts/scan-secrets.sh
         pass_filenames: false
         always_run: true
@@ -14,7 +14,7 @@ repos:
   - repo: local
     hooks:
       - id: commit-identity
-        name: gate de identidade de commit
+        name: commit identity gate
         entry: scripts/check-commit-identity.sh
         language: script
         pass_filenames: false

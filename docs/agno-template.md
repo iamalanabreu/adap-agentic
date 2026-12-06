@@ -1,4 +1,4 @@
-> Guia original do template `agno-agi/agentos-docker` (commit `0f29d2c`), mantido como referência de como o AgentOS deste repo funciona. A porta de entrada do repo é o [AGENTS.md](../AGENTS.md).
+> Original guide from the `agno-agi/agentos-docker` template (commit `0f29d2c`), kept as a reference for how this repo's AgentOS works. The repo's entry point is [AGENTS.md](../AGENTS.md).
 
 # AgentOS your own Docker host template
 

@@ -1,0 +1,16 @@
+# The same rule runs in the ADAP write tool and in the cluster (ValidatingAdmissionPolicy).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-approved-regions
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["*"]
+  validations:
+    - expression: "!has(object.spec) || !has(object.spec.location) || object.spec.location in ['brazilsouth', 'eastus2']"
+      message: "location must be an approved region (brazilsouth or eastus2)"

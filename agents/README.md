@@ -1,7 +1,7 @@
 # agents/
 
-Agentes Agno da aplicação, registrados em `app/main.py`.
+The application's Agno agents, registered in `app/main.py`.
 
-- **Entra:** declaração de agentes (id estável, instruções, ferramentas, `default_model()`, DB compartilhado). O agente `adap` (`adap.py`) recebe só as ferramentas de `adap/tools.py`.
-- **Não entra:** capacidades de domínio (cada uma vira um plugin em pasta própria, via agent-folder-architect), wiring do AgentOS (`app/`), segredos.
-- **Como:** skills [create-agent](../.agents/skills/create-agent/SKILL.md) e [extend-agent](../.agents/skills/extend-agent/SKILL.md).
+- **In:** agent declarations (stable id, instructions, tools, `default_model()`, shared DB). The `adap` agent (`adap.py`) gets only the tools in `adap/tools.py`.
+- **Out:** domain capabilities (each becomes a plugin in its own folder, via agent-folder-architect), AgentOS wiring (`app/`), secrets.
+- **How:** skills [create-agent](../.agents/skills/create-agent/SKILL.md) and [extend-agent](../.agents/skills/extend-agent/SKILL.md).

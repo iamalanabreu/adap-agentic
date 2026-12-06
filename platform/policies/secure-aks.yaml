@@ -1,0 +1,17 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-secure-aks
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["containerservice.azure.com"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["managedclusters"]
+  validations:
+    - expression: "has(object.spec.disableLocalAccounts) && object.spec.disableLocalAccounts == true"
+      message: "AKS needs disableLocalAccounts: true"
+    - expression: "has(object.spec.identity) && object.spec.identity.type in ['SystemAssigned', 'UserAssigned']"
+      message: "AKS needs a managed identity"

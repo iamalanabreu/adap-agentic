@@ -26,7 +26,7 @@ namespaces = false
 
 [tool.ruff]
 line-length = 120
-# .agents/skills: skills de terceiros copiadas como vieram (não reformatar).
+# .agents/skills: third-party skills copied as they came (do not reformat).
 exclude = [".venv*", "*.md", ".agents"]
 
 [tool.ruff.lint]

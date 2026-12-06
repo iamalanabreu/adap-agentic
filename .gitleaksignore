@@ -1,3 +1,3 @@
-# Falsos positivos revisados à mão (fingerprint do gitleaks). Nunca liste aqui um segredo real.
-# scaffold.py:112 — "key=" é nome de variável num laço, não chave.
+# False positives reviewed by hand (gitleaks fingerprint). Never list a real secret here.
+# scaffold.py:112: "key=" is a loop variable name, not a key.
 352c9e9a40a8f7848cebc2622c60c3c57c1bfab7:.agents/skills/agent-folder-architect/scripts/scaffold.py:generic-api-key:112

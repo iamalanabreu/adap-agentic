@@ -1,10 +1,10 @@
 manifest:
   adap:
-    description: "Peça recursos de plataforma em linguagem natural; o ADAP entrega um PR GitOps em rascunho."
+    description: "Ask for platform resources in plain language; ADAP delivers a draft GitOps PR."
     quick_prompts:
-      - "Quais tipos de demanda você sabe atender?"
-      - "Preciso de um cluster AKS para o time pagamentos em hml, com 2 nós."
-      - "Quero uma storage account para o time dados em dev, região brazilsouth."
+      - "What kinds of requests can you handle?"
+      - "I need an AKS cluster for the payments team in hml, with 2 nodes."
+      - "I want a storage account for the data team in dev, region brazilsouth."
   os-manager-internal:
     description: "Build agents, check platform health, and coordinate work across this AgentOS."
     quick_prompts:

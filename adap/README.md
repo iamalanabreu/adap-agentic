@@ -1,7 +1,7 @@
 # adap/
 
-Núcleo do ADAP, sem dependência de Agno: demanda como dado e a única saída de escrita.
+ADAP core, with no Agno dependency: the type index, the output guard and the only write.
 
-- **Entra:** `schemas.py` (tipos que o agente pode propor: CRDs oficiais do ASO fixados por sha256 e as RGDs dos caminhos dourados), `guard.py` (a trava: grupo permitido, schema sem campo desconhecido, políticas CEL de `platform/policies/`, caminho), `gitops.py` (confere e abre PR draft no repo GitOps, ou simula sem credencial) e `tools.py` (instruções e as cinco ferramentas do agente).
-- **Não entra:** conhecimento de um recurso específico (vai num plugin), wiring do AgentOS (`app/`), segredos.
-- **Por quê:** [ADR-0001](../docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md) e [ADR-0002](../docs/adr/0002-trava-por-politica-na-saida.md). Testes em `tests/test_guard.py`, `tests/test_gitops.py` e `tests/test_agent_tools.py`.
+- **In:** `schemas.py` (types the agent can propose: official ASO CRDs pinned by sha256 and the golden path RGDs), `guard.py` (the guard: allowed group, schema with no unknown field, CEL policies from `platform/policies/`, path), `gitops.py` (checks and opens a draft PR in the GitOps repo, or simulates without credentials) and `tools.py` (instructions and the agent's five tools).
+- **Out:** knowledge about one specific resource (goes in a plugin), AgentOS wiring (`app/`), secrets.
+- **Why:** [ADR-0001](../docs/adr/0001-free-inside-locked-at-output.md) and [ADR-0002](../docs/adr/0002-policy-lock-at-output.md). Tests in `tests/test_guard.py`, `tests/test_gitops.py` and `tests/test_agent_tools.py`.

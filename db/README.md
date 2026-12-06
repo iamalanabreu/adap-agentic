@@ -1,6 +1,6 @@
 # db/
 
-Acesso ao PostgreSQL compartilhado e adaptadores de conhecimento.
+Access to the shared PostgreSQL and knowledge adapters.
 
-- **Entra:** `get_postgres_db()` e adaptadores com ids distintos.
-- **Não entra:** um segundo banco por agente, migrações de domínio, strings de conexão com senha.
+- **In:** `get_postgres_db()` and adapters with distinct ids.
+- **Out:** a second database per agent, domain migrations, connection strings with passwords.

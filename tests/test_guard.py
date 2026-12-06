@@ -1,4 +1,4 @@
-"""Trava na saída (ADR-0002): schema oficial, sem campo desconhecido, políticas CEL e caminho."""
+"""Output guard (ADR-0002): official schema, no unknown field, CEL policies and path."""
 
 import re
 from typing import Any
@@ -59,72 +59,72 @@ def storage(**spec):
     return {
         "apiVersion": "storage.azure.com/v20260601",
         "kind": "StorageAccount",
-        "metadata": {"name": "dados", "namespace": "time-a"},
+        "metadata": {"name": "data", "namespace": "team-a"},
         "spec": {**base, **spec},
     }
 
 
-def test_versao_storage_do_crd_nao_entra(kinds):
+def test_crd_storage_version_is_skipped(kinds):
     assert set(kinds) == {("storage.azure.com/v20260601", "StorageAccount")}
 
 
-def test_manifesto_valido_vira_arquivo(kinds):
+def test_valid_manifest_becomes_a_file(kinds):
     files = guard.check([storage()], kinds)
-    assert list(files) == ["instances/time-a/storage.azure.com/storageaccount-dados.yaml"]
-    assert yaml.safe_load(files["instances/time-a/storage.azure.com/storageaccount-dados.yaml"])["spec"]["owner"]
+    assert list(files) == ["instances/team-a/storage.azure.com/storageaccount-data.yaml"]
+    assert yaml.safe_load(files["instances/team-a/storage.azure.com/storageaccount-data.yaml"])["spec"]["owner"]
 
 
 @pytest.mark.parametrize(
-    ("manifesto", "erro"),
+    ("manifest", "error"),
     [
-        (storage(location="westeurope"), "região aprovada"),
+        (storage(location="westeurope"), "approved region"),
         (storage(allowBlobPublicAccess=True), "allowBlobPublicAccess"),
         (storage(minimumTlsVersion="TLS1_0"), "TLS1_2"),
         (storage(minimumTlsVersion="TLS9"), "is not one of"),
-        (storage(locaton="brazilsouth"), "campo desconhecido /spec/locaton"),
+        (storage(locaton="brazilsouth"), "unknown field /spec/locaton"),
         ({**storage(), "spec": {"location": "brazilsouth"}}, "owner"),
-        ({**storage(), "apiVersion": "v1", "kind": "Secret"}, "fora do permitido"),
-        ({**storage(), "kind": "Database"}, "tipo desconhecido"),
-        ({**storage(), "metadata": {"name": "Dados", "namespace": "time-a"}}, "nomes DNS"),
-        ({**storage(), "metadata": {"name": "dados"}}, "nomes DNS"),
-        ({**storage(), "status": {}}, "nada de status"),
+        ({**storage(), "apiVersion": "v1", "kind": "Secret"}, "is not allowed"),
+        ({**storage(), "kind": "Database"}, "unknown type"),
+        ({**storage(), "metadata": {"name": "Data", "namespace": "team-a"}}, "DNS names"),
+        ({**storage(), "metadata": {"name": "data"}}, "DNS names"),
+        ({**storage(), "status": {}}, "no status"),
     ],
 )
-def test_recusa(kinds, manifesto, erro):
-    with pytest.raises(GuardError, match=erro):
-        guard.check([manifesto], kinds)
+def test_refuses(kinds, manifest, error):
+    with pytest.raises(GuardError, match=error):
+        guard.check([manifest], kinds)
 
 
-def test_recusa_lista_vazia_e_repetido(kinds):
-    with pytest.raises(GuardError, match="nenhum"):
+def test_refuses_empty_list_and_duplicates(kinds):
+    with pytest.raises(GuardError, match="no manifests"):
         guard.check([], kinds)
-    with pytest.raises(GuardError, match="repetido"):
+    with pytest.raises(GuardError, match="duplicate"):
         guard.check([storage(), storage()], kinds)
 
 
-def test_politica_com_campo_ausente_falha_fechada(kinds):
-    sem_tls = storage()
-    del sem_tls["spec"]["minimumTlsVersion"]
+def test_policy_with_missing_field_fails_closed(kinds):
+    no_tls = storage()
+    del no_tls["spec"]["minimumTlsVersion"]
     with pytest.raises(GuardError, match="TLS1_2"):
-        guard.check([sem_tls], kinds)
+        guard.check([no_tls], kinds)
 
 
-def test_politicas_do_repo_sao_validating_admission_policy():
+def test_repo_policies_are_validating_admission_policies():
     policies = guard.load_policies()
     assert policies
     for p in policies:
         assert p["kind"] == "ValidatingAdmissionPolicy" and p["spec"]["validations"]
 
 
-def test_caminhos_dourados_viram_tipos_kro():
+def test_golden_paths_become_kro_types():
     kinds = schemas.load_rgds()
     aks = kinds[("kro.run/v1alpha1", "AksCluster")]
     instance: dict[str, Any] = {
         "apiVersion": "kro.run/v1alpha1",
         "kind": "AksCluster",
-        "metadata": {"name": "pagamentos", "namespace": "pagamentos"},
+        "metadata": {"name": "payments", "namespace": "payments"},
         "spec": {
-            "team": "pagamentos",
+            "team": "payments",
             "environment": "hml",
             "location": "brazilsouth",
             "nodeCount": 2,
@@ -132,45 +132,45 @@ def test_caminhos_dourados_viram_tipos_kro():
         },
     }
     assert guard.check([instance], {("kro.run/v1alpha1", "AksCluster"): aks})
-    with pytest.raises(GuardError, match="campo desconhecido"):
+    with pytest.raises(GuardError, match="unknown field"):
         guard.check([{**instance, "spec": {**instance["spec"], "extra": 1}}], {("kro.run/v1alpha1", "AksCluster"): aks})
 
 
-EXEMPLOS = {
+SAMPLES = {
     "${schema.spec.nodeCount}": 2,
     "${schema.spec.location}": "brazilsouth",
     "${schema.spec.redundancy}": "Standard_LRS",
     "${schema.spec.vmSize}": "Standard_D4s_v5",
     "${schema.spec.sku}": "BasicV2",
-    "${schema.spec.publisherEmail}": "apis@exemplo.com",
+    "${schema.spec.publisherEmail}": "apis@example.com",
 }
 
 
 def _fill(value, key=""):
-    """Troca as expressões do kro por valores de exemplo para validar o template contra o CRD real."""
+    """Replace kro expressions with sample values to check the template against the real CRD."""
     if isinstance(value, dict):
         return {k: _fill(v, k) for k, v in value.items()}
     if isinstance(value, list):
         return [_fill(v, key) for v in value]
     if isinstance(value, str) and "${" in value:
-        return EXEMPLOS.get(value, re.sub(r"\$\{[^}]+\}", "exemplo", value))
+        return SAMPLES.get(value, re.sub(r"\$\{[^}]+\}", "example", value))
     return value
 
 
-@pytest.mark.skipif(not schemas.bundle_path().exists(), reason="CRDs do ASO não baixados (python -m adap.schemas)")
-def test_templates_das_rgds_batem_com_os_crds_reais_do_aso():
+@pytest.mark.skipif(not schemas.bundle_path().exists(), reason="ASO CRDs not downloaded (python -m adap.schemas)")
+def test_rgd_templates_match_the_real_aso_crds():
     kinds = schemas.index()
     checked = 0
     for rgd in sorted((schemas.ROOT / "plugins").glob("*/assets/platform/rgd.yaml")):
         for resource in yaml.safe_load(rgd.read_text())["spec"]["resources"]:
             obj = _fill(resource["template"])
-            obj["metadata"]["namespace"] = "exemplo"
+            obj["metadata"]["namespace"] = "example"
             guard.check([obj], kinds)
             checked += 1
     assert checked == 6
 
 
-def test_plugins_batem_com_o_blueprint_da_agent_folder_architect():
+def test_plugins_match_their_agent_folder_architect_blueprint():
     import json
     import subprocess
     import sys

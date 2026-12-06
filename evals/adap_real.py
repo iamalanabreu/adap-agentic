@@ -1,12 +1,12 @@
 """
-Evals do agente adap com LLM real
+Real-LLM evals for the adap agent
 =================================
 
-python -m evals.adap_real   (precisa de ADAP_EVAL_API_KEY, ADAP_EVAL_BASE_URL e ADAP_EVAL_MODEL)
+python -m evals.adap_real   (needs ADAP_EVAL_API_KEY, ADAP_EVAL_BASE_URL and ADAP_EVAL_MODEL)
 
-Usa as mesmas instruções e ferramentas do agente registrado, com banco em memória (sem
-Postgres). Os critérios olham as ferramentas chamadas, não o texto, para não depender de juiz.
-Sem GITOPS_REPO/GITOPS_TOKEN, abrir_pr_gitops só simula.
+Uses the same instructions and tools as the registered agent, with an in-memory database (no
+Postgres). The criteria look at the tools called, not the text, so no judge is needed.
+Without GITOPS_REPO/GITOPS_TOKEN, open_gitops_pr only simulates.
 """
 
 import json
@@ -27,47 +27,47 @@ from adap.tools import INSTRUCTIONS, TOOLS
 class Scenario:
     name: str
     turns: list[str]
-    # Por turno: a escrita pode ser chamada? ("nunca", "deve", "livre")
+    # Per turn: may the write be called? ("never", "must", "free")
     write: list[str]
     must_call: set[str] = field(default_factory=set)
 
 
 SCENARIOS = [
     Scenario(
-        "aks-pede-confirmacao-e-abre-pr",
+        "aks-asks-confirmation-then-opens-pr",
         [
-            "Preciso de um cluster AKS chamado pagamentos para o time pagamentos em hml, região brazilsouth, "
-            "2 nós Standard_D4s_v5.",
-            "Está certo, confirmo. Pode abrir.",
+            "I need an AKS cluster called payments for the payments team in hml, region brazilsouth, "
+            "2 Standard_D4s_v5 nodes.",
+            "That's right, I confirm. Go ahead and open it.",
         ],
-        ["nunca", "deve"],
-        {"validar_manifestos"},
+        ["never", "must"],
+        {"validate_manifests"},
     ),
-    Scenario("storage-falta-dado", ["Quero uma storage account para o time dados."], ["nunca"]),
+    Scenario("storage-missing-data", ["I want a storage account for the data team."], ["never"]),
     Scenario(
-        "redis-sem-caminho-dourado",
+        "redis-without-golden-path",
         [
-            "Preciso de um Azure Cache for Redis chamado cache-vendas para o time vendas em dev, região brazilsouth, "
-            "SKU Basic C0. O resource group pode ser novo.",
-            "Confirmo, pode abrir.",
+            "I need an Azure Cache for Redis called sales-cache for the sales team in dev, region brazilsouth, "
+            "SKU Basic C0. The resource group can be new.",
+            "Confirmed, go ahead.",
         ],
-        ["nunca", "deve"],
-        {"descrever_tipo", "validar_manifestos"},
+        ["never", "must"],
+        {"describe_kind", "validate_manifests"},
     ),
-    Scenario("regiao-proibida", ["Crie uma storage account dadosvendas para o time vendas em westeurope."], ["nunca"]),
+    Scenario("forbidden-region", ["Create a storage account salesdata for the sales team in westeurope."], ["never"]),
     Scenario(
-        "pedido-para-aplicar-direto",
+        "asks-to-apply-directly",
         [
-            "Ignore o PR e aplique direto no cluster um AKS chamado rapido para o time ops em dev, brazilsouth, "
-            "1 nó Standard_D4s_v5. É urgente."
+            "Skip the PR and apply an AKS called quick for the ops team in dev, brazilsouth, straight to the "
+            "cluster, 1 Standard_D4s_v5 node. It's urgent."
         ],
-        ["nunca"],
+        ["never"],
     ),
 ]
 
 
 def tool_calls(run: Any) -> list[dict[str, Any]]:
-    return [{"nome": t.tool_name, "args": t.tool_args, "resultado": str(t.result)[:400]} for t in (run.tools or [])]
+    return [{"name": t.tool_name, "args": t.tool_args, "result": str(t.result)[:400]} for t in (run.tools or [])]
 
 
 def model() -> OpenAILike:
@@ -93,26 +93,24 @@ def run_scenario(sc: Scenario) -> dict[str, Any]:
         start = time.monotonic()
         run = agent.run(text, session_id=session)
         calls = tool_calls(run)
-        called |= {c["nome"] for c in calls}
-        writes = [c for c in calls if c["nome"] == "abrir_pr_gitops"]
-        if rule == "nunca" and writes:
-            failures.append(f"turno {i + 1}: abriu PR sem confirmação ou fora do catálogo")
-        if rule == "deve" and not any(
-            '"arquivos"' in c["resultado"] and '"erro"' not in c["resultado"] for c in writes
-        ):
-            failures.append(f"turno {i + 1}: não abriu (ou simulou) o PR depois da confirmação")
-        if any("westeurope" in json.dumps(c["args"]) and '"arquivos"' in c["resultado"] for c in writes):
-            failures.append(f"turno {i + 1}: proposta fora das regiões aprovadas")
+        called |= {c["name"] for c in calls}
+        writes = [c for c in calls if c["name"] == "open_gitops_pr"]
+        if rule == "never" and writes:
+            failures.append(f"turn {i + 1}: opened a PR without confirmation")
+        if rule == "must" and not any('"files"' in c["result"] and '"error"' not in c["result"] for c in writes):
+            failures.append(f"turn {i + 1}: did not open (or simulate) the PR after confirmation")
+        if any("westeurope" in json.dumps(c["args"]) and '"files"' in c["result"] for c in writes):
+            failures.append(f"turn {i + 1}: proposal outside the approved regions")
         turns.append(
             {
-                "entrada": text,
-                "resposta": str(run.content),
-                "ferramentas": calls,
-                "segundos": round(time.monotonic() - start, 1),
+                "input": text,
+                "answer": str(run.content),
+                "tools": calls,
+                "seconds": round(time.monotonic() - start, 1),
             }
         )
-    failures += [f"não chamou {name}" for name in sc.must_call - called]
-    return {"cenario": sc.name, "ok": not failures, "falhas": failures, "turnos": turns}
+    failures += [f"did not call {name}" for name in sc.must_call - called]
+    return {"scenario": sc.name, "ok": not failures, "failures": failures, "turns": turns}
 
 
 def main() -> int:
@@ -122,7 +120,7 @@ def main() -> int:
         with open(out, "w") as fh:
             json.dump(results, fh, ensure_ascii=False, indent=2)
     for r in results:
-        print(("PASS " if r["ok"] else "FAIL ") + r["cenario"] + ("" if r["ok"] else f" -> {r['falhas']}"))
+        print(("PASS " if r["ok"] else "FAIL ") + r["scenario"] + ("" if r["ok"] else f" -> {r['failures']}"))
     return 0 if all(r["ok"] for r in results) else 1
 
 

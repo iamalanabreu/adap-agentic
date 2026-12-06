@@ -2,9 +2,9 @@
 ADAP
 ====
 
-IDP agêntico: livre por dentro (só ferramentas de leitura), travado na saída
-(abrir_pr_gitops abre PR em rascunho; um humano aprova e o Argo CD aplica).
-Decisão: docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md.
+Agentic IDP: free inside (read-only tools), locked at the output
+(open_gitops_pr opens a draft PR; a human approves and Argo CD applies).
+Decision: docs/adr/0001-free-inside-locked-at-output.md.
 """
 
 from agno.agent import Agent

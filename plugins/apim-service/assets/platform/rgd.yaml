@@ -1,0 +1,46 @@
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: apim-service
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: ApimService
+    spec:
+      team: string | required=true
+      environment: string | required=true
+      location: string | required=true
+      sku: string | required=true
+      publisherEmail: string | required=true
+  resources:
+  - id: resourceGroup
+    template:
+      apiVersion: resources.azure.com/v1api20200601
+      kind: ResourceGroup
+      metadata:
+        name: ${schema.metadata.name}-rg
+      spec:
+        location: ${schema.spec.location}
+        tags:
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap
+  - id: apim
+    template:
+      apiVersion: apimanagement.azure.com/v20240501
+      kind: Service
+      metadata:
+        name: ${schema.metadata.name}
+      spec:
+        location: ${schema.spec.location}
+        owner:
+          name: ${resourceGroup.metadata.name}
+        sku:
+          name: ${schema.spec.sku}
+          capacity: 1
+        publisherEmail: ${schema.spec.publisherEmail}
+        publisherName: ${schema.spec.team}
+        tags:
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap

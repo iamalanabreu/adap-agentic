@@ -1,12 +1,12 @@
 """
-Schemas dos tipos que o ADAP pode propor
-========================================
+Schemas of the types ADAP can propose
+=====================================
 
-Fonte única: os CRDs oficiais do Azure Service Operator, numa versão fixa
-(`platform/crds.lock.json`, conferida por sha256), mais os tipos que as RGDs do kro em
-`plugins/*/assets/platform/rgd.yaml` criam. Nada de schema escrito à mão por recurso.
+Single source: the official Azure Service Operator CRDs at a pinned version
+(`platform/crds.lock.json`, checked by sha256), plus the types the kro RGDs in
+`plugins/*/assets/platform/rgd.yaml` create. No hand-written schema per resource.
 
-Baixar os CRDs: `python -m adap.schemas` (fica em ~/.cache/adap ou ADAP_CRDS_CACHE).
+Download the CRDs: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
 """
 
 import hashlib
@@ -44,14 +44,14 @@ def bundle_path() -> Path:
 
 
 def fetch() -> Path:
-    """Baixa os CRDs fixados no lock e recusa o arquivo se o sha256 não bater."""
+    """Download the CRDs pinned in the lock and refuse the file if the sha256 does not match."""
     path = bundle_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with httpx.stream("GET", LOCK["url"], follow_redirects=True, timeout=120) as response:
         response.raise_for_status()
         data = b"".join(response.iter_bytes())
     if hashlib.sha256(data).hexdigest() != LOCK["sha256"]:
-        raise ValueError("sha256 dos CRDs do ASO não confere com platform/crds.lock.json")
+        raise ValueError("ASO CRDs sha256 does not match platform/crds.lock.json")
     path.write_bytes(data)
     return path
 
@@ -84,7 +84,7 @@ def _simple(field: str) -> dict[str, Any]:
 
 
 def load_rgds(root: Path = ROOT / "plugins") -> dict[tuple[str, str], Kind]:
-    """Tipos criados pelas RGDs do kro (caminhos dourados), com spec fechado."""
+    """Types created by the kro RGDs (golden paths), with a closed spec."""
     kinds: dict[tuple[str, str], Kind] = {}
     for path in sorted(root.glob("*/assets/platform/rgd.yaml")):
         schema = yaml.safe_load(path.read_text())["spec"]["schema"]
@@ -98,14 +98,14 @@ def load_rgds(root: Path = ROOT / "plugins") -> dict[tuple[str, str], Kind]:
             plural=schema["kind"].lower() + "s",
             namespaced=True,
             schema={"type": "object", "properties": {"spec": spec}, "required": ["spec"]},
-            description=f"Caminho dourado: {path.parent.parent.parent.name}",
+            description=f"Golden path: {path.parent.parent.parent.name}",
         )
     return kinds
 
 
 @cache
 def index() -> dict[tuple[str, str], Kind]:
-    """Todos os tipos conhecidos. Sem os CRDs baixados, só os caminhos dourados (falha fechada)."""
+    """Every known type. Without the downloaded CRDs, only the golden paths (fail closed)."""
     kinds = load_rgds()
     bundle = bundle_path()
     if not bundle.exists():

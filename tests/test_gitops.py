@@ -1,4 +1,4 @@
-"""Saída travada: a única escrita abre PR em rascunho, e só com entrada válida."""
+"""Locked output: the only write opens a draft PR, and only with valid input."""
 
 import json
 
@@ -25,14 +25,14 @@ def github_fake(calls: list):
         if path.endswith("/git/refs"):
             return httpx.Response(201, json={})
         if path.endswith("/pulls"):
-            return httpx.Response(201, json={"html_url": "https://github.com/minha-org/gitops/pull/1", "number": 1})
+            return httpx.Response(201, json={"html_url": "https://github.com/my-org/gitops/pull/1", "number": 1})
         return httpx.Response(404)
 
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
 
 
 SPEC = {
-    "team": "time-a",
+    "team": "team-a",
     "environment": "hml",
     "location": "brazilsouth",
     "nodeCount": 2,
@@ -45,63 +45,63 @@ def aks(**spec):
         {
             "apiVersion": "kro.run/v1alpha1",
             "kind": "AksCluster",
-            "metadata": {"name": "pagamentos", "namespace": "time-a"},
+            "metadata": {"name": "payments", "namespace": "team-a"},
             "spec": {**SPEC, **spec},
         }
     ]
 
 
-def test_abre_pr_draft_com_um_commit(monkeypatch):
+def test_opens_draft_pr_with_one_commit(monkeypatch):
     calls: list = []
     result = gitops.propose(
         aks(),
-        "Time precisa de cluster para hml.",
-        repo="minha-org/gitops",
+        "Team needs a cluster for hml.",
+        repo="my-org/gitops",
         token="t",
         client=github_fake(calls),
     )
-    assert result["pr"] == "https://github.com/minha-org/gitops/pull/1"
+    assert result["pr"] == "https://github.com/my-org/gitops/pull/1"
     tree = next(body for method, path, body in calls if path.endswith("/git/trees"))
-    assert [item["path"] for item in tree["tree"]] == list(result["arquivos"])
+    assert [item["path"] for item in tree["tree"]] == list(result["files"])
     pr = next(body for method, path, body in calls if path.endswith("/pulls"))
-    assert pr["draft"] is True and pr["base"] == "main" and pr["head"].startswith("adap/proposta-")
+    assert pr["draft"] is True and pr["base"] == "main" and pr["head"].startswith("adap/proposal-")
     assert [m for m, *_ in calls].count("POST") == 4
 
 
-def test_entrada_invalida_nunca_chega_ao_github():
+def test_invalid_input_never_reaches_github():
     calls: list = []
     with pytest.raises(GuardError):
         gitops.propose(
             aks(location="westeurope"),
             "x",
-            repo="minha-org/gitops",
+            repo="my-org/gitops",
             token="t",
             client=github_fake(calls),
         )
     assert calls == []
 
 
-def test_exige_justificativa():
-    with pytest.raises(GuardError, match="justificativa"):
-        gitops.propose(aks(), "  ", repo="minha-org/gitops", token="t", client=github_fake([]))
+def test_requires_justification():
+    with pytest.raises(GuardError, match="justification"):
+        gitops.propose(aks(), "  ", repo="my-org/gitops", token="t", client=github_fake([]))
 
 
-def test_sem_credencial_e_simulacao(monkeypatch):
+def test_without_credentials_is_a_simulation(monkeypatch):
     monkeypatch.delenv("GITOPS_REPO", raising=False)
     monkeypatch.delenv("GITOPS_TOKEN", raising=False)
-    result = gitops.propose(aks(), "Time precisa de cluster.")
-    assert result["simulacao"] is True and result["arquivos"]
+    result = gitops.propose(aks(), "Team needs a cluster.")
+    assert result["simulated"] is True and result["files"]
 
 
-def test_recusa_repo_malformado():
+def test_refuses_malformed_repo():
     with pytest.raises(GuardError, match="GITOPS_REPO"):
         gitops.propose(aks(), "x", repo="../../evil", token="t", client=github_fake([]))
 
 
-def test_mesma_demanda_gera_mesmo_branch():
+def test_same_request_gives_same_branch():
     a: list = []
     b: list = []
-    gitops.propose(aks(), "x", repo="minha-org/gitops", token="t", client=github_fake(a))
-    gitops.propose(aks(), "y", repo="minha-org/gitops", token="t", client=github_fake(b))
+    gitops.propose(aks(), "x", repo="my-org/gitops", token="t", client=github_fake(a))
+    gitops.propose(aks(), "y", repo="my-org/gitops", token="t", client=github_fake(b))
     ref = [body["ref"] for _, path, body in a + b if path.endswith("/git/refs")]
     assert ref[0] == ref[1]

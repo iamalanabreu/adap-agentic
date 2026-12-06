@@ -1,1 +1,1 @@
-"""Núcleo do ADAP: demanda como dado e a única saída de escrita (PR GitOps em rascunho)."""
+"""ADAP core: type index, output guard and the only write (draft GitOps PR)."""

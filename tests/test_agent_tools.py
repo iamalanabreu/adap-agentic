@@ -1,4 +1,4 @@
-"""O agente ADAP: livre para ler, uma única porta de escrita."""
+"""The ADAP agent: free to read, a single write door."""
 
 import ast
 import json
@@ -10,9 +10,9 @@ from adap import tools
 AKS: dict[str, Any] = {
     "apiVersion": "kro.run/v1alpha1",
     "kind": "AksCluster",
-    "metadata": {"name": "pagamentos", "namespace": "pagamentos"},
+    "metadata": {"name": "payments", "namespace": "payments"},
     "spec": {
-        "team": "pagamentos",
+        "team": "payments",
         "environment": "hml",
         "location": "brazilsouth",
         "nodeCount": 2,
@@ -21,33 +21,33 @@ AKS: dict[str, Any] = {
 }
 
 
-def test_ferramentas_de_leitura_respondem():
-    tipos = json.loads(tools.listar_tipos("aks"))["tipos"]
-    assert {"apiVersion": "kro.run/v1alpha1", "kind": "AksCluster"}.items() <= tipos[0].items()
-    descricao = json.loads(tools.descrever_tipo("kro.run/v1alpha1", "AksCluster"))
-    assert "nodeCount" in descricao["spec"]["properties"] and "# " in descricao["guia"]
-    assert json.loads(tools.listar_politicas())
-    assert json.loads(tools.validar_manifestos([AKS]))["arquivos"]
+def test_read_tools_answer():
+    kinds = json.loads(tools.list_kinds("aks"))["kinds"]
+    assert {"apiVersion": "kro.run/v1alpha1", "kind": "AksCluster"}.items() <= kinds[0].items()
+    described = json.loads(tools.describe_kind("kro.run/v1alpha1", "AksCluster"))
+    assert "nodeCount" in described["spec"]["properties"] and "# " in described["guide"]
+    assert json.loads(tools.list_policies())
+    assert json.loads(tools.validate_manifests([AKS]))["files"]
 
 
-def test_erros_voltam_como_texto_para_o_modelo_corrigir():
-    errado = {**AKS, "spec": {**AKS["spec"], "location": "westeurope"}}
-    assert "erro" in json.loads(tools.descrever_tipo("x/v1", "Nada"))
-    assert "região aprovada" in json.loads(tools.validar_manifestos([errado]))["erro"]
-    assert "erro" in json.loads(tools.abrir_pr_gitops([errado], "x"))
+def test_errors_come_back_as_text_for_the_model_to_fix():
+    wrong = {**AKS, "spec": {**AKS["spec"], "location": "westeurope"}}
+    assert "error" in json.loads(tools.describe_kind("x/v1", "Nothing"))
+    assert "approved region" in json.loads(tools.validate_manifests([wrong]))["error"]
+    assert "error" in json.loads(tools.open_gitops_pr([wrong], "x"))
 
 
-def test_agente_tem_so_leitura_e_uma_escrita():
-    nomes = {t.__name__ for t in tools.TOOLS}
-    assert nomes == {"listar_tipos", "descrever_tipo", "listar_politicas", "validar_manifestos", "abrir_pr_gitops"}
+def test_agent_has_only_reads_and_one_write():
+    names = {t.__name__ for t in tools.TOOLS}
+    assert names == {"list_kinds", "describe_kind", "list_policies", "validate_manifests", "open_gitops_pr"}
 
 
-def test_agente_usa_so_tools_e_nao_recebe_skills():
-    """Importar o agente exige Postgres; a fiação é conferida no código-fonte."""
+def test_agent_uses_only_tools_and_gets_no_skills():
+    """Importing the agent needs Postgres; the wiring is checked in the source."""
     source = (Path(__file__).resolve().parents[1] / "agents" / "adap.py").read_text()
     call = next(
         n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "Agent"
     )
     kwargs = {k.arg: ast.unparse(k.value) for k in call.keywords}
     assert kwargs["tools"] == "list(TOOLS)"
-    assert "skills" not in kwargs  # o carregador de skills do Agno executa scripts
+    assert "skills" not in kwargs  # Agno's skill loader runs scripts

@@ -1,10 +1,10 @@
 """
-Trava na saída
-==============
+Output guard
+============
 
-Confere os manifestos que o agente propõe antes de qualquer escrita (ADR-0002):
-grupo permitido, schema oficial do tipo (sem campo desconhecido), políticas CEL da
-plataforma (`platform/policies/`, formato ValidatingAdmissionPolicy) e caminho no repo GitOps.
+Checks the manifests the agent proposes before any write (ADR-0002): allowed group,
+official schema of the type (no unknown field), platform CEL policies
+(`platform/policies/`, ValidatingAdmissionPolicy format) and path in the GitOps repo.
 """
 
 import re
@@ -24,7 +24,7 @@ DNS_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
 
 
 class GuardError(ValueError):
-    """Proposta recusada; a mensagem lista o que corrigir."""
+    """Proposal refused; the message lists what to fix."""
 
 
 def allowed_group(api_version: str) -> bool:
@@ -33,7 +33,7 @@ def allowed_group(api_version: str) -> bool:
 
 
 def unknown_fields(value: Any, schema: dict[str, Any], path: str = "") -> list[str]:
-    """Campos que o API server descartaria em silêncio: o humano revisaria algo que não seria aplicado."""
+    """Fields the API server would silently drop: the human would review something that is never applied."""
     if isinstance(value, dict) and "properties" in schema and not schema.get("x-kubernetes-preserve-unknown-fields"):
         props = schema["properties"]
         found = [f"{path}/{k}" for k in value if k not in props]
@@ -68,10 +68,10 @@ def _policy_errors(obj: dict[str, Any], kind: Kind, policies: Iterable[dict[str,
             try:
                 result = env.program(env.compile(rule["expression"])).evaluate({"object": celpy.json_to_cel(obj)})
                 ok = isinstance(result, celpy.celtypes.BoolType) and bool(result)
-            except Exception:  # campo ausente na expressão conta como violação (falha fechada)
+            except Exception:  # a field missing from the expression counts as a violation (fail closed)
                 ok = False
             if not ok:
-                errors.append(f"política {policy['metadata']['name']}: {rule['message']}")
+                errors.append(f"policy {policy['metadata']['name']}: {rule['message']}")
     return errors
 
 
@@ -80,34 +80,34 @@ def check(
     kinds: dict[tuple[str, str], Kind] | None = None,
     policies: list[dict[str, Any]] | None = None,
 ) -> dict[str, str]:
-    """Devolve {caminho: YAML} ou levanta GuardError com todos os problemas encontrados."""
+    """Return {path: YAML} or raise GuardError with every problem found."""
     kinds = schemas.index() if kinds is None else kinds
     policies = load_policies() if policies is None else policies
     if not manifests:
-        raise GuardError("nenhum manifesto")
+        raise GuardError("no manifests")
     errors: list[str] = []
     files: dict[str, str] = {}
     for i, obj in enumerate(manifests):
-        where = f"manifesto {i + 1}"
+        where = f"manifest {i + 1}"
         if not isinstance(obj, dict):
-            errors.append(f"{where}: precisa ser um objeto")
+            errors.append(f"{where}: must be an object")
             continue
         api_version, kind_name = str(obj.get("apiVersion", "")), str(obj.get("kind", ""))
         meta: dict[str, Any] = obj["metadata"] if isinstance(obj.get("metadata"), dict) else {}
         name, namespace = str(meta.get("name", "")), str(meta.get("namespace", ""))
         where = f"{where} ({kind_name} {name})"
         if not allowed_group(api_version):
-            errors.append(f"{where}: grupo {api_version!r} fora do permitido (*.azure.com, kro.run)")
+            errors.append(f"{where}: group {api_version!r} is not allowed (*.azure.com, kro.run)")
             continue
         kind = kinds.get((api_version, kind_name))
         if kind is None:
-            errors.append(f"{where}: tipo desconhecido {api_version} {kind_name}; use listar_tipos")
+            errors.append(f"{where}: unknown type {api_version} {kind_name}; use list_kinds")
             continue
         if not DNS_LABEL.match(name) or not DNS_LABEL.match(namespace):
-            errors.append(f"{where}: metadata.name e metadata.namespace precisam ser nomes DNS (minúsculas, -)")
+            errors.append(f"{where}: metadata.name and metadata.namespace must be DNS names (lowercase, -)")
             continue
         if set(meta) - {"name", "namespace", "labels", "annotations"} or "status" in obj:
-            errors.append(f"{where}: só name, namespace, labels e annotations em metadata, e nada de status")
+            errors.append(f"{where}: only name, namespace, labels and annotations in metadata, and no status")
         body = {k: v for k, v in obj.items() if k not in ("apiVersion", "kind", "metadata")}
         schema = {k: v for k, v in kind.schema.items() if k not in ("properties", "required")}
         schema["required"] = [r for r in kind.schema.get("required", []) if r not in ("apiVersion", "kind", "metadata")]
@@ -116,11 +116,11 @@ def check(
             f"{where}: {'/'.join(map(str, e.path)) or '.'}: {e.message}"
             for e in Draft4Validator(schema).iter_errors(body)
         ]
-        errors += [f"{where}: campo desconhecido {f}" for f in unknown_fields(body, schema)]
+        errors += [f"{where}: unknown field {f}" for f in unknown_fields(body, schema)]
         errors += [f"{where}: {e}" for e in _policy_errors(obj, kind, policies)]
         path = f"instances/{namespace}/{api_version.split('/')[0]}/{kind_name.lower()}-{name}.yaml"
         if path in files:
-            errors.append(f"{where}: manifesto repetido")
+            errors.append(f"{where}: duplicate manifest")
         files[path] = yaml.safe_dump(obj, sort_keys=False, allow_unicode=True)
     if errors:
         raise GuardError("; ".join(errors))

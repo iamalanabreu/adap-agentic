@@ -88,7 +88,7 @@ package-lock.json
 # Backups locais das skills project-context-architect / agent-folder-architect
 .architect-backups/
 
-# graphify: versiona só GRAPH_REPORT.md e graph.json; o resto é cache local
+# graphify: version only GRAPH_REPORT.md and graph.json; the rest is local cache
 graphify-out/cache/
 graphify-out/manifest.json
 graphify-out/.graphify_*

@@ -1,16 +1,16 @@
-## Resumo
+## Summary
 
-O que muda e por quê. Ligue a issue, se houver (`Closes #123`).
+What changes and why. Link the issue, if any (`Closes #123`).
 
-## Tipo de mudança
+## Type of change
 
-- [ ] feat: capacidade nova
-- [ ] fix: correção
-- [ ] docs, test, refactor ou chore
+- [ ] feat: new capability
+- [ ] fix: bug fix
+- [ ] docs, test, refactor or chore
 
 ## Checklist
 
-- [ ] `./scripts/validate.sh` e `pytest -q tests` passam
-- [ ] Nenhum segredo, e-mail real ou nome interno de organização no diff
-- [ ] Commits com autor e committer `iamalanabreu <317375711+iamalanabreu@users.noreply.github.com>`
-- [ ] `AGENTS.md` e READMEs atualizados se a estrutura mudou
+- [ ] `./scripts/validate.sh` and `pytest -q tests` pass
+- [ ] No secret, real email or internal organization name in the diff
+- [ ] Commits with author and committer `iamalanabreu <317375711+iamalanabreu@users.noreply.github.com>`
+- [ ] `AGENTS.md` and READMEs updated if the structure changed

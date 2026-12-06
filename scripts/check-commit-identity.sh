@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Gate de identidade: todo commit precisa de autor E committer com o e-mail noreply abaixo.
-# O committer noreply@github.com (commit feito pela interface do GitHub) é aceito só como committer.
-# Uso: check-commit-identity.sh [args do git rev-list]
-#   sem argumentos: commits ainda não publicados em nenhum remoto (o que um push enviaria)
-#   na CI: check-commit-identity.sh BASE..HEAD
+# Identity gate: every commit needs author AND committer with the noreply email below.
+# The noreply@github.com committer (commit made in the GitHub web UI) is accepted only as committer.
+# Usage: check-commit-identity.sh [git rev-list args]
+#   no arguments: commits not yet published to any remote (what a push would send)
+#   in CI: check-commit-identity.sh BASE..HEAD
 set -euo pipefail
 
 ALLOWED="317375711+iamalanabreu@users.noreply.github.com"
@@ -24,9 +24,9 @@ for sha in ${commits}; do
 done
 
 if [[ ${bad} -ne 0 ]]; then
-  echo "Bloqueado: use autor e committer <${ALLOWED}>. Corrija com:" >&2
+  echo "Blocked: use author and committer <${ALLOWED}>. Fix with:" >&2
   echo "  git config user.name iamalanabreu && git config user.email ${ALLOWED}" >&2
   echo "  git rebase -r <base> --exec 'git commit --amend --no-edit --reset-author'" >&2
   exit 1
 fi
-echo "Identidade de commit ok ($(wc -w <<<"${commits}") commit(s) checado(s))."
+echo "Commit identity ok ($(wc -w <<<"${commits}") commit(s) checked)."

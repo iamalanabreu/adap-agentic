@@ -1,0 +1,15 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-required-tags
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["resources.azure.com"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["resourcegroups"]
+  validations:
+    - expression: "has(object.spec.tags) && 'team' in object.spec.tags && 'environment' in object.spec.tags"
+      message: "resource group needs the team and environment tags"

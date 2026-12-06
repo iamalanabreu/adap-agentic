@@ -1,82 +1,83 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="ADAP, um IDP agêntico: o pedido chega por chat ou ticket, o agente lê contexto só com ferramentas de leitura, abre um PR GitOps em rascunho, um humano aprova e o Argo CD aplica.">
+  <img src="./assets/readme/hero.svg" width="100%" alt="ADAP, an agentic IDP: a request arrives by chat or ticket, the agent reads context with read-only tools, opens a draft GitOps PR, a human approves and Argo CD applies.">
 </p>
 
-**ADAP** (Agentic Developer Autonomy Platform) é um IDP agêntico. Em vez de portal e
-formulário, o time pede o que precisa (um recurso de nuvem, um cluster AKS, uma API no APIM,
-um repo com pipeline) por chat ou ticket. O agente conhece os padrões e guardrails da
-plataforma, monta a mudança e abre um PR GitOps em rascunho. Uma pessoa aprova e o Argo CD aplica.
+**ADAP** (Agentic Developer Autonomy Platform) is an agentic IDP. Instead of a portal and
+forms, a team asks for what it needs (a cloud resource, an AKS cluster, an API in APIM, a repo
+with a pipeline) by chat or ticket. The agent knows the platform's standards and guardrails,
+builds the change and opens a draft GitOps PR. A person approves and Argo CD applies.
 
 > [!NOTE]
-> **v0.2.0: trava por política.** O agente `adap` propõe manifestos de qualquer recurso do
-> Azure Service Operator (293 tipos na v2.23.0) ou de um caminho dourado do kro, e só escreve
-> depois que eles passam no schema oficial e nas políticas da plataforma. Nada foi aplicado em
-> nuvem real ainda; veja as decisões ([ADR-0001](docs/adr/0001-agente-livre-por-dentro-travado-na-saida.md),
-> [ADR-0002](docs/adr/0002-trava-por-politica-na-saida.md)) e o [débito](docs/debito.md).
+> **v0.2.0: policy lock.** The `adap` agent proposes manifests for any Azure Service Operator
+> resource (293 types in v2.23.0) or a kro golden path, and only writes after they pass the
+> official schema and the platform policies. Nothing has been applied to a real cloud yet; see
+> the decisions ([ADR-0001](docs/adr/0001-free-inside-locked-at-output.md),
+> [ADR-0002](docs/adr/0002-policy-lock-at-output.md),
+> [ADR-0003](docs/adr/0003-knowledge-base-with-citations.md)) and the [debt list](docs/debt.md).
 
-## Como funciona
+## How it works
 
-O agente é livre por dentro e travado na saída:
+The agent is free inside and locked at the output:
 
-1. **Livre por dentro.** Um agente Agno, modular por domínio, raciocina e consulta contexto,
-   padrões e o estado atual só com ferramentas de leitura.
-2. **Travado na saída.** A única escrita é uma ferramenta que valida a mudança com regras fixas
-   e abre um PR em rascunho. O agente propõe e nunca aplica.
-3. **Humano no meio.** Alguém revisa e aprova o PR. O Argo CD aplica no cluster, com
-   Azure Service Operator (ASO) e kro.
+1. **Free inside.** An Agno agent, modular by domain, reasons and looks up context, standards
+   and current state with read-only tools.
+2. **Locked at the output.** The only write is a tool that checks the change against fixed
+   rules and opens a draft PR. The agent proposes and never applies.
+3. **Human in the middle.** Someone reviews and approves the PR. Argo CD applies it to the
+   cluster, with Azure Service Operator (ASO) and kro.
 
-Não há um plugin por recurso: o schema de cada recurso vem dos CRDs oficiais do ASO e os
-guardrails são regras CEL únicas em `platform/policies/`. Plugins são só caminhos dourados
-opcionais (uma RGD do kro com guia) para pedidos frequentes.
+There is no plugin per resource: each resource's schema comes from the official ASO CRDs and
+the guardrails are shared CEL rules in `platform/policies/`. Plugins are only optional golden
+paths (a kro RGD with a guide) for frequent requests.
 
-## Primeira sessão
+## First session
 
-Precisa de `git`, [`uv`](https://docs.astral.sh/uv/), [Claude Code](https://code.claude.com)
-e Docker.
+You need `git`, [`uv`](https://docs.astral.sh/uv/), [Claude Code](https://code.claude.com)
+and Docker.
 
 ```sh
 git clone https://github.com/iamalanabreu/adap-agentic.git && cd adap-agentic
 git config user.name iamalanabreu
 git config user.email 317375711+iamalanabreu@users.noreply.github.com
-./scripts/setup-claude.sh        # venv, plugins do projeto, git hooks e mapa do código
-cp example.env .env              # preencha a chave do modelo (o .env nunca vai para o git)
+./scripts/setup-claude.sh        # venv, project plugins, git hooks and code map
+cp example.env .env              # fill in the model key (.env never goes to git)
 docker compose up -d --build
 curl -sSf http://localhost:8000/health
 ```
 
-Depois abra o Claude Code na pasta. Ele entra pelo [`AGENTS.md`](AGENTS.md), que diz onde
-está cada coisa, que ferramenta usar e como verificar o trabalho.
+Then open Claude Code in the folder. It starts from [`AGENTS.md`](AGENTS.md), which says where
+everything is, which tool to use and how to verify the work.
 
-## O que vem na base
+## What the base includes
 
-| Peça | Para quê |
+| Piece | What for |
 | --- | --- |
-| Agente `adap` ([`agents/adap.py`](agents/adap.py), [`adap/`](adap/README.md)) | Ferramentas de leitura e a única escrita: PR GitOps em rascunho |
-| [`platform/`](platform/README.md) | CRDs do ASO fixados por sha256 e políticas CEL que valem para tudo |
-| [`plugins/`](plugins/README.md) | Caminhos dourados opcionais: guia + RGD do kro |
-| [agentos-docker](https://github.com/agno-agi/agentos-docker) | AgentOS (FastAPI, porta 8000) + PostgreSQL em Docker Compose |
-| project-context-architect | Escopo, limites e fontes em [`docs/context/adap/`](docs/context/adap/INDEX.md) |
-| agent-folder-architect | Gera as pastas de caminho dourado a partir de um blueprint |
-| superpowers, ponytail, grill-me, karpathy-coder, pw | Plugins do Claude Code no escopo do projeto |
-| graphify | Mapa do código para a IA, só AST, sem chave de API |
-| projectmem | Memória do projeto entre sessões, versionada em `.projectmem/` |
-| Context7 e agno-docs | Documentação atual por MCP |
-| gitleaks + gate de identidade | Barram segredo e e-mail errado antes do push e de novo na CI |
+| `adap` agent ([`agents/adap.py`](agents/adap.py), [`adap/`](adap/README.md)) | Read-only tools and the only write: a draft GitOps PR |
+| [`platform/`](platform/README.md) | ASO CRDs pinned by sha256 and CEL policies that apply to everything |
+| [`plugins/`](plugins/README.md) | Optional golden paths: guide + kro RGD |
+| [agentos-docker](https://github.com/agno-agi/agentos-docker) | AgentOS (FastAPI, port 8000) + PostgreSQL in Docker Compose |
+| project-context-architect | Scope, boundaries and sources in [`docs/context/adap/`](docs/context/adap/INDEX.md) |
+| agent-folder-architect | Generates the golden path folders from a blueprint |
+| superpowers, ponytail, grill-me, karpathy-coder, pw | Claude Code plugins at project scope |
+| graphify | Code map for the AI, AST only, no API key |
+| projectmem | Project memory across sessions, versioned in `.projectmem/` |
+| Context7 and agno-docs | Current documentation over MCP |
+| gitleaks + identity gate | Block secrets and wrong emails before the push and again in CI |
 
-## Verificar
+## Verify
 
 ```sh
-./scripts/validate.sh                              # formato, lint e tipos
-pytest -q tests                                    # testes determinísticos, sem chave de modelo
-python -m adap.schemas                             # baixa os CRDs do ASO fixados (ativa o teste contra o schema real)
-python -m evals.adap_real                          # cenários com LLM real (ADAP_EVAL_API_KEY, _BASE_URL, _MODEL)
-pre-commit run --hook-stage pre-push --all-files   # gitleaks e identidade de commit
+./scripts/validate.sh                              # format, lint and types
+pytest -q tests                                    # deterministic tests, no model key
+python -m adap.schemas                             # downloads the pinned ASO CRDs (enables the real-schema test)
+python -m evals.adap_real                          # real-LLM scenarios (ADAP_EVAL_API_KEY, _BASE_URL, _MODEL)
+pre-commit run --hook-stage pre-push --all-files   # gitleaks and commit identity
 ```
 
-A CI roda o mesmo em cada PR. `@claude` num PR ou issue chama o Claude Code (só dono e
-colaboradores). Chaves ficam em GitHub Secrets e nunca no repositório.
+CI runs the same on every PR. `@claude` on a PR or issue calls Claude Code (owner and
+collaborators only). Keys live in GitHub Secrets, never in the repository.
 
-## Licença
+## License
 
-[Apache-2.0](LICENSE), herdada do template do Agno. As skills de terceiros em
-`.agents/skills/` mantêm as licenças delas.
+[Apache-2.0](LICENSE), inherited from the Agno template. Third-party skills in
+`.agents/skills/` keep their own licenses.
