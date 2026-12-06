@@ -69,8 +69,6 @@ real (nova API com repo, APIM e Cosmos); as próximas vêm dos PRs revisados.
 - A busca na documentação oficial na hora depende da rede e de páginas que mudam; o cache com data e sha256 deixa claro no PR qual versão foi usada.
 - Precisa de embeddings (custo e uma chave de modelo de embedding) e do Postgres rodando; os
   testes determinísticos continuam sem chave, com uma base em memória para a ferramenta.
-- A documentação oficial muda: a versão fixa evita deriva silenciosa, mas exige atualizar
-  `knowledge/fontes.yaml` de tempos em tempos (débito recorrente, com data de revisão por fonte).
 
 ## Alternativas
 
