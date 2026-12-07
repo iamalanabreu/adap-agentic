@@ -1,6 +1,6 @@
 # ADR-0005: structure of the ADAP agent on Agno
 
-- **Status:** proposed
+- **Status:** accepted (2026-12-07, owner)
 - **Relates to:** [ADR-0001](0001-free-inside-locked-at-output.md) (free inside, locked at the output),
   [ADR-0003](0003-knowledge-base-with-citations.md) (knowledge with citations) and
   [ADR-0004](0004-versioned-contracts.md) (contracts)
