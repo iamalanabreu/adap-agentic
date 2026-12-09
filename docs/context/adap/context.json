@@ -31,7 +31,7 @@
   "acceptance": [
     "pytest -q tests passes without a model key, covering the type index, locked output and agent tools.",
     "A manifest outside the official schema, with an unknown field or violating a policy never reaches the GitHub API; every opened PR is a draft.",
-    "The adap agent has only read tools plus open_gitops_pr, and none that runs a script.",
+    "The adap agent has only read tools, open_gitops_pr (paused for human approval) and the requester's own memory tools, and none that runs a script.",
     "gitleaks blocks a push with a fake secret and the gate blocks a commit with another email.",
     "A new session, with only AGENTS.md, finds the context, ADRs, plans, debt, plugins and AgentOS."
   ],

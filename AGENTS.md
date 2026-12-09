@@ -4,13 +4,14 @@ ADAP (Agentic Developer Autonomy Platform) is an agentic IDP, with no portal and
 The ADAP agent, on Agno, takes requests by chat or ticket, reasons with read-only tools and
 only writes by opening a draft GitOps PR: a human approves and Argo CD applies.
 
-**Current phase: v0.2.0, policy lock.** The `adap` agent is free inside and locked at the
+**Current phase: policy lock and human-approved write (no release tag yet).** The `adap` agent is free inside and locked at the
 output ([ADR-0001](docs/adr/0001-free-inside-locked-at-output.md)): it proposes manifests for
 any ASO resource, checked against the official schema and the platform policies
 ([ADR-0002](docs/adr/0002-policy-lock-at-output.md)). It reads official docs on demand and states
 the source of each choice in the PR ([ADR-0003](docs/adr/0003-knowledge-base-with-citations.md)). Its
 layers and composition (one factory, write paused for human approval) are in
-[ADR-0005](docs/adr/0005-agent-structure.md). What was not validated is in
+[ADR-0005](docs/adr/0005-agent-structure.md), which also sets what the agent may remember per
+requester. What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 

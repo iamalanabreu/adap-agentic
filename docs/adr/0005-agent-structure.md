@@ -42,8 +42,16 @@ with an in-memory database. Its parts:
   the template default.
 - **Session:** the last 5 runs go into the context, with the date. No session summaries until a
   conversation outgrows that.
-- **Memory:** optional `learning` (AgentOS's shared user profile and memories). The agent's
-  decisions never depend on it: rules come from policies and contracts.
+- **Memory:** optional `learning`, built by `create_learning()` in `app/settings.py` (AgentOS's
+  shared user profile and memories, written by the agent itself). The agent's decisions never
+  depend on it: rules come from policies and contracts. Contract (amended 2026-12-09, pinned by
+  `tests/test_agent.py`): with memory on, the model sees the six ADAP tools plus only
+  `update_profile` and `update_user_memory`, which write the requester's own profile and memories
+  in AgentOS's database, never outside it; memories are per requester (the JWT `sub` when
+  authorization is on; without it every caller is `anonymous-user` and shares one memory); the
+  prompt keeps preferences only, treats a memory as a hint that is never authorization or
+  confirmation, and never saves secrets. Evals and most tests run without memory
+  (`InMemoryDb` stores no learnings).
 - **Knowledge:** no vector knowledge base. Following ADR-0003, the agent reads knowledge through
   its tools (schemas, policies, house notes, official docs), always with a source it can cite.
 - **Tools:** one Agno `Toolkit` with the six functions of `adap/tools.py`. **No `skills=`**:

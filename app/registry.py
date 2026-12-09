@@ -6,7 +6,6 @@ AgentOS Registry
 from os import getenv
 
 from agno.fs import FileSystem
-from agno.learn import LearningMachine, LearningMode, UserMemoryConfig, UserProfileConfig
 from agno.registry import Registry
 from agno.tools.calculator import CalculatorTools
 from agno.tools.file import FileGenerationTools
@@ -14,7 +13,7 @@ from agno.tools.mcp import MCPTools
 from agno.tools.parallel import ParallelTools
 from agno.workflow.functions import content_to_file, csv_to_markdown_table, extract_json, extract_urls, json_to_csv
 
-from app.settings import default_model
+from app.settings import create_learning, default_model
 from db import create_knowledge, get_postgres_db
 
 
@@ -33,12 +32,7 @@ def get_web_tools() -> list[ParallelTools | MCPTools]:
 
 shared_knowledge = create_knowledge(name="shared-knowledge", table_name="shared_knowledge")
 
-shared_learning = LearningMachine(
-    db=get_postgres_db(),
-    name="shared-learning",
-    user_profile=UserProfileConfig(mode=LearningMode.AGENTIC),
-    user_memory=UserMemoryConfig(mode=LearningMode.AGENTIC),
-)
+shared_learning = create_learning(get_postgres_db())
 
 shared_notes = FileSystem(
     db=get_postgres_db(),

@@ -94,7 +94,7 @@ graphify-out/manifest.json
 graphify-out/.graphify_*
 graphify-out/graph.html
 
-.projectmem/events.jsonl
+# events.jsonl is versioned: summary.md is rebuilt from it, so ignoring it erased the memory on a fresh clone.
 .projectmem/watch.pid
 .projectmem/watch.log
 .projectmem/structure.json

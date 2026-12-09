@@ -5,11 +5,13 @@ from typing import Any
 
 import httpx
 from agno.db.in_memory import InMemoryDb
+from agno.db.sqlite import SqliteDb
+from agno.learn.stores.user_memory import UserMemoryStore
 from agno.models.openai import OpenAIChat
 from agno.tools import Toolkit
 
 from agents.adap import INSTRUCTIONS, create_adap
-from app.settings import adap_model
+from app.settings import adap_model, create_learning
 
 AKS = {
     "apiVersion": "kro.run/v1alpha1",
@@ -58,6 +60,15 @@ def fake_model(tool_calls: list[dict[str, Any]], seen: list[dict[str, Any]]) -> 
     return OpenAIChat(id="fake", api_key="test", base_url="http://fake.local/v1", http_client=client)
 
 
+ADAP_TOOLS = {"list_kinds", "describe_kind", "list_policies", "read_docs", "validate_manifests", "open_gitops_pr"}
+# The only writes besides the gated PR: the requester's own profile and memories in AgentOS's database.
+MEMORY_TOOLS = {"update_profile", "update_user_memory"}
+
+
+def system_prompt(request: dict[str, Any]) -> str:
+    return str(request["messages"][0]["content"])
+
+
 def test_composition():
     agent = create_adap(db=InMemoryDb(), model=fake_model([], []))
     assert agent.id == "adap" and agent.instructions == INSTRUCTIONS and "open_gitops_pr" in INSTRUCTIONS
@@ -66,14 +77,7 @@ def test_composition():
     assert isinstance(agent.tools, list)
     (toolkit,) = agent.tools
     assert isinstance(toolkit, Toolkit)
-    assert set(toolkit.functions) == {
-        "list_kinds",
-        "describe_kind",
-        "list_policies",
-        "read_docs",
-        "validate_manifests",
-        "open_gitops_pr",
-    }
+    assert set(toolkit.functions) == ADAP_TOOLS
     assert toolkit.requires_confirmation_tools == ["open_gitops_pr"]
 
 
@@ -110,3 +114,29 @@ def test_model_comes_from_the_environment(monkeypatch):
     assert adap_model().id == "some-model"
     monkeypatch.delenv("ADAP_MODEL")
     assert adap_model().id  # template default
+
+
+def test_with_memory_on_the_model_sees_only_the_adap_tools_and_the_memory_tools(tmp_path):
+    # InMemoryDb does not store learnings; SQLite stands in for AgentOS's Postgres.
+    db, seen = SqliteDb(db_file=str(tmp_path / "adap.db")), list[dict[str, Any]]()
+    agent = create_adap(db=db, model=fake_model([], seen), learning=create_learning(db))
+    agent.run("Hi.", user_id="u1")
+    assert {t["function"]["name"] for t in seen[0]["tools"]} == ADAP_TOOLS | MEMORY_TOOLS
+
+
+def test_memory_belongs_to_one_requester(tmp_path):
+    db, seen = SqliteDb(db_file=str(tmp_path / "adap.db")), list[dict[str, Any]]()
+    learning = create_learning(db)
+    store = learning.user_memory_store
+    assert isinstance(store, UserMemoryStore)
+    store.add_memory("u1", "Usually asks for the payments team")
+    agent = create_adap(db=db, model=fake_model([], seen), learning=learning)
+    agent.run("Hi.", user_id="u2")
+    agent.run("Hi.", user_id="u1")
+    assert "payments team" not in system_prompt(seen[0])
+    assert "payments team" in system_prompt(seen[1])
+
+
+def test_the_prompt_says_memory_is_never_authorization_nor_a_place_for_secrets():
+    rules = INSTRUCTIONS.split("Memory:")[1]
+    assert "confirm" in rules and "authorization" in rules and "secret" in rules

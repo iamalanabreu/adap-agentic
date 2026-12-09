@@ -7,6 +7,8 @@ Shared runtime objects for the platform.
 
 from os import getenv
 
+from agno.db.base import BaseDb
+from agno.learn import LearningMachine, LearningMode, UserMemoryConfig, UserProfileConfig
 from agno.models.base import Model
 from agno.models.openai import OpenAIResponses
 from agno.models.utils import get_model
@@ -29,3 +31,16 @@ def adap_model() -> Model:
     """
     spec = getenv("ADAP_MODEL")
     return (get_model(spec) if spec else None) or default_model()
+
+
+def create_learning(db: BaseDb) -> LearningMachine:
+    """AgentOS's shared learning: each requester's profile and memories, written by the agent itself.
+
+    Built here, apart from the registry, so tests can run it on an in-memory database.
+    """
+    return LearningMachine(
+        db=db,
+        name="shared-learning",
+        user_profile=UserProfileConfig(mode=LearningMode.AGENTIC),
+        user_memory=UserMemoryConfig(mode=LearningMode.AGENTIC),
+    )
