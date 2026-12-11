@@ -1,18 +1,18 @@
 name: Feature
-description: Proponha uma capacidade ou melhoria.
+description: Propose a capability or improvement.
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problema
-      description: Que necessidade isso resolve?
+      label: Problem
+      description: What need does this solve?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposta
-      description: Como deveria funcionar. Se for uma capacidade do agente, diga qual plugin (pasta) ela ocupa.
+      label: Proposal
+      description: How it should work. If it is an agent capability, say which plugin (folder) it belongs to.
     validations:
       required: true

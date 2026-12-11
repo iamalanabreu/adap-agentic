@@ -1,7 +1,7 @@
 # app/
 
-Wiring do AgentOS: o que liga agentes, banco, interfaces e Company.
+AgentOS wiring: what connects agents, database, interfaces and Company.
 
-- **Entra:** `main.py` (registro e OS Manager), `interfaces.py` (MCP, Slack), `company.py` e `config.yaml` (Products, prompts), `registry.py` (Studio), `settings.py` (modelos), `sandbox.py`.
-- **Não entra:** lógica de agente (`agents/`), regras de domínio, valores de credenciais.
-- **Referência:** [docs/agno-template.md](../docs/agno-template.md).
+- **In:** `main.py` (registry and OS Manager), `interfaces.py` (MCP, Slack), `company.py` and `config.yaml` (Products, prompts), `registry.py` (Studio), `settings.py` (models), `sandbox.py`.
+- **Out:** agent logic (`agents/`), domain rules, credential values.
+- **Reference:** [docs/agno-template.md](../docs/agno-template.md).

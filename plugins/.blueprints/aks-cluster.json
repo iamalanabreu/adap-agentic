@@ -1,0 +1,117 @@
+{
+  "version": "1.0",
+  "slug": "aks-cluster",
+  "title": "AKS cluster",
+  "description": "Use when a team asks for a managed Kubernetes cluster (AKS) on Azure.",
+  "purpose": "Golden path for AKS cluster: the agent proposes a kro `AksCluster` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed.",
+  "project_context": "Optional golden path of the ADAP agent (ADR-0002). The agent reads this guide with describe_kind; the output guard (schema + platform/policies) applies the same way to any resource.",
+  "source_of_truth": "assets/platform/rgd.yaml, versioned in this repository and installed in the cluster by the platform team.",
+  "triggers": [
+    "Use when a team asks for a managed Kubernetes cluster (AKS) on Azure."
+  ],
+  "inputs": [
+    {
+      "name": "metadata.name",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Cluster name. Pattern: ^[a-z][a-z0-9-]{2,30}$."
+    },
+    {
+      "name": "spec.team",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Owning team (becomes the instance's namespace). Pattern: ^[a-z][a-z0-9-]{1,30}$."
+    },
+    {
+      "name": "spec.environment",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Environment. Values: dev, hml, prd."
+    },
+    {
+      "name": "spec.location",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Regions approved by the platform. Values: brazilsouth, eastus2."
+    },
+    {
+      "name": "spec.nodeCount",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "System pool nodes. Between 1 and 10."
+    },
+    {
+      "name": "spec.vmSize",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Approved VM size. Values: Standard_D4s_v5, Standard_D8s_v5."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "instances/<team>/kro.run/akscluster-<name>.yaml",
+      "acceptance": "kro instance that passes validate_manifests, delivered in a draft PR in the GitOps repository."
+    }
+  ],
+  "steps": [
+    {
+      "action": "Understand the request and fill in the inputs; ask only for what is missing or ambiguous",
+      "evidence": "Values confirmed with the requester in the conversation"
+    },
+    {
+      "action": "Build the kro AksCluster instance (metadata.namespace = team) and run validate_manifests until it passes",
+      "evidence": "validate_manifests answer with files"
+    },
+    {
+      "action": "With explicit confirmation, run open_gitops_pr with a justification",
+      "evidence": "Draft PR URL (or a simulation, without credentials)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "DEM-01",
+      "criterion": "validate_manifests returns no error for the final proposal",
+      "method": "Tool answer",
+      "evidence": "JSON with files",
+      "severity": "critical"
+    },
+    {
+      "id": "DEM-02",
+      "criterion": "The opened PR is a draft and only holds files under instances/",
+      "method": "open_gitops_pr answer",
+      "evidence": "PR URL and file list",
+      "severity": "critical"
+    }
+  ],
+  "constraints": [
+    "Never apply anything to a cluster or cloud; only Argo CD applies after the merge.",
+    "Managed identity, OIDC issuer, Entra ID with Azure RBAC and local accounts disabled (fixed in the RGD).",
+    "In prd, at least 3 nodes; below that, explain the risk and ask for confirmation."
+  ],
+  "decisions": [
+    {
+      "when": "The requester has not confirmed the values",
+      "then": "Show the plan and ask before opening the PR",
+      "otherwise": "Open the draft PR with the justification"
+    }
+  ],
+  "approvals": [
+    "Merging the PR in the GitOps repository (human)"
+  ],
+  "prerequisites": [
+    "RGD installed in the management cluster and ASO with credentials configured by the platform"
+  ],
+  "pending": [
+    "Apply the RGD in a real cluster with ASO and kro (docs/debt.md D02)",
+    "Private network variant (private endpoint or private cluster) instead of the public-network exception (docs/debt.md D12)"
+  ],
+  "files": [
+    {
+      "path": "assets/platform/rgd.yaml",
+      "purpose": "kro ResourceGraphDefinition installed by the platform team; composes the ASO resources and fixes the guardrails.",
+      "origin": "Written from the official Azure Service Operator samples and the kro docs; not applied to a real cluster.",
+      "status": "draft",
+      "content": "apiVersion: kro.run/v1alpha1\nkind: ResourceGraphDefinition\nmetadata:\n  name: aks-cluster\nspec:\n  schema:\n    apiVersion: v1alpha1\n    kind: AksCluster\n    spec:\n      team: string | required=true\n      environment: string | required=true\n      location: string | required=true\n      nodeCount: integer | required=true\n      vmSize: string | required=true\n  resources:\n  - id: resourceGroup\n    template:\n      apiVersion: resources.azure.com/v1api20200601\n      kind: ResourceGroup\n      metadata:\n        name: ${schema.metadata.name}-rg\n      spec:\n        location: ${schema.spec.location}\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n  - id: cluster\n    template:\n      apiVersion: containerservice.azure.com/v20260501\n      kind: ManagedCluster\n      metadata:\n        name: ${schema.metadata.name}\n        annotations:\n          adap.io/public-network-exception: API server stays public until a private cluster path exists (docs/debt.md D12); access needs Entra ID with Azure RBAC\n      spec:\n        location: ${schema.spec.location}\n        owner:\n          name: ${resourceGroup.metadata.name}\n        dnsPrefix: ${schema.metadata.name}\n        agentPoolProfiles:\n        - name: system\n          count: ${schema.spec.nodeCount}\n          vmSize: ${schema.spec.vmSize}\n          osType: Linux\n          mode: System\n        identity:\n          type: SystemAssigned\n        oidcIssuerProfile:\n          enabled: true\n        disableLocalAccounts: true\n        publicNetworkAccess: Enabled\n        aadProfile:\n          managed: true\n          enableAzureRBAC: true\n        tags:\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n"
+    }
+  ]
+}

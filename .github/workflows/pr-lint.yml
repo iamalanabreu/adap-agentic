@@ -12,18 +12,18 @@ concurrency:
 
 jobs:
   title:
-    name: título do PR
+    name: PR title
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: "Formato: tipo(escopo opcional): descrição"
+      - name: "Format: type(optional scope): description"
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [[ "$TITLE" =~ ^(feat|fix|docs|test|refactor|chore)(\([a-z0-9._-]+\))?!?:\ .+ ]]; then
-            echo "Título ok: $TITLE"
+            echo "Title ok: $TITLE"
           else
-            echo "Título inválido: '$TITLE'"
-            echo "Use feat:, fix:, docs:, test:, refactor: ou chore: seguido de espaço e descrição."
+            echo "Invalid title: '$TITLE'"
+            echo "Use feat:, fix:, docs:, test:, refactor: or chore: followed by a space and a description."
             exit 1
           fi

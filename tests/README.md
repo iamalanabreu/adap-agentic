@@ -1,6 +1,6 @@
 # tests/
 
-Testes determinísticos da base, sem chave de modelo nem rede. Rodam na CI em cada PR.
+Deterministic tests, with no model key and no network: output guard, GitOps PR, agent tools and base gates. They run in CI on every PR.
 
-- **Entra:** testes com `pytest` para scripts e lógica da base (ex.: gate de identidade).
-- **Não entra:** avaliações com modelo (`evals/`).
+- **In:** `pytest` tests for scripts and base logic (e.g. the identity gate).
+- **Out:** model evaluations (`evals/`).

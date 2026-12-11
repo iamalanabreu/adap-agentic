@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Prepara um clone novo para codar com Claude Code. Idempotente: pode rodar de novo.
-#   1. venv com dependências de dev (graphify, projectmem, pre-commit, pytest)
-#   2. marketplaces e plugins do projeto (declarados em .claude/settings.json)
-#   3. git hooks: gitleaks + gate de identidade (pre-push), graphify e projectmem
+# Prepares a fresh clone for coding with Claude Code. Idempotent: safe to run again.
+#   1. venv with dev dependencies (graphify, projectmem, pre-commit, pytest)
+#   2. project marketplaces and plugins (declared in .claude/settings.json)
+#   3. git hooks: gitleaks + identity gate (pre-push), graphify and projectmem
 # Uso: ./scripts/setup-claude.sh
 set -euo pipefail
 
@@ -24,12 +24,12 @@ PLUGINS=(
 GATE_EMAIL="317375711+iamalanabreu@users.noreply.github.com"
 
 for cmd in uv git claude; do
-  command -v "${cmd}" >/dev/null || { echo "Falta '${cmd}' no PATH. Instale e rode de novo." >&2; exit 1; }
+  command -v "${cmd}" >/dev/null || { echo "'${cmd}' is missing from PATH. Install it and run again." >&2; exit 1; }
 done
 
-# Gate de identidade: falha antes de qualquer instalação se o clone não tiver a identidade certa.
+# Identity gate: fail before installing anything if the clone does not have the right identity.
 if [[ "$(git config user.email || true)" != "${GATE_EMAIL}" ]]; then
-  echo "Identidade de commit errada. Rode, dentro do repo:" >&2
+  echo "Wrong commit identity. Run, inside the repo:" >&2
   echo "  git config user.name iamalanabreu && git config user.email ${GATE_EMAIL}" >&2
   exit 1
 fi
@@ -46,4 +46,4 @@ for p in "${PLUGINS[@]}"; do claude plugin install "${p}" --scope project; done
 "${BIN}/graphify" update .
 
 echo
-echo "Pronto. Confira com: claude plugin list | grep -A2 'Scope: project'"
+echo "Done. Check with: claude plugin list | grep -A2 'Scope: project'"

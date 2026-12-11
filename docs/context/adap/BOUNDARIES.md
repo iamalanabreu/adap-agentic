@@ -1,7 +1,7 @@
 # Context boundaries: adap
 
 Trust domain: `adap-public`.
-Data classification: `público; sem segredos, dados pessoais ou nomes internos de qualquer organização`.
+Data classification: `public; no secrets, personal data or internal names of any organization`.
 
 Use only facts and files authorized for this context. Do not import another client's
 memories, credentials, transcripts or provider accounts. Use a separate Hermes

@@ -9,6 +9,8 @@ from pathlib import Path
 from agno.job_queue import QueueConfig
 from agno.os import AgentOS, CompanyConfig, OSManager
 
+from agents.adap import create_adap
+
 # from agents.engineers import create_claude_engineer
 # from agents.engineers import create_codex_engineer
 from app.company import products
@@ -41,6 +43,7 @@ agent_os = AgentOS(
     queue=QueueConfig(durable=True, db=db),
     knowledge=[shared_knowledge],
     agents=[
+        create_adap(db=db, learning=shared_learning),
         # create_claude_engineer(),
         # create_codex_engineer(),
     ],

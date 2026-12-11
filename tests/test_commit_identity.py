@@ -1,4 +1,4 @@
-"""Gate de identidade: scripts/check-commit-identity.sh em repositórios git temporários."""
+"""Identity gate: scripts/check-commit-identity.sh in temporary git repositories."""
 
 import os
 import subprocess
@@ -65,7 +65,7 @@ def test_rejects_github_web_as_author(repo):
 
 
 def test_checks_only_unpushed_commits(repo, tmp_path_factory):
-    commit(repo, author=OTHER)  # commit antigo, já publicado
+    commit(repo, author=OTHER)  # old commit, already published
     remote = tmp_path_factory.mktemp("remote")
     git(remote, "init", "-q", "--bare")
     git(repo, "remote", "add", "origin", str(remote))

@@ -1,9 +1,9 @@
 # scripts/
 
-Comandos de setup, validação e segurança. Rode sempre da raiz do repo.
+Setup, validation and security commands. Always run from the repo root.
 
-- `setup-claude.sh`: prepara um clone novo (venv, plugins, git hooks, grafo).
-- `venv_setup.sh`, `format.sh`, `validate.sh`, `generate_requirements.sh`: ambiente Python e gate de qualidade (do template).
-- `check-commit-identity.sh`, `scan-secrets.sh`: gates de pre-push (identidade de commit e gitleaks).
-- `mcp_check.sh`, `entrypoint.sh`, `aws.py`: MCP do AgentOS, container e deploy (do template).
-- **Não entra:** script com segredo embutido ou caminho absoluto de máquina.
+- `setup-claude.sh`: prepares a fresh clone (venv, plugins, git hooks, graph).
+- `venv_setup.sh`, `format.sh`, `validate.sh`, `generate_requirements.sh`: Python environment and quality gate (from the template).
+- `check-commit-identity.sh`, `scan-secrets.sh`: pre-push gates (commit identity and gitleaks).
+- `mcp_check.sh`, `entrypoint.sh`, `aws.py`: AgentOS MCP, container and deploy (from the template).
+- **Out:** scripts with embedded secrets or absolute machine paths.

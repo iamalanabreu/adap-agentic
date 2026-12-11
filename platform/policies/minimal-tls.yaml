@@ -1,0 +1,19 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-minimal-tls
+  annotations:
+    # By characteristic: ADAP applies it to every type whose schema has this field (ADR-0003).
+    # In the cluster, bind it to those same kinds (docs/debt.md D10).
+    adap.io/when-schema-has: spec.minimalTlsVersion
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["*"]
+  validations:
+    - expression: "object.spec.minimalTlsVersion in ['TLS1_2', 'TLS1_3', '1.2', '1.3', 'Tls12']"
+      message: "minimalTlsVersion must be TLS 1.2 or higher"

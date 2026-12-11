@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
   <title id="title">ADAP: Agentic Developer Autonomy Platform</title>
-  <desc id="desc">IDP agêntico. Um pedido chega por chat ou ticket, o agente lê contexto e guardrails só com ferramentas de leitura, abre um PR GitOps em rascunho por uma ferramenta validada, um humano aprova e o Argo CD aplica.</desc>
+  <desc id="desc">Agentic IDP. A request arrives by chat or ticket, the agent reads context and guardrails with read-only tools, opens a draft GitOps PR through one validated tool, a human approves and Argo CD applies.</desc>
   <rect width="1200" height="420" rx="24" fill="#0b0c0d"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
     <text x="56" y="76" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#8a8f94" letter-spacing="1">agentic developer autonomy platform</text>
     <text x="52" y="188" font-size="112" font-weight="700" fill="#f4f1ea" letter-spacing="-3">ADAP</text>
-    <text x="56" y="246" font-size="28" fill="#f4f1ea">IDP agêntico, sem portal nem formulário.</text>
-    <text x="56" y="286" font-size="28" fill="#b9bdc1">O agente propõe. Você aprova.</text>
-    <text x="56" y="322" font-size="28" fill="#b9bdc1">O Argo CD aplica.</text>
+    <text x="56" y="246" font-size="28" fill="#f4f1ea">Agentic IDP, no portal and no forms.</text>
+    <text x="56" y="286" font-size="28" fill="#b9bdc1">The agent proposes. You approve.</text>
+    <text x="56" y="322" font-size="28" fill="#b9bdc1">Argo CD applies.</text>
     <text x="56" y="372" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#8a8f94">Agno · AgentOS · GitHub · ASO · kro · Argo CD</text>
   </g>
 
@@ -20,18 +20,18 @@
     </g>
     <path d="M892 100v24M892 184v24" stroke="#3a3f44" stroke-width="2"/>
     <text x="664" y="78" fill="#8a8f94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">1</text>
-    <text x="696" y="78" fill="#f4f1ea">Pedido por chat ou ticket</text>
+    <text x="696" y="78" fill="#f4f1ea">Request by chat or ticket</text>
     <text x="664" y="162" fill="#8a8f94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">2</text>
-    <text x="696" y="162" fill="#f4f1ea">Agente lê contexto (só leitura)</text>
+    <text x="696" y="162" fill="#f4f1ea">Agent reads context (read-only)</text>
     <text x="664" y="246" fill="#8a8f94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">3</text>
-    <text x="696" y="246" fill="#f4f1ea">PR GitOps em rascunho</text>
+    <text x="696" y="246" fill="#f4f1ea">Draft GitOps PR</text>
 
     <path d="M640 302H1144" stroke="#f2b33d" stroke-width="2" stroke-dasharray="8 8"/>
     <rect x="806" y="288" width="172" height="28" rx="14" fill="#0b0c0d" stroke="#f2b33d" stroke-width="2"/>
-    <text x="892" y="309" fill="#f2b33d" font-size="18" text-anchor="middle">humano aprova</text>
+    <text x="892" y="309" fill="#f2b33d" font-size="18" text-anchor="middle">human approves</text>
 
     <rect x="640" y="328" width="504" height="60" rx="10" fill="#f4f1ea"/>
     <text x="664" y="366" fill="#0b0c0d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">4</text>
-    <text x="696" y="366" fill="#0b0c0d" font-weight="600">Argo CD aplica no cluster</text>
+    <text x="696" y="366" fill="#0b0c0d" font-weight="600">Argo CD applies to the cluster</text>
   </g>
 </svg>

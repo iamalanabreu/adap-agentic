@@ -1,7 +1,7 @@
 name: Claude Code
 
-# @claude em issue ou PR. Com a palavra "review" num PR, faz revisão.
-# Repo público: só OWNER, MEMBER ou COLLABORATOR disparam (ninguém de fora gera custo).
+# @claude on an issue or PR. With the word "review" on a PR, it reviews.
+# Public repo: only OWNER, MEMBER or COLLABORATOR trigger it (no outsider generates cost).
 
 on:
   issue_comment:
@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Modo (revisão ou assistente)
+      - name: Mode (review or assistant)
         id: mode
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -60,7 +60,7 @@ jobs:
             echo "mode=assistant" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Claude (revisão)
+      - name: Claude (review)
         if: steps.mode.outputs.mode == 'review'
         uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
         with:

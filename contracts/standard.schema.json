@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamalanabreu/adap-agentic/contracts/standard.schema.json",
+  "title": "ADAP house standard",
+  "description": "One note per resource kind in knowledge/standards/<group>/<kind>.yaml, written only after a reviewed PR (ADR-0003).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "summary", "defaults", "particularities", "ask_before", "reviewed_in"],
+  "properties": {
+    "apiVersion": {"type": "string", "pattern": "^[a-z0-9.-]+\\.azure\\.com/v[0-9a-z]+$"},
+    "kind": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]+$"},
+    "summary": {"$ref": "#/$defs/text"},
+    "defaults": {
+      "description": "Field path (e.g. spec.sku.name) to the value the platform uses unless the requester says otherwise.",
+      "type": "object",
+      "maxProperties": 30,
+      "propertyNames": {"pattern": "^spec(\\.[A-Za-z0-9]+)+$"},
+      "additionalProperties": {"type": ["string", "number", "boolean"]}
+    },
+    "particularities": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "source"],
+        "properties": {
+          "text": {"$ref": "#/$defs/text"},
+          "source": {"enum": ["official docs", "review"]},
+          "url": {"type": "string", "maxLength": 500}
+        }
+      }
+    },
+    "ask_before": {"type": "array", "maxItems": 10, "items": {"$ref": "#/$defs/text"}},
+    "reviewed_in": {"type": "string", "pattern": "^https://github\\.com/[^/]+/[^/]+/pull/[0-9]+$"}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "\\S"}
+  }
+}

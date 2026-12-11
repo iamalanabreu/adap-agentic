@@ -1,0 +1,15 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-secure-storage
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["storage.azure.com"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["storageaccounts"]
+  validations:
+    - expression: "has(object.spec.allowBlobPublicAccess) && object.spec.allowBlobPublicAccess == false"
+      message: "storage account needs allowBlobPublicAccess: false"
