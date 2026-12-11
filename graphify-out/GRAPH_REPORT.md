@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-11)
 
 ## Corpus Check
-- 176 files · ~74,636 words
+- 176 files · ~74,663 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f54f7910`
+- Built from commit: `ce5f71f3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -150,8 +150,8 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `GuardError` - 27 edges
-2. `check()` - 23 edges
-3. `propose()` - 23 edges
+2. `propose()` - 23 edges
+3. `check()` - 23 edges
 4. `SandboxDeployment` - 19 edges
 5. `create_adap()` - 19 edges
 6. `file_content()` - 19 edges
@@ -161,16 +161,16 @@
 10. `read()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Active plans` --references--> `open_gitops_pr()`  [INFERRED]
+  .projectmem/plan.md → adap/tools.py
+- `Folder map (one responsibility per folder)` --references--> `create_adap()`  [INFERRED]
+  AGENTS.md → agents/adap/__init__.py
 - `How to extend what ADAP serves` --references--> `describe_kind()`  [INFERRED]
   AGENTS.md → adap/tools.py
 - `First delivery` --references--> `read_docs()`  [INFERRED]
   docs/adr/0003-knowledge-base-with-citations.md → adap/tools.py
 - `contracts/` --references--> `open_gitops_pr()`  [INFERRED]
   contracts/README.md → adap/tools.py
-- `Decision` --references--> `open_gitops_pr()`  [INFERRED]
-  docs/adr/0001-free-inside-locked-at-output.md → adap/tools.py
-- `Decision` --references--> `open_gitops_pr()`  [INFERRED]
-  docs/adr/0002-policy-lock-at-output.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
@@ -645,17 +645,17 @@ Nodes (5): create_folder(), load_blueprint(), main(), main(), validate_folder()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `open_gitops_pr()` connect `json` to `ADR-0001: agent free inside, locked at the output`, `README.md`, `test_guard.py`, `ADR-0002: policy lock at the output, not a request catalog`, `Plan: ADAP core on Agno (v0.1.0)`, `adap-agentic — plan`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Are the 12 inferred relationships involving `GuardError` (e.g. with `test_house_standard_choice_needs_a_note()` and `test_invalid_input_never_reaches_github()`) actually correct?**
   _`GuardError` has 12 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.08163265306122448 - nodes in this community are weakly interconnected._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.10782241014799154 - nodes in this community are weakly interconnected._
 - **Should `agentos-api` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
-- **Should `agent-folder-architect/scripts/safe_files.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.11363636363636363 - nodes in this community are weakly interconnected._

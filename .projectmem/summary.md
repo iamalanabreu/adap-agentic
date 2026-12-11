@@ -22,22 +22,28 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
 - events.jsonl must stay versioned: summary.md is rebuilt from it
 - Merge: Merge pull request #14 from iamalanabreu/claude/project-thread-hhtj3w
+- New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
 
 ## Key files
+- `docs/adr/0005-agent-structure.md`
+- `AGENTS.md`
+- `agents/adap/instructions.md`
+- `adap/inventory.py`
+- `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `docs/adr/0001-free-inside-locked-at-output.md`
 - `docs/adr/0002-policy-lock-at-output.md`
 - `docs/adr/0003-knowledge-base-with-citations.md`
 - `docs/adr/0004-versioned-contracts.md`
-- `standard.schema.json`
 - `proposal.schema.json`
-- `docs/adr/0005-agent-structure.md`
+- `standard.schema.json`
 - `instructions.md`
-- `AGENTS.md`
 - `tests/test_agent.py`
-- `agents/adap/instructions.md`
 - `summary.md`
-- `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `adap/inventory.py`
+- `adap/README.md`
+- `adap/tools.py`
+- `docs/context/adap/context.json`
+- `README.md`
+- `docs/context/adap/CONTEXT.md`
 
 ## Open questions
 - None logged yet.
