@@ -98,3 +98,4 @@ graphify-out/graph.html
 .projectmem/watch.pid
 .projectmem/watch.log
 .projectmem/structure.json
+.e2e/
