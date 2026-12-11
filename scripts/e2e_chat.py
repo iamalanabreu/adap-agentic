@@ -6,6 +6,7 @@ Talk to the ADAP agent over the AgentOS REST API, as a requester and as the revi
     python scripts/e2e_chat.py reject <session> "reason"
 
 AGENTOS_URL defaults to http://127.0.0.1:8000. The last run of each session is saved in .e2e/.
+With authorization on (RUNTIME_ENV other than dev), put the requester's JWT in AGENTOS_TOKEN.
 """
 
 import json
@@ -38,7 +39,13 @@ def show(session: str, response: httpx.Response) -> None:
 
 def main(argv: list[str]) -> None:
     mode, session = argv[0], argv[1]
-    client = httpx.Client(base_url=os.getenv("AGENTOS_URL", "http://127.0.0.1:8000"), timeout=600, trust_env=False)
+    token = os.getenv("AGENTOS_TOKEN")
+    client = httpx.Client(
+        base_url=os.getenv("AGENTOS_URL", "http://127.0.0.1:8000"),
+        headers={"Authorization": f"Bearer {token}"} if token else {},
+        timeout=600,
+        trust_env=False,
+    )
     if mode == "say":
         data = {"message": argv[2], "stream": "false", "session_id": session, "user_id": USER}
         show(session, client.post("/agents/adap/runs", data=data))

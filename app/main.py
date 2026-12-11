@@ -20,6 +20,8 @@ from app.settings import manager_model
 from db import get_postgres_db
 
 runtime_env = getenv("RUNTIME_ENV", "prd")
+# Only local development runs without verified tokens; then ADAP serves any team (ADR-0007).
+authorization = runtime_env != "dev"
 agentos_url = getenv("AGENTOS_URL", "http://127.0.0.1:8000")
 agentos_root = Path(__file__).resolve().parent.parent
 db = get_postgres_db()
@@ -33,7 +35,7 @@ agent_os = AgentOS(
     user_directory=True,
     scheduler_base_url=agentos_url,
     mcp_auth=mcp_auth(agentos_url),
-    authorization=runtime_env != "dev",
+    authorization=authorization,
     manager=OSManager(
         root=agentos_root,
         model=manager_model(),
@@ -43,7 +45,7 @@ agent_os = AgentOS(
     queue=QueueConfig(durable=True, db=db),
     knowledge=[shared_knowledge],
     agents=[
-        create_adap(db=db, learning=shared_learning),
+        create_adap(db=db, learning=shared_learning, authorization=authorization),
         # create_claude_engineer(),
         # create_codex_engineer(),
     ],

@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 from adap import contracts, docs, gitops, guard, inventory, schemas
+from adap.authz import Requester
 from adap.docs import DocsError
 from adap.guard import GuardError
 
@@ -115,17 +116,17 @@ def validate_manifests(manifests: list[dict[str, Any]]) -> str:
         return _json({"error": str(exc)})
 
 
-def list_instances(team: str = "", kind: str = "") -> str:
+def list_instances(team_name: str = "", kind: str = "", requester: Requester | None = None) -> str:
     """List what was already delivered (manifests in the GitOps repository) and what waits for approval
     (open ADAP proposals). Use it before proposing, so a resource is not requested twice. Writes nothing.
 
     Args:
-        team: the team (metadata.namespace); empty for every team.
+        team_name: the team (metadata.namespace); empty for every team the requester may see.
         kind: part of the kind, case-insensitive ("storageaccount" also finds StorageAccountRequest);
             empty for every kind. Prefer filtering by team only.
     """
     try:
-        return _json(inventory.instances(team, kind))
+        return _json(inventory.instances(team_name, kind, requester=requester))
     except GuardError as exc:
         return _json({"error": str(exc)})
     except httpx.HTTPError as exc:
@@ -137,6 +138,7 @@ def open_gitops_pr(
     request: dict[str, Any],
     choices: list[dict[str, str]],
     review_points: list[str] | None = None,
+    requester: Requester | None = None,
 ) -> str:
     """ADAP's only write: opens a DRAFT pull request in the GitOps repository.
 
@@ -154,13 +156,17 @@ def open_gitops_pr(
         review_points: what the reviewer must check; required when no golden path covers the types.
     """
     try:
-        return _json(gitops.propose(manifests, request, choices, review_points))
+        return _json(gitops.propose(manifests, request, choices, review_points, requester=requester))
     except GuardError as exc:
         return _json({"error": str(exc)})
     except httpx.HTTPError as exc:
         return _json({"error": f"failed to talk to GitHub: {exc}"})
 
 
+# Agno keeps the parameter names `agent`, `team` and `run_context` for itself and hides them from the model:
+# a tool argument cannot be called `team`.
+# `requester` is not an argument for the model: agents/adap fills it from the verified identity (ADR-0007)
+# and gives the model these two tools without it.
 READ_TOOLS: list[Callable[..., str]] = [
     list_kinds,
     describe_kind,

@@ -1,5 +1,7 @@
 """The GitOps repository is the catalog (ADR-0006): read-only inventory of delivered and pending resources."""
 
+from typing import Any
+
 import httpx
 import pytest
 
@@ -47,7 +49,7 @@ def github_fake(calls: list[str]) -> httpx.Client:
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
 
 
-def read(calls: list[str], **filters: str) -> dict:
+def read(calls: list[str], **filters: Any) -> dict:
     return inventory.instances(**filters, repo="my-org/gitops", token="t", base="main", client=github_fake(calls))
 
 
@@ -118,3 +120,14 @@ def test_only_reads():
     calls: list[str] = []
     read(calls)
     assert calls and all(c.startswith("GET ") for c in calls)
+
+
+def test_a_verified_requester_only_sees_their_own_teams():
+    """ADR-0007: with an identity, the inventory is the requester's teams and nothing else."""
+    who = {"sub": "u1", "teams": ["search"]}
+    found = read([], requester=who)
+    assert {i["team"] for i in found["instances"]} == {"search"} and found["pending"] == []
+    calls: list[str] = []
+    with pytest.raises(GuardError, match="may not ask for team 'payments'"):
+        read(calls, team="payments", requester=who)
+    assert calls == []
