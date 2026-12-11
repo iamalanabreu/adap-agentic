@@ -14,7 +14,7 @@ _Loose thoughts, not yet committed to._
 _What we're working toward now. Use `- [ ]` / `- [x]` checklists._
 
 - [ ] Repo housekeeping: `main` as default branch (owner), close PR #12, recreate dependabot PR #13 against `main`, delete merged `claude/project-thread-*` branches
-- [ ] Prove what exists end to end (owner, Docker + model key): `make up` + approve/reject `open_gitops_pr` in the UI (D06/D14), `make evals` with network (D01/D13), test GitOps repo + Argo CD (D05), decide on the double confirmation of ADR-0005
+- [x] (2026-12-11, PR #15, docs/e2e.md) Prove what exists end to end; left for the owner: Argo CD and ASO in a real cluster, the AgentOS UI, `make up`. Was: `make up` + approve/reject `open_gitops_pr` in the UI (D06/D14), `make evals` with network (D01/D13), test GitOps repo + Argo CD (D05), decide on the double confirmation of ADR-0005
 
 ## Next
 _Queued, but not started._

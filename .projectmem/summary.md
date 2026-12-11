@@ -18,6 +18,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
 - Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
 - ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
+- GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
+- Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
 
 ## Notes
 - InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
@@ -26,28 +28,29 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
+- Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
 
 ## Key files
 - `adap/inventory.py`
 - `evals/adap_real.py`
 - `agents/adap/instructions.md`
+- `adap/gitops.py`
 - `AGENTS.md`
 - `adap/tools.py`
 - `tests/test_gitops.py`
-- `adap/gitops.py`
 - `docs/adr/0005-agent-structure.md`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `adap/README.md`
 - `tests/test_inventory.py`
-- `graphify-out/graph.json`
 - `contracts/proposal.schema.json`
-- `tests/test_contracts.py`
 - `graphify-out/GRAPH_REPORT.md`
+- `tests/test_contracts.py`
+- `graphify-out/graph.json`
+- `adap/bindings.py`
+- `docs/e2e.md`
 - `docs/adr/0001-free-inside-locked-at-output.md`
 - `docs/adr/0002-policy-lock-at-output.md`
 - `docs/adr/0003-knowledge-base-with-citations.md`
-- `docs/adr/0004-versioned-contracts.md`
-- `proposal.schema.json`
 
 ## Open questions
 - None logged yet.
