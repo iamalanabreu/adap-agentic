@@ -11,7 +11,8 @@ any ASO resource, checked against the official schema and the platform policies
 the source of each choice in the PR ([ADR-0003](docs/adr/0003-knowledge-base-with-citations.md)). Its
 layers and composition (one factory, write paused for human approval) are in
 [ADR-0005](docs/adr/0005-agent-structure.md), which also sets what the agent may remember per
-requester. What was not validated is in
+requester. The GitOps repository is its catalog: it reads what each team already has and what
+waits for approval ([ADR-0006](docs/adr/0006-gitops-repo-is-the-catalog.md), proposed). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 

@@ -60,7 +60,15 @@ def fake_model(tool_calls: list[dict[str, Any]], seen: list[dict[str, Any]]) -> 
     return OpenAIChat(id="fake", api_key="test", base_url="http://fake.local/v1", http_client=client)
 
 
-ADAP_TOOLS = {"list_kinds", "describe_kind", "list_policies", "read_docs", "validate_manifests", "open_gitops_pr"}
+ADAP_TOOLS = {
+    "list_kinds",
+    "describe_kind",
+    "list_policies",
+    "read_docs",
+    "validate_manifests",
+    "list_instances",
+    "open_gitops_pr",
+}
 # The only writes besides the gated PR: the requester's own profile and memories in AgentOS's database.
 MEMORY_TOOLS = {"update_profile", "update_user_memory"}
 

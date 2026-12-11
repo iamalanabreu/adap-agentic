@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from adap import contracts, docs, gitops, guard, schemas
+from adap import contracts, docs, gitops, guard, inventory, schemas
 from adap.docs import DocsError
 from adap.guard import GuardError
 
@@ -115,6 +115,22 @@ def validate_manifests(manifests: list[dict[str, Any]]) -> str:
         return _json({"error": str(exc)})
 
 
+def list_instances(team: str = "", kind: str = "") -> str:
+    """List what was already delivered (manifests in the GitOps repository) and what waits for approval
+    (open ADAP proposals). Use it before proposing, so a resource is not requested twice. Writes nothing.
+
+    Args:
+        team: the team (metadata.namespace); empty for every team.
+        kind: the kind, for example "StorageAccount" or "AksCluster"; empty for every kind.
+    """
+    try:
+        return _json(inventory.instances(team, kind))
+    except GuardError as exc:
+        return _json({"error": str(exc)})
+    except httpx.HTTPError as exc:
+        return _json({"error": f"failed to read the GitOps repository: {exc}"})
+
+
 def open_gitops_pr(
     manifests: list[dict[str, Any]],
     request: dict[str, Any],
@@ -143,6 +159,13 @@ def open_gitops_pr(
         return _json({"error": f"failed to talk to GitHub: {exc}"})
 
 
-READ_TOOLS: list[Callable[..., str]] = [list_kinds, describe_kind, list_policies, read_docs, validate_manifests]
+READ_TOOLS: list[Callable[..., str]] = [
+    list_kinds,
+    describe_kind,
+    list_policies,
+    read_docs,
+    validate_manifests,
+    list_instances,
+]
 # Everything the agent gets: free reading and a single write.
 TOOLS: list[Callable[..., str]] = [*READ_TOOLS, open_gitops_pr]

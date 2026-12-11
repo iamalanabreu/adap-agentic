@@ -8,9 +8,10 @@ Build, with Claude Code, the ADAP agent on Agno: an agentic IDP, with no portal 
 ## Authorized scope
 - The repository base: AgentOS template, development skills, Claude Code plugins, MCP, project memory and code map.
 - Base security: gitleaks on pre-push and in CI, commit identity gate and secrets only on GitHub.
-- ADAP agent core (adap/, agents/adap/): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0005.
+- ADAP agent core (adap/, agents/adap/): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0006.
 - Platform rules in platform/ (pinned ASO CRD version and ValidatingAdmissionPolicy policies) and optional golden paths in plugins/ (guide + kro RGD).
 - ADAP's contracts in contracts/ (proposal and house standard JSON Schemas) and house standard notes in knowledge/standards/.
+- Read-only inventory of delivered and pending resources, read from the GitOps repository (ADR-0006): the repository is the catalog, with no portal and no separate catalog database.
 
 ## Non-goals
 - Applying changes to a cluster or cloud: only Argo CD applies, after human approval.
@@ -50,6 +51,7 @@ Build, with Claude Code, the ADAP agent on Agno: an agentic IDP, with no portal 
 - The adap agent has only read tools, open_gitops_pr (paused for human approval) and the requester's own memory tools, and none that runs a script.
 - gitleaks blocks a push with a fake secret and the gate blocks a commit with another email.
 - A new session, with only AGENTS.md, finds the context, ADRs, plans, debt, plugins and AgentOS.
+- list_instances only reads; without GITOPS_REPO or GITOPS_TOKEN it returns an empty, simulated inventory and makes no HTTP call.
 
 ## Execution state
 This context package is documentation, not a deployed application. No build, provider,
