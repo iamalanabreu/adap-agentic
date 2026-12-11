@@ -31,28 +31,29 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
 - Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
+- New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
 
 ## Key files
 - `adap/inventory.py`
 - `adap/tools.py`
-- `evals/adap_real.py`
 - `agents/adap/instructions.md`
 - `adap/gitops.py`
+- `evals/adap_real.py`
 - `AGENTS.md`
+- `adap/README.md`
 - `tests/test_gitops.py`
 - `docs/adr/0005-agent-structure.md`
 - `tests/test_agent.py`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `adap/README.md`
+- `README.md`
 - `tests/test_inventory.py`
-- `graphify-out/GRAPH_REPORT.md`
-- `graphify-out/graph.json`
 - `tests/test_contracts.py`
 - `contracts/proposal.schema.json`
+- `graphify-out/graph.json`
+- `graphify-out/GRAPH_REPORT.md`
 - `adap/bindings.py`
 - `docs/e2e.md`
-- `docs/adr/0001-free-inside-locked-at-output.md`
-- `docs/adr/0002-policy-lock-at-output.md`
+- `agents/adap/__init__.py`
 
 ## Open questions
 - None logged yet.
