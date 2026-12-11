@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-11)
 
 ## Corpus Check
-- 182 files · ~77,473 words
+- 182 files · ~77,596 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7017a184`
+- Built from commit: `efbc1305`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -158,24 +158,24 @@
 2. `propose()` - 28 edges
 3. `check()` - 23 edges
 4. `open_gitops_pr()` - 20 edges
-5. `file_content()` - 19 edges
+5. `SandboxDeployment` - 19 edges
 6. `create_adap()` - 19 edges
-7. `SandboxDeployment` - 19 edges
+7. `file_content()` - 19 edges
 8. `build_frames()` - 18 edges
 9. `BlueprintError` - 16 edges
 10. `read()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `How to extend what ADAP serves` --references--> `describe_kind()`  [INFERRED]
-  AGENTS.md → adap/tools.py
+- `Active plans` --references--> `open_gitops_pr()`  [INFERRED]
+  .projectmem/plan.md → adap/tools.py
+- `Folder map (one responsibility per folder)` --references--> `create_adap()`  [INFERRED]
+  AGENTS.md → agents/adap/__init__.py
+- `Structure` --references--> `create_adap()`  [INFERRED]
+  .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
+- `1. Configure AWS` --references--> `plan()`  [INFERRED]
+  docs/harnesses.md → scripts/aws.py
 - `contracts/` --references--> `open_gitops_pr()`  [INFERRED]
   contracts/README.md → adap/tools.py
-- `Decision` --references--> `open_gitops_pr()`  [INFERRED]
-  docs/adr/0001-free-inside-locked-at-output.md → adap/tools.py
-- `Decision` --references--> `open_gitops_pr()`  [INFERRED]
-  docs/adr/0002-policy-lock-at-output.md → adap/tools.py
-- `Debt` --references--> `open_gitops_pr()`  [INFERRED]
-  docs/debt.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
@@ -674,17 +674,17 @@ Nodes (3): audit_svg(), local_target(), main()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `open_gitops_pr()` connect `open_gitops_pr` to `ADR-0001: agent free inside, locked at the output`, `Runbook: ADAP end to end`, `AGENTS.md`, `tools.py`, `ADR-0003: knowledge base with citations`, `propose`, `GuardError`, `ADR-0002: policy lock at the output, not a request catalog`, `Plan: ADAP core on Agno (v0.1.0)`, `adap-agentic — plan`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Why does `manifest` connect `manifest` to `agno-template-readme.md`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Are the 18 inferred relationships involving `GuardError` (e.g. with `list_instances()` and `open_gitops_pr()`) actually correct?**
   _`GuardError` has 18 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.08418367346938775 - nodes in this community are weakly interconnected._
-- **Why does `create_adap()` connect `test_agent.py` to `open_gitops_pr`, `settings.py`, `adap_real.py`, `main.py`, `Project Map - adap-agentic`, `default_model`, `ADAP: entry point for coding agents`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._
-- **Why does `describe_kind()` connect `tools.py` to `open_gitops_pr`, `AGENTS.md`, `ADAP: entry point for coding agents`, `guard.py`, `test_contracts.py`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Should `agentos-api` be split into smaller, more focused modules?**
+  _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
