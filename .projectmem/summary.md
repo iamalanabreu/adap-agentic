@@ -25,28 +25,29 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Merge: Merge pull request #14 from iamalanabreu/claude/project-thread-hhtj3w
 - New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
+- New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
 
 ## Key files
 - `adap/inventory.py`
 - `evals/adap_real.py`
 - `agents/adap/instructions.md`
-- `docs/adr/0005-agent-structure.md`
 - `AGENTS.md`
-- `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `adap/tools.py`
-- `adap/gitops.py`
 - `tests/test_gitops.py`
+- `adap/gitops.py`
+- `docs/adr/0005-agent-structure.md`
+- `docs/adr/0006-gitops-repo-is-the-catalog.md`
+- `adap/README.md`
+- `tests/test_inventory.py`
+- `graphify-out/graph.json`
+- `contracts/proposal.schema.json`
+- `tests/test_contracts.py`
+- `graphify-out/GRAPH_REPORT.md`
 - `docs/adr/0001-free-inside-locked-at-output.md`
 - `docs/adr/0002-policy-lock-at-output.md`
 - `docs/adr/0003-knowledge-base-with-citations.md`
-- `standard.schema.json`
 - `docs/adr/0004-versioned-contracts.md`
 - `proposal.schema.json`
-- `instructions.md`
-- `tests/test_agent.py`
-- `summary.md`
-- `docs/context/adap/CONTEXT.md`
-- `docs/context/adap/context.json`
 
 ## Open questions
 - None logged yet.
