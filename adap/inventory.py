@@ -31,7 +31,7 @@ def _instance(path: str) -> dict[str, str] | None:
 
 
 def _wanted(instance: dict[str, str], team: str, kind: str) -> bool:
-    return (not team or instance["team"] == team) and (not kind or instance["kind"] == kind.lower())
+    return (not team or instance["team"] == team) and kind.lower() in instance["kind"]
 
 
 def instances(

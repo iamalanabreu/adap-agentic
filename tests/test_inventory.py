@@ -69,6 +69,16 @@ def test_filters_by_team_and_kind():
     assert [i["name"] for i in read([], kind="Redis")["instances"]] == ["search-cache"]
 
 
+def test_kind_filter_matches_part_of_the_kind():
+    """A model asks for "StorageAccount" before it knows the golden path is StorageAccountRequest."""
+    TREE.append({"path": "instances/payments/kro.run/storageaccountrequest-paylogs.yaml", "type": "blob"})
+    try:
+        names = {i["name"] for i in read([], team="payments", kind="StorageAccount")["instances"]}
+    finally:
+        TREE.pop()
+    assert names == {"payments-logs", "paylogs"}
+
+
 def test_open_adap_proposals_are_pending():
     pending = read([])["pending"]
     assert pending == [

@@ -5,51 +5,142 @@
   "description": "What the agent hands to open_gitops_pr: the request as data, the manifests, each choice with its source and the reviewer points (ADR-0003, ADR-0004).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["request", "manifests", "choices", "review_points"],
+  "required": [
+    "request",
+    "manifests",
+    "choices",
+    "review_points"
+  ],
   "properties": {
-    "request": {"$ref": "#/$defs/request"},
+    "request": {
+      "$ref": "#/$defs/request"
+    },
     "manifests": {
       "type": "array",
       "minItems": 1,
       "maxItems": 50,
       "items": {
         "type": "object",
-        "required": ["apiVersion", "kind", "metadata"],
+        "required": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
         "properties": {
-          "apiVersion": {"type": "string"},
-          "kind": {"type": "string"},
-          "metadata": {"type": "object", "required": ["name", "namespace"]}
+          "apiVersion": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "required": [
+              "name",
+              "namespace"
+            ]
+          }
         }
       }
     },
-    "choices": {"type": "array", "minItems": 1, "maxItems": 30, "items": {"$ref": "#/$defs/choice"}},
-    "review_points": {"type": "array", "maxItems": 30, "items": {"$ref": "#/$defs/text"}}
+    "choices": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "$ref": "#/$defs/choice"
+      }
+    },
+    "review_points": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    }
   },
   "$defs": {
-    "text": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "\\S"},
-    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}$"},
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,30}$"
+    },
     "request": {
       "description": "The request as it was understood and confirmed in the conversation.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["summary", "team", "environment", "channel", "confirmed"],
+      "required": [
+        "summary",
+        "team",
+        "environment",
+        "channel",
+        "confirmed"
+      ],
       "properties": {
-        "summary": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
-        "team": {"$ref": "#/$defs/name", "description": "Owning team; every manifest's metadata.namespace."},
-        "environment": {"$ref": "#/$defs/name"},
-        "channel": {"enum": ["chat", "ticket"]},
-        "ticket": {"type": "string", "maxLength": 100, "description": "Ticket id or URL, when the request came from a ticket."},
-        "confirmed": {"const": true, "description": "The requester confirmed the summary before the PR."}
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "\\S"
+        },
+        "team": {
+          "$ref": "#/$defs/name",
+          "description": "Owning team; every manifest's metadata.namespace."
+        },
+        "environment": {
+          "$ref": "#/$defs/name"
+        },
+        "channel": {
+          "enum": [
+            "chat",
+            "ticket"
+          ]
+        },
+        "ticket": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Ticket id or URL, when the request came from a ticket."
+        },
+        "confirmed": {
+          "const": true,
+          "description": "The requester confirmed the summary before the PR."
+        }
       }
     },
     "choice": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["choice", "source"],
+      "required": [
+        "choice",
+        "source"
+      ],
       "properties": {
-        "choice": {"$ref": "#/$defs/text"},
-        "source": {"enum": ["house standard", "official docs", "assumption"]},
-        "url": {"type": "string", "maxLength": 500, "description": "Required for official docs: a URL read_docs returned."}
+        "choice": {
+          "$ref": "#/$defs/text"
+        },
+        "source": {
+          "enum": [
+            "platform policy",
+            "house standard",
+            "official docs",
+            "assumption"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Required for official docs: a URL read_docs returned."
+        },
+        "policy": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Required for platform policy: the policy's metadata.name, as list_policies returns it."
+        }
       }
     }
   }

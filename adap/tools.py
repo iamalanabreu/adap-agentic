@@ -121,7 +121,8 @@ def list_instances(team: str = "", kind: str = "") -> str:
 
     Args:
         team: the team (metadata.namespace); empty for every team.
-        kind: the kind, for example "StorageAccount" or "AksCluster"; empty for every kind.
+        kind: part of the kind, case-insensitive ("storageaccount" also finds StorageAccountRequest);
+            empty for every kind. Prefer filtering by team only.
     """
     try:
         return _json(inventory.instances(team, kind))
@@ -147,8 +148,9 @@ def open_gitops_pr(
         request: the request as confirmed in the conversation: {"summary": "...", "team": "...",
             "environment": "...", "channel": "chat" | "ticket", "ticket": "id, optional", "confirmed": true}.
             The team is every manifest's metadata.namespace.
-        choices: each non-trivial choice as {"choice": "...", "source": "house standard" | "official docs" |
-            "assumption", "url": "official URL, for official docs"}.
+        choices: each non-trivial choice as {"choice": "...", "source": "platform policy" | "house standard" |
+            "official docs" | "assumption", "policy": "policy name, for platform policy",
+            "url": "official URL, for official docs"}.
         review_points: what the reviewer must check; required when no golden path covers the types.
     """
     try:

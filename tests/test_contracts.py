@@ -90,3 +90,14 @@ def test_broken_note_is_never_half_read(standards, note):
 def test_house_standard_choice_needs_a_note(standards):
     with pytest.raises(GuardError, match="no house standard"):
         gitops.propose([RG], REQUEST, [{"choice": "brazilsouth", "source": "house standard"}], ["x"])
+
+
+def test_a_choice_may_cite_a_platform_policy_by_name():
+    choice = {"choice": "TLS 1.2 minimum", "source": "platform policy", "policy": "adap-minimum-tls"}
+    proposal = {
+        "request": {"summary": "x", "team": "t", "environment": "hml", "channel": "chat", "confirmed": True},
+        "manifests": [{"apiVersion": "v", "kind": "K", "metadata": {"name": "n", "namespace": "t"}}],
+        "choices": [choice],
+        "review_points": [],
+    }
+    assert not [e for e in contracts.errors("proposal", proposal) if "choices" in e]
