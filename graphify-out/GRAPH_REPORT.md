@@ -1,17 +1,17 @@
-# Graph Report - adap-agentic  (2026-12-09)
+# Graph Report - adap-agentic  (2026-12-11)
 
 ## Corpus Check
-- 173 files · ~72,777 words
+- 173 files · ~73,057 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
 ## Summary
-- 1665 nodes · 2577 edges · 139 communities (115 shown, 24 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 93 edges (avg confidence: 0.91)
+- 1665 nodes · 2578 edges · 139 communities (115 shown, 24 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 94 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `154080ec`
+- Built from commit: `5e4ba8f1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -150,27 +150,27 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `GuardError` - 26 edges
-2. `propose()` - 23 edges
-3. `check()` - 23 edges
-4. `file_content()` - 19 edges
+2. `check()` - 23 edges
+3. `propose()` - 23 edges
+4. `SandboxDeployment` - 19 edges
 5. `create_adap()` - 19 edges
-6. `SandboxDeployment` - 19 edges
+6. `file_content()` - 19 edges
 7. `build_frames()` - 18 edges
-8. `BlueprintError` - 16 edges
-9. `read()` - 16 edges
-10. `open_gitops_pr()` - 16 edges
+8. `open_gitops_pr()` - 17 edges
+9. `BlueprintError` - 16 edges
+10. `read()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Active plans` --references--> `open_gitops_pr()`  [INFERRED]
+  .projectmem/plan.md → adap/tools.py
+- `Folder map (one responsibility per folder)` --references--> `create_adap()`  [INFERRED]
+  AGENTS.md → agents/adap/__init__.py
+- `Structure` --references--> `create_adap()`  [INFERRED]
+  .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
+- `1. Configure AWS` --references--> `plan()`  [INFERRED]
+  docs/harnesses.md → scripts/aws.py
 - `How to extend what ADAP serves` --references--> `describe_kind()`  [INFERRED]
   AGENTS.md → adap/tools.py
-- `First delivery` --references--> `read_docs()`  [INFERRED]
-  docs/adr/0003-knowledge-base-with-citations.md → adap/tools.py
-- `Debt` --references--> `read_docs()`  [INFERRED]
-  docs/debt.md → adap/tools.py
-- `contracts/` --references--> `open_gitops_pr()`  [INFERRED]
-  contracts/README.md → adap/tools.py
-- `Decision` --references--> `open_gitops_pr()`  [INFERRED]
-  docs/adr/0001-free-inside-locked-at-output.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
@@ -639,23 +639,23 @@ Nodes (3): audit_svg(), local_target(), main()
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `uv`, `AgentOS`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 917 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 916 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `AgentOS: The self-driving agent platform` connect `AgentOS: The self-driving agent platform` to `agno-template-readme.md`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Are the 14 inferred relationships involving `GuardError` (e.g. with `open_gitops_pr()` and `validate_manifests()`) actually correct?**
   _`GuardError` has 14 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.08418367346938775 - nodes in this community are weakly interconnected._
-- **Why does `manifest` connect `manifest` to `agno-template-readme.md`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._
-- **Should `agentos-api` be split into smaller, more focused modules?**
-  _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
+- **Why does `open_gitops_pr()` connect `json` to `ADR-0001: agent free inside, locked at the output`, `GuardError`, `create_learning`, `README.md`, `Plan: ADAP core on Agno (v0.1.0)`, `adap-agentic — plan`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
