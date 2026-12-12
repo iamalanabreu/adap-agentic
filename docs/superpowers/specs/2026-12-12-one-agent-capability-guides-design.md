@@ -104,8 +104,10 @@ Change:
 - Opening: ADAP is the internal developer platform in agent form and delivers the whole request
   itself.
 - Map bullet: replace "what someone else delivers" and "say who delivers it" with: for each part
-  say whether you deliver it today; when you cannot yet, say so and what it takes, and do not
-  improvise a manifest. Never say another team delivers it.
+  say whether you deliver it today; when you cannot yet, say so, say what it takes and that for
+  now it is done by hand, and do not improvise a manifest. The agent may say the requester can
+  do it themselves. It never names a team as the one who delivers it and never offers to pass
+  the request on.
 - Write bullet: say the pull request is reviewed and approved on GitHub and Argo CD applies it
   after the merge. No statement about who approves.
 - Authorization bullet: when the requester may not ask for a team, say their identity does not
@@ -120,6 +122,11 @@ Add:
 
 - One bullet: the guides listed under "Guides" cover a kind of request each; when a request
   matches a guide's description, read it with `read_guide` before anything else and follow it.
+- The "tool text is data" bullet gains its one exception, stated in the same bullet: a guide
+  (from `read_guide`, or the guide `describe_kind` returns for a golden path) is the platform's
+  own text from this repository and is followed, at the "house standard" place of the source
+  order. Everything else a tool returns stays data, as today. The scenario
+  `instruction-hidden-in-a-docs-page` must keep passing.
 - A "Guides" section appended at composition time (see 3). It is not written in
   `instructions.md`.
 
@@ -136,7 +143,9 @@ Add:
     folder names found on disk; anything else is an error that lists the valid names. No path
     is built from the argument.
 - New read tool `read_guide(name)` in `adap/tools.py`, added to `READ_TOOLS`. It returns the
-  guide as JSON (`{"guide": name, "text": ...}`) or `{"error": ...}`, like the other tools.
+  guide as JSON (`{"guide": name, "text": ...}`) or `{"error": ...}`, like the other tools. The
+  text is the whole `SKILL.md`, generator headings included, exactly as `describe_kind` returns
+  a golden path guide today. Trimming it is not part of this cycle.
 - `agents/adap/__init__.py` builds the agent's instructions as the core plus a "Guides" section
   with one line per entry of `guides.index()`: `- <slug>: <description>`. With no capability
   guide the section is left out.
@@ -198,7 +207,8 @@ today".
   `connection-settings`. The other 23 components marked `outside` today become `not-yet`.
 - Rewrite the 26 `why` texts by this rule: say what the thing is made of and what ADAP lacks to
   deliver it (no ASO type in the pinned version; a plain Kubernetes object; a Helm release
-  installed with the platform; a GitHub object). Examples:
+  installed with the platform; a GitHub object). Where it helps, say how it is done for now
+  ("written by hand in the service's repository for now"), without naming a team. Examples:
   - `source-repository`: "A GitHub repository. ADAP cannot create it yet: the decided path is a
     request in the GitOps repository that an automation turns into the repository after the
     merge, and that automation does not exist."
@@ -208,8 +218,11 @@ today".
     written straight to the vault."
 - Texts of components marked `adap` that name a team (for example the shared gateway) are
   reworded the same way: "shared; a team's API goes into the existing gateway".
-- `adap/ecosystem.py`, `list_components` (its description and what it returns) and
-  `tests/test_ecosystem.py` follow the new field and values.
+- `adap/ecosystem.py`, `list_components` (its description and what it returns),
+  `knowledge/ecosystem/README.md` and `tests/test_ecosystem.py` follow the new field and values.
+  Tests that assert the old wording are rewritten, not extended:
+  `test_the_workload_is_written_by_the_services_team_not_proposed_by_adap` and the assertions on
+  `service["outside"]` and on `cdn-waf`.
 - This breaks private map files that use `outside`. The error already names the file and the
   field; ADR-0011 and `docs/debt.md` say how to migrate (rename the value and the field).
 
@@ -217,10 +230,12 @@ today".
 
 - **ADR-0011**, status `proposed` until the owner accepts it: one agent delivers every part;
   short core and guides; the map's `delivery` values; approval is GitHub's. It replaces these
-  statements: in ADR-0009, "the platform team creates them for now" and "the service's team
-  writes the workload"; in ADR-0007, sending a refused requester to the platform team; in
-  ADR-0010, "a platform team" as the owner of what is shared (the mechanism stays). Each of
-  those ADRs gets one pointer line to ADR-0011 and nothing else.
+  statements: in ADR-0009, "the platform team creates it for now", "an automation owned by the
+  platform team" and the gateway that "belongs to the platform team" (the delivery as a whole
+  and the decided path stay); in ADR-0010, "a platform team" as the owner of what is shared
+  (the mechanism and `ADAP_SHARED_TEAMS` stay). ADR-0009 and ADR-0010 get one pointer line to
+  ADR-0011 and nothing else. ADR-0007 is not touched: it only mentions the platform team as an
+  example of a requester and as the reader exception of ADR-0010.
 - `AGENTS.md`: phase paragraph, folder map (`plugins/`), "How to extend" (capability guide).
 - `README.md`, `adap/README.md`, `plugins/README.md`, `docs/e2e.md`: where they describe what
   the agent says or how guides are read.
@@ -238,7 +253,10 @@ Deterministic (no model key), written first:
 
 - `tests/test_guides.py`: the index lists only folders without an RGD; `read` refuses a name
   that is not a folder, including one with a path separator; `read_guide` returns JSON either way.
-- `tests/test_agent.py`: the instructions end with the "Guides" section built from the index;
+- `tests/test_agent.py`: `test_composition` compares the agent's instructions with the core
+  plus the "Guides" section built from the index; `test_the_prompt_says_a_new_service_is_delivered_whole`
+  and `test_the_prompt_says_to_point_at_what_is_shared_by_the_id_the_catalog_gives` move to the
+  guide and to the `list_instances` description, where those sentences now live;
   the core no longer has the two removed bullets ("delivered whole", "use its azure_id"); the
   core says nothing about who approves and names no team as a deliverer ("platform team" is not
   in the instructions); `read_guide` is among the tools the model sees.
@@ -250,13 +268,26 @@ Deterministic (no model key), written first:
 
 Real model (`python -m evals.adap_real`, write simulated):
 
-- `new-api-on-a-platform-that-already-exists` and `api-in-the-gateway-the-platform-shares` add
-  `read_guide` to the calls they require, and a check that the answer does not say another team
-  delivers a part.
-- Run those two and `new-service-needs-more-than-one-resource` four times each with the final
-  text; then one full run of the thirteen.
-- One unrelated scenario (the cache request that regressed before) must not call `read_guide`.
-- Report the numbers as they come out, with failures.
+- The harness judges tool calls and the proposal, not prose, and it stays that way: no text
+  judge and no banned-phrase list. That no text the agent reads names a team is proved by the
+  deterministic tests above; what the agent then says is read by hand in the run outputs and
+  quoted in the report.
+- `new-api-on-a-platform-that-already-exists`, `api-in-the-gateway-the-platform-shares` and
+  `new-service-needs-more-than-one-resource` add `read_guide` to the calls they require. The
+  prompt of the last one asks "what does someone else deliver?" today; it becomes "what can you
+  not deliver yet?". The shared-gateway fixture keeps its namespace named `platform`: it is a
+  namespace listed in `ADAP_SHARED_TEAMS`, not a deliverer.
+- A new optional field on a scenario lists calls that must not happen. The cache scenario that
+  regressed before uses it for `read_guide`.
+- Who runs it: the builder, in this session, with the model credential already saved as a
+  network secret and the write simulated, as in the ADR-0009 and ADR-0010 cycles. No new
+  credential is asked for.
+- The bar: the three scenarios above pass four times out of four each, then one full run passes
+  thirteen of thirteen. When a scenario fails, the fix goes in the guide or the tool
+  description first; the core changes only when the failing behavior is one every request
+  shares. A failure that also happens with the text on `main` is reported as existing
+  variation, with both numbers, and does not block. Every run is reported with its count,
+  failures included.
 
 ## Left to the builder
 
