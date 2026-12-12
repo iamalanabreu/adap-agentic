@@ -1,7 +1,7 @@
 # Design: one agent, a short core and a guide per capability
 
 - **Date:** 2026-12-12
-- **Status:** draft, waiting for the owner's approval
+- **Status:** approved (2026-12-12, owner)
 - **Becomes:** ADR-0011 (this cycle) and the base for three later cycles
 
 ## Intent and why
