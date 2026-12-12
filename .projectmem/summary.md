@@ -26,6 +26,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0008 (proposed): the platform ecosystem is knowledge, not templates: knowledge/ecosystem/ maps components by domain (types, name pattern, needs, delivery adap|outside), read by list_components and citable as source `platform ecosystem`; organization-specific components live in a private... [knowledge/ecosystem/]
 - Owner accepted ADR-0006 (GitOps repo is the catalog), ADR-0007 (teams from the verified identity) and ADR-0008 (platform ecosystem as knowledge) on 2026-12-12 and asked for PRs #15, #16 and #17 to be merged into main. [docs/adr/]
 - ADR-0009 (proposed): a new service is delivered whole; repository and pipeline are on GitHub, by a request in the GitOps repo applied by a platform automation. Knowledge only for now (ecosystem map and prompt): no template schema, request type, tool or automation until real requests shape them. [docs/adr/0009-a-service-is-delivered-whole.md]
+- Owner accepted ADR-0009 (a new service is delivered whole, repository and pipeline included; knowledge only for now) on 2026-12-12 and asked for PR #18 to be merged into main. [docs/adr/0009-a-service-is-delivered-whole.md]
 
 ## Notes
 - events.jsonl must stay versioned: summary.md is rebuilt from it
@@ -46,20 +47,20 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `AGENTS.md`
 - `adap/gitops.py`
 - `evals/adap_real.py`
-- `README.md`
 - `adap/README.md`
+- `README.md`
 - `tests/test_agent.py`
 - `tests/test_gitops.py`
-- `graphify-out/GRAPH_REPORT.md`
 - `graphify-out/graph.json`
+- `graphify-out/GRAPH_REPORT.md`
 - `contracts/proposal.schema.json`
 - `docs/e2e.md`
+- `docs/adr/0009-a-service-is-delivered-whole.md`
 - `docs/adr/0005-agent-structure.md`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `docs/context/adap/CONTEXT.md`
 - `docs/context/adap/context.json`
 - `tests/test_inventory.py`
-- `tests/test_contracts.py`
 
 ## Open questions
 - None logged yet.

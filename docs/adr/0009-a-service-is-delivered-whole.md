@@ -1,6 +1,6 @@
 # ADR-0009: a new service is delivered whole, repository and pipeline included
 
-- **Status:** proposed (2026-12-12)
+- **Status:** accepted (2026-12-12, owner)
 - **Relates to:** [ADR-0001](0001-free-inside-locked-at-output.md) (one write, a draft GitOps
   pull request), [ADR-0002](0002-policy-lock-at-output.md) (no per-resource request catalog) and
   [ADR-0008](0008-platform-ecosystem-as-knowledge.md) (the ecosystem as knowledge). Settles the
