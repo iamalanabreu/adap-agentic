@@ -66,5 +66,5 @@ components:
     what: The ETL pipeline and its linked services inside the data factory.
     per: data factory
     needs: [data-factory, nosql-account, sql-database]
-    delivery: outside
-    outside: The pinned Azure Service Operator has types for the factory only; pipelines and linked services are published by the data team's own pipeline.
+    delivery: not-yet
+    why: The pinned Azure Service Operator has types for the factory only. Pipelines and linked services are published by the data repository's own pipeline, which ADAP cannot create yet.

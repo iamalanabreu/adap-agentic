@@ -6,24 +6,24 @@ components:
     name: <service>
     per: service and environment
     needs: [namespace, container-registry, gitops-application, external-secrets, api-gateway-backend, api-gateway-api, source-repository, ci-pipeline]
-    delivery: outside
-    outside: The workload is plain Kubernetes written by the service's team in its own repository; ADAP does not propose it. The repository with its pipelines comes from the platform (see source-repository). ADAP delivers what the service depends on - data, messaging, gateway and identity.
+    delivery: not-yet
+    why: ADAP cannot deliver the workload or the repository yet. The workload is plain Kubernetes, written by hand in the service's repository for now; ADAP never puts it in its pull request. ADAP delivers what the service depends on - data, messaging, gateway publication and identity.
   - id: worker
     what: Asynchronous worker that consumes a topic.
     name: <domain>-worker
     per: consumer and environment
     needs: [namespace, topic-subscription, gitops-application, external-secrets]
-    delivery: outside
-    outside: A plain Kubernetes workload in the service's own GitOps manifests.
+    delivery: not-yet
+    why: A plain Kubernetes workload. ADAP cannot deliver it yet; for now it is written by hand in the service's own manifests.
   - id: frontend
     what: Single-page frontend published in the static hosting.
     per: environment
     needs: [static-frontend, cdn-waf, source-repository, ci-pipeline]
-    delivery: outside
-    outside: Built and published by the frontend's own pipeline.
+    delivery: not-yet
+    why: Built and published by the frontend's own pipeline, which ADAP cannot create yet.
   - id: external-integration
     what: Integration with an outside provider or partner - its credentials, outbound rules and, for partners, a gateway product.
     per: provider and environment
     needs: [app-secrets-vault, network-security-group, api-gateway-product]
-    delivery: outside
-    outside: The credentials come from the provider and go straight into the secrets vault; ADAP delivers only the network rule and the gateway product.
+    delivery: not-yet
+    why: ADAP has no single delivery for an integration yet. It delivers the network rule and the gateway product as their own components; the provider's credential is a secret value and goes straight into the secrets vault, by hand.

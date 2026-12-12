@@ -5,6 +5,7 @@ Platform ecosystem
 What exists on the platform and how it is named (ADR-0008): the conventions and the components of
 each domain, in `knowledge/ecosystem/`, checked against `contracts/ecosystem.schema.json`.
 Knowledge, not templates: it names the types of a component, never a version or a field value.
+Each component says whether ADAP delivers it today (`adap`, `not-yet`, `never`), never who else does (ADR-0011).
 
 An organization adds its own components (its products, services and topics) in a folder outside
 this repository, named by ADAP_ECOSYSTEM_EXTRA, in the same format.

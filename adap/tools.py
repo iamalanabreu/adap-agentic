@@ -58,9 +58,10 @@ def list_components(query: str = "") -> str:
     """Show the platform's ecosystem: the components that exist here, by domain (network, edge, compute,
     messaging, data, secrets, observability, delivery...), and the naming conventions.
 
-    With no query: every domain and its components, one line each, and whether ADAP delivers each one.
+    With no query: every domain and its components, one line each, and whether ADAP delivers each one today
+    ("adap": yes; "not-yet": there is no path for it yet; "never": a secret value).
     With a query: the matching components with their types (use them in describe_kind), name pattern,
-    how many there are, what each one needs and, when ADAP does not deliver it, who does.
+    how many there are, what each one needs and, when ADAP does not deliver it, why not.
     It is knowledge about the platform, not a template: build each manifest from the schema and the policies.
 
     Args:

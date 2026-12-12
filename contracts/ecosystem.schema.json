@@ -72,14 +72,17 @@
         "per": { "description": "How many there are: per environment, per service and environment...", "$ref": "#/$defs/text" },
         "needs": { "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
         "delivery": {
-          "description": "adap: proposed by the agent as ASO or kro manifests. outside: known, but delivered by someone else.",
-          "enum": ["adap", "outside"]
+          "description": "Whether ADAP delivers it today. adap: proposed by the agent as ASO or kro manifests. not-yet: part of what ADAP delivers, with no path for it yet. never: a secret value, which never goes through a chat or a pull request.",
+          "enum": ["adap", "not-yet", "never"]
         },
-        "outside": { "description": "For delivery outside: who delivers it and why.", "$ref": "#/$defs/text" }
+        "why": { "description": "For not-yet and never: what the component is made of and what ADAP lacks to deliver it, or why never. It names no team.", "$ref": "#/$defs/text" }
       },
       "allOf": [
-        { "if": { "properties": { "delivery": { "const": "adap" } } }, "then": { "required": ["kinds"], "not": { "required": ["outside"] } } },
-        { "if": { "properties": { "delivery": { "const": "outside" } } }, "then": { "required": ["outside"], "not": { "required": ["kinds"] } } }
+        {
+          "if": { "properties": { "delivery": { "const": "adap" } } },
+          "then": { "required": ["kinds"], "not": { "required": ["why"] } },
+          "else": { "required": ["why"], "not": { "required": ["kinds"] } }
+        }
       ]
     }
   }

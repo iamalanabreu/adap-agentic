@@ -27,5 +27,5 @@ components:
   - id: telemetry-export
     what: OTLP export of traces, metrics and logs to the outside observability platform, with its dashboards.
     per: environment
-    delivery: outside
-    outside: Configured in the services and in the outside platform by the platform team.
+    delivery: not-yet
+    why: Configured in the services and in the outside platform, by hand. ADAP has no path for either yet.

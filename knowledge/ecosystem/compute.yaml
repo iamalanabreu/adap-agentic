@@ -29,30 +29,30 @@ components:
     name: <app>-<env>
     per: application and environment
     needs: [kubernetes-cluster]
-    delivery: outside
-    outside: A plain Kubernetes object, not an Azure Service Operator or kro type; it lives in the application's GitOps manifests.
+    delivery: not-yet
+    why: A plain Kubernetes object, not an Azure Service Operator or kro type, so ADAP cannot propose it yet. For now it is written by hand in the application's GitOps manifests.
   - id: ingress-controller
     what: Internal ingress controller of a cluster.
     per: cluster
     needs: [kubernetes-cluster]
-    delivery: outside
-    outside: A Helm release installed by the platform team when the cluster is bootstrapped.
+    delivery: not-yet
+    why: A Helm release installed once with the cluster. ADAP has no path for Helm releases yet.
   - id: gitops-controller
     what: Argo CD in the hub cluster, with its projects.
     per: hub
     needs: [kubernetes-cluster]
-    delivery: outside
-    outside: A Helm release installed by the platform team; ADAP only writes to the repository it syncs.
+    delivery: not-yet
+    why: A Helm release installed once with the cluster; ADAP has no path for Helm releases yet. ADAP only writes to the repository it syncs.
   - id: gitops-application
     what: One Argo CD Application per service and environment.
     name: <service>-<env>
     per: service and environment
     needs: [gitops-controller, namespace]
-    delivery: outside
-    outside: An Argo CD object, not an Azure Service Operator or kro type; the platform team adds it to the GitOps repository.
+    delivery: not-yet
+    why: An Argo CD object, not an Azure Service Operator or kro type, so ADAP cannot propose it yet. For now it is added by hand to the GitOps repository.
   - id: external-secrets
     what: External Secrets Operator, its secret stores and one ExternalSecret per service.
     per: cluster, then one per service
     needs: [kubernetes-cluster, app-secrets-vault]
-    delivery: outside
-    outside: A Helm release and plain Kubernetes objects; the stores are bootstrapped by the platform team and each ExternalSecret lives with its service.
+    delivery: not-yet
+    why: A Helm release and plain Kubernetes objects. ADAP has no path for either yet; the stores are set up once with the platform and each ExternalSecret is written by hand with its service.
