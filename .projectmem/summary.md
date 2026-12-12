@@ -23,6 +23,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
 - ADR-0007 (proposed): the requester's teams come from a claim of the token AgentOS verified (run authorization context, ADAP_TEAMS_CLAIM, default `teams`); open_gitops_pr and list_instances only serve those teams; create_adap fails closed without an identity unless authorization=False. [agents/adap/__init__.py]
 - ADR-0008 (proposed): the platform ecosystem is knowledge, not templates: knowledge/ecosystem/ maps components by domain (types, name pattern, needs, delivery adap|outside), read by list_components and citable as source `platform ecosystem`; organization-specific components live in a private... [knowledge/ecosystem/]
+- Owner accepted ADR-0006 (GitOps repo is the catalog), ADR-0007 (teams from the verified identity) and ADR-0008 (platform ecosystem as knowledge) on 2026-12-12 and asked for PRs #15, #16 and #17 to be merged into main. [docs/adr/]
 
 ## Notes
 - InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
@@ -50,9 +51,9 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_agent.py`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `tests/test_inventory.py`
+- `graphify-out/GRAPH_REPORT.md`
 - `tests/test_contracts.py`
 - `graphify-out/graph.json`
-- `graphify-out/GRAPH_REPORT.md`
 - `adap/bindings.py`
 - `docs/e2e.md`
 - `agents/adap/__init__.py`

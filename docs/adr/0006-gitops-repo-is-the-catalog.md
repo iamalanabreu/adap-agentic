@@ -1,6 +1,6 @@
 # ADR-0006: the GitOps repository is the catalog
 
-- **Status:** proposed (2026-12-11)
+- **Status:** accepted (2026-12-12, owner)
 - **Relates to:** [ADR-0001](0001-free-inside-locked-at-output.md) (free inside, locked at the output),
   [ADR-0002](0002-policy-lock-at-output.md) (no per-resource request catalog) and
   [ADR-0005](0005-agent-structure.md) (agent structure; this ADR adds a seventh tool)

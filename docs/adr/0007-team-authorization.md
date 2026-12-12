@@ -1,6 +1,6 @@
 # ADR-0007: the requester's teams come from the verified identity
 
-- **Status:** proposed (2026-12-11)
+- **Status:** accepted (2026-12-12, owner)
 - **Relates to:** [ADR-0005](0005-agent-structure.md) (layers, write gate, memory is never
   authorization) and [ADR-0006](0006-gitops-repo-is-the-catalog.md) (the catalog; this ADR adds
   who asked, which ADR-0006 left open)

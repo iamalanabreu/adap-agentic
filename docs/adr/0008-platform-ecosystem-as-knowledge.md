@@ -1,6 +1,6 @@
 # ADR-0008: the platform ecosystem is knowledge the agent starts with
 
-- **Status:** proposed (2026-12-11)
+- **Status:** accepted (2026-12-12, owner)
 - **Relates to:** [ADR-0002](0002-policy-lock-at-output.md) (no per-resource request catalog),
   [ADR-0003](0003-knowledge-base-with-citations.md) (knowledge with a source),
   [ADR-0004](0004-versioned-contracts.md) (contracts), [ADR-0005](0005-agent-structure.md)
