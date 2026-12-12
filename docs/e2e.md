@@ -142,8 +142,9 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 11 of 11 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
-platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. The last
+Expected: 12 of 12 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
+for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. The last
 three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 

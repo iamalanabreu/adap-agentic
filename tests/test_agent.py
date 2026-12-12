@@ -219,3 +219,5 @@ def test_the_prompt_says_a_new_service_is_delivered_whole():
     """ADR-0009: the repository and its pipeline are part of the delivery, named for the reviewer, never promised."""
     assert "delivered whole" in INSTRUCTIONS and "review points" in INSTRUCTIONS
     assert "you do not create them" in INSTRUCTIONS and "Azure resource id" in INSTRUCTIONS
+    # From real answers: it offered the Deployment in its pull request and to file the request itself.
+    assert "never in your pull request" in INSTRUCTIONS and "cannot file a request" in INSTRUCTIONS

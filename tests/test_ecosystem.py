@@ -116,3 +116,9 @@ def test_what_the_platform_shares_is_referenced_not_created_again():
     """From a real request: a team's API goes into the existing gateway, which is not in the team's namespace."""
     gateway = next(c for c in ecosystem.load()["components"] if c["id"] == "api-gateway")
     assert "Azure resource id" in gateway["what"]
+
+
+def test_the_workload_is_written_by_the_services_team_not_proposed_by_adap():
+    """From a real answer: the agent offered to put the Deployment in its pull request, which the guard refuses."""
+    service = next(c for c in ecosystem.load()["components"] if c["id"] == "service")
+    assert "ADAP does not propose" in service["outside"]

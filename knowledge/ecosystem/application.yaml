@@ -7,7 +7,7 @@ components:
     per: service and environment
     needs: [namespace, container-registry, gitops-application, external-secrets, api-gateway-backend, api-gateway-api, source-repository, ci-pipeline]
     delivery: outside
-    outside: The workload is plain Kubernetes in the service's own GitOps manifests, and the repository with its pipelines comes from the platform (see source-repository). ADAP delivers what the service depends on (data, messaging, gateway, identity); a kro golden path can bring the workload itself in later.
+    outside: The workload is plain Kubernetes written by the service's team in its own repository; ADAP does not propose it. The repository with its pipelines comes from the platform (see source-repository). ADAP delivers what the service depends on - data, messaging, gateway and identity.
   - id: worker
     what: Asynchronous worker that consumes a topic.
     name: <domain>-worker
