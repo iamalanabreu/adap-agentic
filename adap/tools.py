@@ -12,10 +12,11 @@ from typing import Any
 
 import httpx
 
-from adap import contracts, docs, ecosystem, gitops, guard, inventory, schemas
+from adap import contracts, docs, ecosystem, gitops, guard, guides, inventory, schemas
 from adap.authz import Requester
 from adap.docs import DocsError
 from adap.guard import GuardError
+from adap.guides import GuideError
 
 
 def _json(data: Any) -> str:
@@ -93,6 +94,21 @@ def describe_kind(api_version: str, kind: str) -> str:
     else:
         result["house_standard"] = contracts.standard(api_version, kind)
     return _json(result)
+
+
+def read_guide(name: str) -> str:
+    """Read the platform's guide for one kind of request (a new service, for example).
+
+    A guide is the platform's own text, from this repository: how ADAP delivers that kind of request,
+    part by part. Read it when a request matches the guide's description, before anything else.
+
+    Args:
+        name: the guide's name, as listed under "Guides" (for example "new-service").
+    """
+    try:
+        return _json({"guide": name.strip(), "text": guides.read(name)})
+    except GuideError as exc:
+        return _json({"error": str(exc)})
 
 
 def list_policies() -> str:
@@ -194,6 +210,7 @@ READ_TOOLS: list[Callable[..., str]] = [
     list_components,
     list_kinds,
     describe_kind,
+    read_guide,
     list_policies,
     read_docs,
     validate_manifests,

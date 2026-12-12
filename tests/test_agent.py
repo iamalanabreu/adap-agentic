@@ -67,6 +67,7 @@ ADAP_TOOLS = {
     "list_components",
     "list_kinds",
     "describe_kind",
+    "read_guide",
     "list_policies",
     "read_docs",
     "validate_manifests",
