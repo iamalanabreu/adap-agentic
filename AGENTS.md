@@ -38,6 +38,7 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `docs/adr/` | Architecture decisions (ADR). |
 | `docs/debt.md` | Backlog of what was decided and not yet validated. |
 | `docs/e2e.md` | Runbook: the whole flow on one machine, from a chat request to resources admitted by an API server. |
+| `docs/superpowers/specs/` | Designs, each with its status (draft until the owner approves it). |
 | `docs/superpowers/plans/` | Approved implementation plans. |
 | `adap/` | Core: type index (ASO CRDs), output guard, draft GitOps PR and the agent's tools. |
 | `platform/` | Pinned ASO CRD version and CEL policies (`ValidatingAdmissionPolicy`) that apply to everything. |
