@@ -31,7 +31,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0010 (proposed): a resource is shared when its team is in ADAP_SHARED_TEAMS and its manifest carries adap.io/azure-id; every requester may list it with that id through list_instances. Reading only: the write stays limited to the requester's teams. [adap/inventory.py]
 
 ## Notes
-- Merge: Merge pull request #14 from iamalanabreu/claude/project-thread-hhtj3w
 - New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
@@ -41,17 +40,20 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Merge: Merge pull request #17 from iamalanabreu/claude/adr-0008-ecosystem
 - New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
 - Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
+- New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
 
 ## Key files
 - `agents/adap/instructions.md`
 - `adap/inventory.py`
-- `evals/adap_real.py`
 - `adap/tools.py`
+- `evals/adap_real.py`
 - `AGENTS.md`
 - `adap/gitops.py`
 - `adap/README.md`
 - `README.md`
 - `tests/test_agent.py`
+- `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
 - `tests/test_gitops.py`
 - `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
@@ -60,8 +62,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `docs/adr/0009-a-service-is-delivered-whole.md`
 - `docs/adr/0005-agent-structure.md`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `docs/context/adap/CONTEXT.md`
-- `docs/context/adap/context.json`
 - `tests/test_inventory.py`
 
 ## Open questions

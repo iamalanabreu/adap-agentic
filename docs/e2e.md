@@ -250,6 +250,15 @@ a secret pasted in the chat.
   repeated, same as the prompt before this change). The other needed a fourth write attempt
   after three refusals by the guard, and the scenario confirms three. The run before the last
   prompt fix was 12 of 12. One run does not measure variance (debt D01).
+- Shared platform resources (ADR-0010), 13 scenarios, one full run: 13 of 13. With a fixed
+  catalog that holds a gateway the platform shares, the agent found it, pointed the API and its
+  backend at it with the id the catalog gave and did not ask the requester for an id (6 of 6
+  runs). The first three runs failed for a reason outside the agent: the test id, a
+  subscription made of zeros, came back from the model as `[CARD_REDACTED]`, rewritten on the
+  way by a filter that masks card numbers, and the guard still accepted it (debt D18). The test
+  id now has letters. In one of those three runs the agent also called the write before asking
+  for confirmation in the chat; the write gate still paused for approval. Not exercised: the
+  catalog reading a real GitOps repository with an annotated manifest.
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`
