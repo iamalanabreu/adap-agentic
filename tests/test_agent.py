@@ -8,6 +8,9 @@ from agno.db.in_memory import InMemoryDb
 from agno.db.sqlite import SqliteDb
 from agno.learn.stores.user_memory import UserMemoryStore
 from agno.models.openai import OpenAIChat
+from agno.os.authz.provider import AuthorizationContext
+from agno.os.authz.scope_provider import ScopeAuthorizationProvider
+from agno.run.authorization import RunAuthorization, authorization_scope
 from agno.tools import Toolkit
 
 from agents.adap import INSTRUCTIONS, create_adap
@@ -91,8 +94,7 @@ def test_composition():
 
 def test_the_write_pauses_for_a_human_and_runs_only_after_confirmation():
     seen: list[dict[str, Any]] = []
-    write = {"manifests": [AKS], "request": REQUEST, "choices": [{"choice": "2 nodes", "source": "assumption"}]}
-    agent = create_adap(db=InMemoryDb(), model=fake_model([{"name": "open_gitops_pr", "args": write}], seen))
+    agent = create_adap(db=InMemoryDb(), model=fake_model([{"name": "open_gitops_pr", "args": WRITE_CALL}], seen))
     run = agent.run("Open it.", session_id="s1")
     assert run.is_paused and len(seen) == 1
     (pending,) = run.active_requirements
@@ -104,17 +106,74 @@ def test_the_write_pauses_for_a_human_and_runs_only_after_confirmation():
     assert not any(t.tool_name == "open_gitops_pr" and t.result and '"files"' in t.result for t in run.tools or [])
 
 
+WRITE_CALL = {"manifests": [AKS], "request": REQUEST, "choices": [{"choice": "2 nodes", "source": "assumption"}]}
+
+
+def as_requester(sub: str, claims: dict[str, Any]):
+    """What AgentOS does for a request with a verified token: the caller's identity around the run."""
+    context = AuthorizationContext(principal_id=sub, claims=claims)
+    return authorization_scope(lambda: RunAuthorization(ScopeAuthorizationProvider(), context, enforce_tools=False))
+
+
+def confirmed_write(session: str, *, authorization: bool = True) -> dict[str, Any]:
+    """The model calls open_gitops_pr, the requester approves, the tool runs: its result."""
+    model = fake_model([{"name": "open_gitops_pr", "args": WRITE_CALL}], [])
+    agent = create_adap(db=InMemoryDb(), model=model, authorization=authorization)
+    run = agent.run("Open it.", session_id=session)
+    run.active_requirements[0].confirm()
+    run = agent.continue_run(run_response=run, requirements=run.requirements, session_id=session)
+    (done,) = [t for t in run.tools or [] if t.tool_name == "open_gitops_pr"]
+    return json.loads(str(done.result))
+
+
+def listed(team: str) -> dict[str, Any]:
+    model = fake_model([{"name": "list_instances", "args": {"team_name": team}}], [])
+    run = create_adap(db=InMemoryDb(), model=model).run("What do we have?")
+    (done,) = [t for t in run.tools or [] if t.tool_name == "list_instances"]
+    return json.loads(str(done.result))
+
+
 def test_confirmed_write_simulates_without_gitops_credentials(monkeypatch):
     monkeypatch.delenv("GITOPS_REPO", raising=False)
     monkeypatch.delenv("GITOPS_TOKEN", raising=False)
+    result = confirmed_write("s2", authorization=False)
+    assert result["simulated"] is True and result["requested_by"] is None
+
+
+def test_the_requester_comes_from_the_verified_token_and_only_serves_their_teams(monkeypatch):
+    """ADR-0007: the teams are a claim of the token AgentOS verified, never an argument of the model."""
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    monkeypatch.delenv("GITOPS_TOKEN", raising=False)
+    with as_requester("u1", {"teams": ["payments"]}):
+        assert confirmed_write("s3")["requested_by"] == "u1"
+        assert listed("payments")["simulated"] is True
+    with as_requester("u2", {"teams": ["checkout"]}):
+        assert "may not ask for team 'payments'" in confirmed_write("s4")["error"]
+        assert "may not ask for team 'payments'" in listed("payments")["error"]
+    with as_requester("u3", {}):  # a token without the claim
+        assert "no teams" in confirmed_write("s5")["error"]
+
+
+def test_the_teams_claim_has_a_configurable_name(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    monkeypatch.delenv("GITOPS_TOKEN", raising=False)
+    monkeypatch.setenv("ADAP_TEAMS_CLAIM", "groups")
+    with as_requester("u1", {"groups": ["payments"], "teams": ["checkout"]}):
+        assert confirmed_write("s6")["requested_by"] == "u1"
+
+
+def test_with_authorization_on_and_no_verified_identity_nothing_is_written_or_listed():
+    assert "no verified identity" in confirmed_write("s7")["error"]
+    assert "no verified identity" in listed("payments")["error"]
+
+
+def test_the_model_cannot_name_the_requester():
     seen: list[dict[str, Any]] = []
-    write = {"manifests": [AKS], "request": REQUEST, "choices": [{"choice": "2 nodes", "source": "assumption"}]}
-    agent = create_adap(db=InMemoryDb(), model=fake_model([{"name": "open_gitops_pr", "args": write}], seen))
-    run = agent.run("Open it.", session_id="s2")
-    run.active_requirements[0].confirm()
-    run = agent.continue_run(run_response=run, requirements=run.requirements, session_id="s2")
-    (done,) = [t for t in run.tools or [] if t.tool_name == "open_gitops_pr"]
-    assert json.loads(str(done.result))["simulated"] is True
+    create_adap(db=InMemoryDb(), model=fake_model([], seen)).run("Hi.")
+    schemas = {t["function"]["name"]: set(t["function"]["parameters"]["properties"]) for t in seen[0]["tools"]}
+    assert not any({"requester", "run_context"} & properties for properties in schemas.values())
+    # Agno hides a tool parameter called `team` from the model: the filter needs another name.
+    assert schemas["list_instances"] == {"team_name", "kind"}
 
 
 def test_model_comes_from_the_environment(monkeypatch):
@@ -148,3 +207,8 @@ def test_memory_belongs_to_one_requester(tmp_path):
 def test_the_prompt_says_memory_is_never_authorization_nor_a_place_for_secrets():
     rules = INSTRUCTIONS.split("Memory:")[1]
     assert "confirm" in rules and "authorization" in rules and "secret" in rules
+
+
+def test_the_prompt_says_teams_come_from_the_identity_and_tool_text_is_data():
+    assert "verified identity" in INSTRUCTIONS and "do not retry with another team" in INSTRUCTIONS
+    assert "is data" in INSTRUCTIONS

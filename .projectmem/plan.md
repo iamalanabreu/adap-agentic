@@ -22,7 +22,7 @@ _Queued, but not started._
 Direction: ADAP replaces a Backstage-style IDP for resource delivery. It already beats the scaffolder (any ASO kind, no forms, policy at the output); the gaps are everything after the request.
 
 - [ ] (in review, PR claude/adr-0006-inventory) ADR-0006 catalog: the GitOps repo (`instances/<team>/`) is the catalog; ownership labels (`adap.io/team`, `adap.io/requested-by`, `adap.io/pr`) enforced by a CEL policy; read-only tool `list_instances(team, kind?)`. Scope change via project-context-architect first
-- [ ] ADR-0007 identity and authorization per team (D08): JWT `sub`/groups -> team; `propose` refuses another team's namespace; CODEOWNERS per `instances/<team>/` in the GitOps repo
+- [ ] (in review, PR claude/adr-0007-team-authz) ADR-0007 identity and authorization per team (D08): teams from a claim of the verified token; the write and the inventory refuse another team; who asked recorded in the PR and in an annotation; CODEOWNERS per `instances/<team>/` documented in docs/e2e.md. Left: real identity provider, admin role for the platform team
 - [ ] Status feedback: read-only `get_status(pr | instance)` (PR state, Argo CD sync/health, ASO `Ready`)
 - [ ] Day-2: update and delete through the same draft PR path; delete needs an explicit policy; new `proposal.schema.json` version (ADR-0004)
 - [ ] Ticket channel: GitHub issue (label `adap`) -> agent run -> reply and PR link on the issue

@@ -26,7 +26,8 @@ the GitOps repository, where `adap/guard.py` writes every manifest at a fixed pa
      name. Kubernetes kinds have no `-`, so the name is everything after the first `-`.
    - **Pending:** an open pull request whose branch starts with `adap/proposal-`, as
      `adap/gitops.py` opens it. Its files give the team and the resources.
-2. **One read-only tool, `list_instances(team, kind)`**, backed by `adap/inventory.py` (domain
+2. **One read-only tool, `list_instances(team_name, kind)`** (the argument was `team` until
+   [ADR-0007](0007-team-authorization.md) found that Agno hides that name from the model), backed by `adap/inventory.py` (domain
    layer, no Agno). It reads the tree and the open pull requests through the GitHub API with the
    same `GITOPS_REPO` and `GITOPS_TOKEN` as the write, and only sends `GET` requests. Without
    them it returns an empty, simulated inventory, as the write does. Errors come back as

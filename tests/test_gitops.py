@@ -4,8 +4,9 @@ import json
 
 import httpx
 import pytest
+import yaml
 
-from adap import gitops
+from adap import authz, gitops
 from adap.guard import GuardError
 
 
@@ -244,3 +245,43 @@ def test_unknown_transport_is_refused(monkeypatch):
     monkeypatch.setenv("GITOPS_TRANSPORT", "ftp")
     with pytest.raises(GuardError, match="GITOPS_TRANSPORT"):
         gitops.propose(aks(), req(), CHOICES, repo="my-org/gitops", token="t", client=github_fake([]))
+
+
+def test_a_verified_requester_only_asks_for_their_own_teams():
+    """ADR-0007: the request's team must be one of the requester's, before any HTTP call."""
+    calls: list = []
+    for teams, error in ((["team-b"], "may not ask for team 'team-a'"), ([], "no teams")):
+        with pytest.raises(GuardError, match=error):
+            gitops.propose(
+                aks(),
+                req(),
+                CHOICES,
+                requester={"sub": "u1", "teams": teams},
+                repo="my-org/gitops",
+                token="t",
+                client=github_fake(calls),
+            )
+    assert calls == []
+
+
+def test_the_proposal_records_who_asked():
+    calls: list = []
+    who: authz.Requester = {"sub": "u1", "teams": ["team-a"]}
+    result = gitops.propose(
+        aks(), req(), CHOICES, requester=who, repo="my-org/gitops", token="t", client=github_fake(calls)
+    )
+    assert result["requested_by"] == "u1"
+    assert "Requested by `u1` (verified identity)" in next(b for _, path, b in calls if path.endswith("/pulls"))["body"]
+    (content,) = result["files"].values()
+    assert yaml.safe_load(content)["metadata"]["annotations"] == {"adap.io/requested-by": "u1"}
+    # Who asks does not change the proposal's branch: the same manifests are still one proposal.
+    anonymous = gitops.propose(aks(), req(), CHOICES, repo="my-org/gitops", token="t", client=github_fake([]))
+    assert anonymous["branch"] == result["branch"]
+
+
+def test_without_a_requester_the_proposal_says_authorization_is_off(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    monkeypatch.delenv("GITOPS_TOKEN", raising=False)
+    result = gitops.propose(aks(), req(), CHOICES)
+    assert result["requested_by"] is None and "authorization is off" in result["body"]
+    assert "annotations" not in yaml.safe_load(next(iter(result["files"].values())))["metadata"]

@@ -6,6 +6,7 @@ _Last updated: 2026-12-11_
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
+- [DONE] #0003 list_instances' team filter never reached the model: Agno reserves the tool parameter name `team` and hides it [adap/tools.py] (fixed)
 - [DONE] #0002 Real-model evals (gateway model): redis-without-golden-path and private-storage-without-standard do not open the PR after confirmation; model also called nonexistent memory_search [evals/adap_real.py] (fixed)
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
@@ -20,6 +21,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
 - GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
 - Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
+- ADR-0007 (proposed): the requester's teams come from a claim of the token AgentOS verified (run authorization context, ADAP_TEAMS_CLAIM, default `teams`); open_gitops_pr and list_instances only serve those teams; create_adap fails closed without an identity unless authorization=False. [agents/adap/__init__.py]
 
 ## Notes
 - InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
@@ -29,28 +31,29 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
 - Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
+- New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
 
 ## Key files
 - `adap/inventory.py`
-- `evals/adap_real.py`
+- `adap/tools.py`
 - `agents/adap/instructions.md`
 - `adap/gitops.py`
+- `evals/adap_real.py`
 - `AGENTS.md`
-- `adap/tools.py`
+- `adap/README.md`
 - `tests/test_gitops.py`
 - `docs/adr/0005-agent-structure.md`
+- `tests/test_agent.py`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `adap/README.md`
+- `README.md`
 - `tests/test_inventory.py`
-- `contracts/proposal.schema.json`
-- `graphify-out/GRAPH_REPORT.md`
 - `tests/test_contracts.py`
+- `contracts/proposal.schema.json`
 - `graphify-out/graph.json`
+- `graphify-out/GRAPH_REPORT.md`
 - `adap/bindings.py`
 - `docs/e2e.md`
-- `docs/adr/0001-free-inside-locked-at-output.md`
-- `docs/adr/0002-policy-lock-at-output.md`
-- `docs/adr/0003-knowledge-base-with-citations.md`
+- `agents/adap/__init__.py`
 
 ## Open questions
 - None logged yet.
