@@ -160,10 +160,11 @@ def list_instances(team_name: str = "", kind: str = "", requester: Requester | N
     (open ADAP proposals). Use it before proposing, so a resource is not requested twice. Writes nothing.
     An instance with "shared": true is shared with every requester: do not propose it again. When a manifest
     you propose has to point at it, use its "azure_id"; ask the requester for an Azure resource id only when
-    it is not there.
+    it is not there. A team filter shows that team only: call with no team to see what is shared.
 
     Args:
-        team_name: the team (metadata.namespace); empty for every team the requester may see.
+        team_name: the team (metadata.namespace); empty for every team the requester may see and for
+            what is shared.
         kind: part of the kind, case-insensitive ("storageaccount" also finds StorageAccountRequest);
             empty for every kind. Prefer filtering by team only.
     """

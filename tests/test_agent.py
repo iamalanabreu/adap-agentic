@@ -242,6 +242,8 @@ def test_list_instances_says_to_point_at_what_is_shared_by_its_azure_id():
     """ADR-0010: the rule is about what this tool returns, so it lives in its description."""
     doc = tools.list_instances.__doc__ or ""
     assert "azure_id" in doc and "shared with every requester" in doc and "platform team" not in doc
+    # A team filter shows that team only, so what another team shares needs a call with no team.
+    assert "with no team" in doc
 
 
 def test_a_guide_does_not_decide_the_answer_language():

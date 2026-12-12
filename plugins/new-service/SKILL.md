@@ -38,8 +38,8 @@ A new service is delivered whole: its repository and pipelines, the workload, it
 
 1. **Executar:** Call list_components for service and for each part it needs, to get the whole delivery: repository and pipelines, workload, identity, gateway publication, data and messaging.
    - **Comprovar por:** list_components answers
-2. **Executar:** Call list_instances filtering by the team only, to see what the team already has, what waits for approval and what is shared with every requester.
-   - **Comprovar por:** list_instances answer
+2. **Executar:** Call list_instances for the team, to see what the team already has and what waits for approval. Then call it with no team, to see what is shared with every requester: a team filter hides what another team shares.
+   - **Comprovar por:** list_instances answers
 3. **Executar:** Tell the requester the whole delivery, part by part. You deliver the parts the map marks adap. When the map marks a part not-yet, say plainly that ADAP cannot deliver it yet, what it takes, that it is done by hand for now and that the requester can do it themselves. Never name a team as the one who delivers it and never offer to pass the request on.
    - **Comprovar por:** The answer names every part and its state
 4. **Executar:** Ask only for what is missing: for the parts you deliver (names, environment, sizes) and for what the parts not delivered yet will need (repository name, kind of service), so the list is complete.

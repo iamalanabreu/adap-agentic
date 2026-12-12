@@ -89,3 +89,9 @@ def test_no_guide_carries_the_generator_default_for_a_decision():
     """A decision without its own "otherwise" gets the generator's "stop and clarify", which can invert it."""
     for path in (schemas.ROOT / "plugins").glob("*/SKILL.md"):
         assert "Interromper e esclarecer" not in path.read_text(), path
+
+
+def test_the_new_service_guide_looks_for_what_is_shared_with_no_team_filter():
+    """list_instances filtered by a team shows that team only: the shared gateway is another team's."""
+    text = guides.read("new-service")
+    assert "with no team" in text and "filtering by the team only" not in text

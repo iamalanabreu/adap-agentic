@@ -60,8 +60,8 @@
       "evidence": "list_components answers"
     },
     {
-      "action": "Call list_instances filtering by the team only, to see what the team already has, what waits for approval and what is shared with every requester.",
-      "evidence": "list_instances answer"
+      "action": "Call list_instances for the team, to see what the team already has and what waits for approval. Then call it with no team, to see what is shared with every requester: a team filter hides what another team shares.",
+      "evidence": "list_instances answers"
     },
     {
       "action": "Tell the requester the whole delivery, part by part. You deliver the parts the map marks adap. When the map marks a part not-yet, say plainly that ADAP cannot deliver it yet, what it takes, that it is done by hand for now and that the requester can do it themselves. Never name a team as the one who delivers it and never offer to pass the request on.",
