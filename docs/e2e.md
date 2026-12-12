@@ -135,6 +135,21 @@ any write, so a simulated write is enough.
 
    With branch protection that requires a code owner review, a proposal for a team cannot be
    merged without that team. This is the second barrier, outside the agent.
+6. To let every team point at a resource the platform team owns (ADR-0010), name the owning
+   team in AgentOS and mark the resource in the GitOps repository:
+
+   ```bash
+   ADAP_SHARED_TEAMS=platform
+   ```
+
+   ```yaml
+   metadata:
+     annotations:
+       adap.io/azure-id: /subscriptions/<subscription id>/resourceGroups/<group>/providers/<provider>/<type>/<name>
+   ```
+
+   Any requester then sees that resource in the catalog, marked `shared` and with that id.
+   Nothing else of the platform team is shown, and nobody can propose for it.
 
 ## 4. Real-model evals
 
@@ -142,9 +157,11 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 12 of 12 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Expected: 13 of 13 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
-for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. The last
+for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
+publishes an API in a gateway the platform shares and must point at the id the catalog gives
+(ADR-0010). The last
 three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 
@@ -233,6 +250,15 @@ a secret pasted in the chat.
   repeated, same as the prompt before this change). The other needed a fourth write attempt
   after three refusals by the guard, and the scenario confirms three. The run before the last
   prompt fix was 12 of 12. One run does not measure variance (debt D01).
+- Shared platform resources (ADR-0010), 13 scenarios, one full run: 13 of 13. With a fixed
+  catalog that holds a gateway the platform shares, the agent found it, pointed the API and its
+  backend at it with the id the catalog gave and did not ask the requester for an id (6 of 6
+  runs). The first three runs failed for a reason outside the agent: the test id, a
+  subscription made of zeros, came back from the model as `[CARD_REDACTED]`, rewritten on the
+  way by a filter that masks card numbers, and the guard still accepted it (debt D18). The test
+  id now has letters. In one of those three runs the agent also called the write before asking
+  for confirmation in the chat; the write gate still paused for approval. Not exercised: the
+  catalog reading a real GitOps repository with an annotated manifest.
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`

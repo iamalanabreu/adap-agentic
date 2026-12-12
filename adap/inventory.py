@@ -6,13 +6,19 @@ The GitOps repository is the catalog (ADR-0006). Delivered: a manifest under `in
 base branch, at the path `adap/guard.py` gives it (`instances/<team>/<group>/<kind>-<name>.yaml`).
 Pending: an open ADAP proposal (branch `adap/proposal-*`, opened by `adap/gitops.py`).
 Only reads. Without GITOPS_REPO and GITOPS_TOKEN, it returns an empty inventory (simulation).
+
+Shared (ADR-0010): a delivered manifest of a team in ADAP_SHARED_TEAMS that carries the annotation
+`adap.io/azure-id` with a well-formed Azure resource id. Every requester may list it, with that id,
+to point their own resources at it. The owner decides, one resource at a time.
 """
 
+import base64
 import re
 from os import getenv
 from typing import Any
 
 import httpx
+import yaml
 
 from adap import authz
 from adap.gitops import REPO
@@ -21,9 +27,12 @@ from adap.guard import GuardError
 PATH = re.compile(r"^instances/([^/]+)/([^/]+)/([a-z0-9]+)-(.+)\.yaml$")
 PROPOSAL = "adap/proposal-"
 MAX_PENDING = 30
+AZURE_ID = "adap.io/azure-id"
+ARM_ID = re.compile(r"^/subscriptions/[0-9a-f-]{36}/resourceGroups/[\w.()-]+/providers/[\w.]+(/[\w.-]+){2,}$", re.I)
+MAX_SHARED = 50
 
 
-def _instance(path: str) -> dict[str, str] | None:
+def _instance(path: str) -> dict[str, Any] | None:
     match = PATH.match(path)
     if match is None:
         return None
@@ -31,10 +40,29 @@ def _instance(path: str) -> dict[str, str] | None:
     return {"team": team, "group": group, "kind": kind, "name": name, "path": path}
 
 
-def _wanted(instance: dict[str, str], team: str, kind: str, teams: list[str] | None) -> bool:
-    if teams is not None and instance["team"] not in teams:
-        return False
+def _matches(instance: dict[str, Any], team: str, kind: str) -> bool:
     return (not team or instance["team"] == team) and kind.lower() in instance["kind"]
+
+
+def _wanted(instance: dict[str, Any], team: str, kind: str, teams: list[str] | None) -> bool:
+    """The filter, and whether the requester may see it: one of their teams, or shared by its owner."""
+    mine = teams is None or instance["team"] in teams
+    return (mine or bool(instance.get("shared"))) and _matches(instance, team, kind)
+
+
+def shared_teams() -> list[str]:
+    """The teams whose marked resources every requester may list; none unless the operator names them."""
+    return [name.strip() for name in getenv("ADAP_SHARED_TEAMS", "").split(",") if name.strip()]
+
+
+def _azure_id(blob: dict[str, Any]) -> str | None:
+    """The Azure resource id its owner published on the manifest, if it is one."""
+    try:
+        manifest = yaml.safe_load(base64.b64decode(blob.get("content", "")))
+        found = manifest["metadata"]["annotations"][AZURE_ID]
+    except ValueError, KeyError, TypeError, yaml.YAMLError:
+        return None
+    return found if isinstance(found, str) and ARM_ID.match(found) else None
 
 
 def instances(
@@ -51,7 +79,8 @@ def instances(
 
     With a requester (ADR-0007), only their teams, and asking for another team raises before any HTTP call.
     """
-    if team:
+    sharing = shared_teams()
+    if team and team not in sharing:
         authz.check_team(requester, team)
     teams = requester["teams"] if requester else None
     repo = repo or getenv("GITOPS_REPO")
@@ -72,7 +101,13 @@ def instances(
 
     with gh:
         tree = get(f"/git/trees/{base}", recursive=1)
-        delivered = [i for e in tree["tree"] if e["type"] == "blob" and (i := _instance(e["path"]))]
+        entries = [(i, e.get("sha")) for e in tree["tree"] if e["type"] == "blob" and (i := _instance(e["path"]))]
+        delivered: list[dict[str, Any]] = [i for i, _ in entries]
+        marked = [(i, sha) for i, sha in entries if sha and i["team"] in sharing and _matches(i, team, kind)]
+        for instance, sha in marked[:MAX_SHARED]:
+            azure_id = _azure_id(get(f"/git/blobs/{sha}"))
+            if azure_id:
+                instance.update(shared=True, azure_id=azure_id)
         proposals = [p for p in get("/pulls", state="open", per_page=100) if p["head"]["ref"].startswith(PROPOSAL)]
         pending = []
         for pr in proposals[:MAX_PENDING]:
@@ -91,6 +126,8 @@ def instances(
         warnings.append("the repository tree is too large and came back truncated: the list may be incomplete")
     if len(proposals) > MAX_PENDING:
         warnings.append(f"only the first {MAX_PENDING} of {len(proposals)} open proposals were read")
+    if len(marked) > MAX_SHARED:
+        warnings.append(f"only the first {MAX_SHARED} of {len(marked)} manifests of shared teams were read")
     if warnings:
         found["warnings"] = warnings
     return found

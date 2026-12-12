@@ -6,14 +6,14 @@ _Last updated: 2026-12-12_
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
+- [DONE] #0005 Eval id made of zeros came back from the model as [CARD_REDACTED]; guard accepted the corrupted armId (ASO pattern allows any text) [evals/adap_real.py] (fixed)
 - [DONE] #0004 Prompt line "ask once for its Azure resource id" made the agent hold back a Redis proposal to ask for subnet and DNS ids [agents/adap/instructions.md] (fixed)
 - [DONE] #0003 list_instances' team filter never reached the model: Agno reserves the tool parameter name `team` and hides it [adap/tools.py] (fixed)
 - [DONE] #0002 Real-model evals (gateway model): redis-without-golden-path and private-storage-without-standard do not open the PR after confirmation; model also called nonexistent memory_search [evals/adap_real.py] (fixed)
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ADR-0001: free inside (read-only tools), locked at the output: the only write is open_gitops_pr, a draft PR; a human approves and Argo CD applies [docs/adr/0001-free-inside-locked-at-output.md]
-- ADR-0002: no plugin per resource; any ASO CRD is allowed if it passes the pinned official schema, has no unknown field and passes the CEL policies in platform/policies [docs/adr/0002-policy-lock-at-output.md]
+- ...2 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - ADR-0003: policies by characteristic (adap.io/when-schema-has); read_docs on fixed official domains; every PR choice cites its source; house notes only after a reviewed PR [docs/adr/0003-knowledge-base-with-citations.md]
 - ADR-0004: versioned contracts in contracts/ (proposal.schema.json, standard.schema.json); open_gitops_pr takes the request as data [docs/adr/0004-versioned-contracts.md]
 - ADR-0005: one factory create_adap(); prompt in instructions.md; ADAP_MODEL env; open_gitops_pr pauses for human approval (requires_confirmation_tools); tool_call_limit 40; no skills= (LocalSkills can run scripts) [docs/adr/0005-agent-structure.md]
@@ -27,10 +27,10 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Owner accepted ADR-0006 (GitOps repo is the catalog), ADR-0007 (teams from the verified identity) and ADR-0008 (platform ecosystem as knowledge) on 2026-12-12 and asked for PRs #15, #16 and #17 to be merged into main. [docs/adr/]
 - ADR-0009 (proposed): a new service is delivered whole; repository and pipeline are on GitHub, by a request in the GitOps repo applied by a platform automation. Knowledge only for now (ecosystem map and prompt): no template schema, request type, tool or automation until real requests shape them. [docs/adr/0009-a-service-is-delivered-whole.md]
 - Owner accepted ADR-0009 (a new service is delivered whole, repository and pipeline included; knowledge only for now) on 2026-12-12 and asked for PR #18 to be merged into main. [docs/adr/0009-a-service-is-delivered-whole.md]
+- ADR-0010 (proposed): a resource is shared when its team is in ADAP_SHARED_TEAMS and its manifest carries adap.io/azure-id; every requester may list it with that id through list_instances. Reading only: the write stays limited to the requester's teams. [adap/inventory.py]
+- Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
 
 ## Notes
-- events.jsonl must stay versioned: summary.md is rebuilt from it
-- Merge: Merge pull request #14 from iamalanabreu/claude/project-thread-hhtj3w
 - New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
@@ -39,27 +39,29 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
 - Merge: Merge pull request #17 from iamalanabreu/claude/adr-0008-ecosystem
 - New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
+- Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
+- New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
 
 ## Key files
 - `agents/adap/instructions.md`
 - `adap/inventory.py`
 - `adap/tools.py`
+- `evals/adap_real.py`
 - `AGENTS.md`
 - `adap/gitops.py`
-- `evals/adap_real.py`
-- `adap/README.md`
 - `README.md`
+- `adap/README.md`
 - `tests/test_agent.py`
+- `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
 - `tests/test_gitops.py`
+- `contracts/proposal.schema.json`
 - `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
-- `contracts/proposal.schema.json`
 - `docs/e2e.md`
 - `docs/adr/0009-a-service-is-delivered-whole.md`
 - `docs/adr/0005-agent-structure.md`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `docs/context/adap/CONTEXT.md`
-- `docs/context/adap/context.json`
 - `tests/test_inventory.py`
 
 ## Open questions

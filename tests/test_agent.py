@@ -221,3 +221,8 @@ def test_the_prompt_says_a_new_service_is_delivered_whole():
     assert "you do not create them" in INSTRUCTIONS and "Azure resource id" in INSTRUCTIONS
     # From real answers: it offered the Deployment in its pull request and to file the request itself.
     assert "never in your pull request" in INSTRUCTIONS and "cannot file a request" in INSTRUCTIONS
+
+
+def test_the_prompt_says_to_point_at_what_is_shared_by_the_id_the_catalog_gives():
+    """ADR-0010: the owner published the id; the requester is asked for one only when it is not there."""
+    assert "use its azure_id" in INSTRUCTIONS and "only when it is not there" in INSTRUCTIONS
