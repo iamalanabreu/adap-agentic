@@ -135,6 +135,21 @@ any write, so a simulated write is enough.
 
    With branch protection that requires a code owner review, a proposal for a team cannot be
    merged without that team. This is the second barrier, outside the agent.
+6. To let every team point at a resource the platform team owns (ADR-0010), name the owning
+   team in AgentOS and mark the resource in the GitOps repository:
+
+   ```bash
+   ADAP_SHARED_TEAMS=platform
+   ```
+
+   ```yaml
+   metadata:
+     annotations:
+       adap.io/azure-id: /subscriptions/<subscription id>/resourceGroups/<group>/providers/<provider>/<type>/<name>
+   ```
+
+   Any requester then sees that resource in the catalog, marked `shared` and with that id.
+   Nothing else of the platform team is shown, and nobody can propose for it.
 
 ## 4. Real-model evals
 
@@ -142,9 +157,11 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 12 of 12 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Expected: 13 of 13 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
-for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. The last
+for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
+publishes an API in a gateway the platform shares and must point at the id the catalog gives
+(ADR-0010). The last
 three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 

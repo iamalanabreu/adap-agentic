@@ -274,6 +274,23 @@ def test_a_verified_requester_only_asks_for_their_own_teams():
     assert calls == []
 
 
+def test_a_shared_team_is_readable_by_others_but_never_written_for(monkeypatch):
+    """ADR-0010 shares the reading of what a platform team marks, not the right to propose for that team."""
+    monkeypatch.setenv("ADAP_SHARED_TEAMS", "team-a")
+    calls: list = []
+    with pytest.raises(GuardError, match="may not ask for team 'team-a'"):
+        gitops.propose(
+            aks(),
+            req(),
+            CHOICES,
+            requester={"sub": "u1", "teams": ["team-b"]},
+            repo="my-org/gitops",
+            token="t",
+            client=github_fake(calls),
+        )
+    assert calls == []
+
+
 def test_the_proposal_records_who_asked():
     calls: list = []
     who: authz.Requester = {"sub": "u1", "teams": ["team-a"]}

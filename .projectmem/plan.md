@@ -24,11 +24,11 @@ Direction: ADAP replaces a Backstage-style IDP for resource delivery. It already
 - [ ] Status feedback: read-only `get_status(pr | instance)` (PR state, Argo CD sync/health, ASO `Ready`)
 - [ ] Day-2: update and delete through the same draft PR path; delete needs an explicit policy; new `proposal.schema.json` version (ADR-0004)
 - [ ] Ticket channel: GitHub issue (label `adap`) -> agent run -> reply and PR link on the issue
+- [ ] (branch claude/adr-0010-shared-platform-resources) ADR-0010 what a platform team shares is readable by every requester: teams in `ADAP_SHARED_TEAMS`, manifests annotated `adap.io/azure-id`; `list_instances` gives the id; the write is unchanged
 
 ## Someday / maybe
 
 - Repository automation (D04): a platform automation that creates the GitHub repository from a merged request, and the request's format (ADR-0009 decided the direction)
-- Shared platform resources (gateway, cluster, registry) readable in the catalog by any requester
 - Compliance scorecards: policies run against the catalog
 - Private variants of the golden paths (D12)
 

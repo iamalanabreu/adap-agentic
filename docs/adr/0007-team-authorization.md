@@ -3,7 +3,8 @@
 - **Status:** accepted (2026-12-12, owner)
 - **Relates to:** [ADR-0005](0005-agent-structure.md) (layers, write gate, memory is never
   authorization) and [ADR-0006](0006-gitops-repo-is-the-catalog.md) (the catalog; this ADR adds
-  who asked, which ADR-0006 left open)
+  who asked, which ADR-0006 left open). [ADR-0010](0010-what-the-platform-shares-is-readable.md)
+  adds one reading exception: what a platform team marks as shared
 
 ## Context
 
