@@ -17,7 +17,7 @@ requester only for the teams in their verified identity token
 ([ADR-0007](docs/adr/0007-team-authorization.md)). It starts with a map of the platform's
 ecosystem: the components that exist, how they are named and which ones it delivers
 ([ADR-0008](docs/adr/0008-platform-ecosystem-as-knowledge.md)). It treats a new service as one
-delivery, repository and pipeline included, and hands over the parts it cannot write yet
+delivery, repository and pipeline included, and says which parts it cannot write yet
 ([ADR-0009](docs/adr/0009-a-service-is-delivered-whole.md)). Every requester can read what is
 marked as shared, with its Azure id, to point at it
 ([ADR-0010](docs/adr/0010-what-the-platform-shares-is-readable.md)). One agent delivers every

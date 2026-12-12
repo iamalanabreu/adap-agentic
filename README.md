@@ -27,8 +27,9 @@ The agent is free inside and locked at the output:
    cluster, with Azure Service Operator (ASO) and kro.
 
 There is no plugin per resource: each resource's schema comes from the official ASO CRDs and
-the guardrails are shared CEL rules in `platform/policies/`. Plugins are only optional golden
-paths (a kro RGD with a guide) for frequent requests.
+the guardrails are shared CEL rules in `platform/policies/`. Plugins are ADAP's capabilities, a
+guide each: optional golden paths (a kro RGD with a guide) for frequent requests and capability
+guides for a kind of request that is more than one resource.
 
 ## First session
 
@@ -59,10 +60,10 @@ everything is, which tool to use and how to verify the work.
 | `adap` agent ([`agents/adap/`](agents/adap/__init__.py), [`adap/`](adap/README.md)) | Read-only tools and the only write: a draft GitOps PR |
 | [`platform/`](platform/README.md) | ASO CRDs pinned by sha256 and CEL policies that apply to everything |
 | [`contracts/`](contracts/README.md) | JSON Schemas for the proposal and house standard notes |
-| [`plugins/`](plugins/README.md) | Optional golden paths: guide + kro RGD |
+| [`plugins/`](plugins/README.md) | ADAP's capabilities, a guide each: golden paths (guide + kro RGD) and capability guides |
 | [agentos-docker](https://github.com/agno-agi/agentos-docker) | AgentOS (FastAPI, port 8000) + PostgreSQL in Docker Compose |
 | project-context-architect | Scope, boundaries and sources in [`docs/context/adap/`](docs/context/adap/INDEX.md) |
-| agent-folder-architect | Generates the golden path folders from a blueprint |
+| agent-folder-architect | Generates the folders in `plugins/` from a blueprint |
 | superpowers, ponytail, grill-me, karpathy-coder, pw | Claude Code plugins at project scope |
 | graphify | Code map for the AI, AST only, no API key |
 | projectmem | Project memory across sessions, versioned in `.projectmem/` |
