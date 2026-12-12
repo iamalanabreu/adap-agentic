@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-12)
 
 ## Corpus Check
-- 203 files · ~89,113 words
+- 203 files · ~89,378 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `573d727c`
+- Built from commit: `ec1260a8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -185,14 +185,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Folder map (one responsibility per folder)` --references--> `create_adap()`  [INFERRED]
   AGENTS.md → agents/adap/__init__.py
-- `Structure` --references--> `create_adap()`  [INFERRED]
-  .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
 - `How to extend what ADAP serves` --references--> `describe_kind()`  [INFERRED]
   AGENTS.md → adap/tools.py
+- `Structure` --references--> `create_adap()`  [INFERRED]
+  .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
 - `Decision` --references--> `describe_kind()`  [INFERRED]
   docs/adr/0004-versioned-contracts.md → adap/tools.py
-- `Decision` --references--> `create_knowledge()`  [INFERRED]
-  docs/adr/0003-knowledge-base-with-citations.md → db/__init__.py
+- `Shipped` --references--> `list_components()`  [INFERRED]
+  .projectmem/plan.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
@@ -747,17 +747,17 @@ Nodes (5): ADR-0009: a new service is delivered whole, repository and pipeline i
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Why does `AgentOS: The self-driving agent platform` connect `AgentOS: The self-driving agent platform` to `agno-template-readme.md`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `GuardError` (e.g. with `list_instances()` and `open_gitops_pr()`) actually correct?**
   _`GuardError` has 20 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
-- **Why does `propose()` connect `propose` to `json`, `test_guard.py`, `json`, `test_contracts.py`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._
 - **Why does `create_adap()` connect `create_adap` to `adap_real.py`, `test_agent.py`, `main.py`, `Project Map - adap-agentic`, `settings.py`, `ADAP: entry point for coding agents`, `_requester`, `default_model`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
