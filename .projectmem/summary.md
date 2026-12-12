@@ -35,6 +35,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
 - New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
 - New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
+- Merge: Merge pull request #17 from iamalanabreu/claude/adr-0008-ecosystem
 
 ## Key files
 - `adap/inventory.py`
@@ -51,9 +52,9 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_agent.py`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `tests/test_inventory.py`
+- `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
 - `tests/test_contracts.py`
-- `graphify-out/graph.json`
 - `adap/bindings.py`
 - `docs/e2e.md`
 - `agents/adap/__init__.py`
