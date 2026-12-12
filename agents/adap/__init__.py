@@ -23,11 +23,22 @@ from agno.run import RunContext
 from agno.run.authorization import current_authorization
 from agno.tools import Toolkit
 
-from adap import tools
+from adap import guides, tools
 from adap.authz import Requester
 from app.settings import adap_model
 
-INSTRUCTIONS = (Path(__file__).parent / "instructions.md").read_text().strip()
+# What is true for every request. What is about one kind of request lives in its guide (ADR-0011).
+CORE = (Path(__file__).parent / "instructions.md").read_text().strip()
+
+
+def instructions(entries: list[dict[str, str]]) -> str:
+    """The core plus one line per capability guide: the agent reads a guide only when a request matches its line."""
+    if not entries:
+        return CORE
+    return CORE + "\n\nGuides:\n" + "\n".join(f"- {e['name']}: {e['description']}" for e in entries)
+
+
+INSTRUCTIONS = instructions(guides.index())
 WRITE = "open_gitops_pr"
 NO_IDENTITY = json.dumps(
     {"error": "this request has no verified identity and authorization is on: nothing is listed or written"}

@@ -156,8 +156,9 @@ def validate_manifests(manifests: list[dict[str, Any]]) -> str:
 def list_instances(team_name: str = "", kind: str = "", requester: Requester | None = None) -> str:
     """List what was already delivered (manifests in the GitOps repository) and what waits for approval
     (open ADAP proposals). Use it before proposing, so a resource is not requested twice. Writes nothing.
-    An instance with "shared": true belongs to a platform team that shares it with everyone: point at it
-    with its "azure_id" and do not propose it again.
+    An instance with "shared": true is shared with every requester: do not propose it again. When a manifest
+    you propose has to point at it, use its "azure_id"; ask the requester for an Azure resource id only when
+    it is not there.
 
     Args:
         team_name: the team (metadata.namespace); empty for every team the requester may see.
