@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-12)
 
 ## Corpus Check
-- 201 files · ~87,213 words
+- 201 files · ~87,242 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7f0d12c9`
+- Built from commit: `7ea77967`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -183,6 +183,8 @@
 10. `index()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Shipped` --references--> `list_components()`  [INFERRED]
+  .projectmem/plan.md → adap/tools.py
 - `Folder map (one responsibility per folder)` --references--> `create_adap()`  [INFERRED]
   AGENTS.md → agents/adap/__init__.py
 - `Structure` --references--> `create_adap()`  [INFERRED]
@@ -191,8 +193,6 @@
   .agents/skills/create-agent/SKILL.md → app/settings.py
 - `knowledge/ecosystem/` --references--> `list_components()`  [INFERRED]
   knowledge/ecosystem/README.md → adap/tools.py
-- `Next` --references--> `list_components()`  [INFERRED]
-  .projectmem/plan.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
@@ -748,16 +748,16 @@ Nodes (5): ADR-0008: the platform ecosystem is knowledge the agent starts with, 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `create_adap()` connect `create_adap` to `adap_real.py`, `tools.py`, `test_agent.py`, `main.py`, `Project Map - adap-agentic`, `settings.py`, `ADAP: entry point for coding agents`, `_requester`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
 - **Why does `AgentOS: The self-driving agent platform` connect `AgentOS: The self-driving agent platform` to `agno-template-readme.md`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.10782241014799154 - nodes in this community are weakly interconnected._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `agentos-api` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
-- **Should `agent-folder-architect/scripts/safe_files.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.13176470588235295 - nodes in this community are weakly interconnected._
