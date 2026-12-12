@@ -1,43 +1,43 @@
 # Graph Report - adap-agentic  (2026-12-12)
 
 ## Corpus Check
-- 206 files · ~94,653 words
+- 217 files · ~102,869 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
 ## Summary
-- 2042 nodes · 3248 edges · 166 communities (140 shown, 26 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 118 edges (avg confidence: 0.92)
+- 2131 nodes · 3380 edges · 157 communities (130 shown, 27 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 116 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `46ecc3d5`
+- Built from commit: `d2528941`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- agent-folder-architect/SKILL.md
+- Agent Folder Architect
 - aws.py
 - render_motion_gif.py
 - agentos-api
 - agent-folder-architect/scripts/safe_files.py
-- test_ecosystem.py
+- New service
 - sandbox.py
 - steps
 - test_commit_identity.py
 - main.py
 - manifest
-- json
+- tools.py
 - settings.py
 - environment
-- GuardError
+- propose
 - interface
 - interface
 - interface
 - resourceRules
-- Design: one agent, a short core and a guide per capability
+- list_components
 - mcp_check.sh
-- default_model
+- _requester
 - entrypoint.sh
 - format.sh
 - generate_requirements.sh
@@ -51,10 +51,10 @@
 - body
 - updates
 - gitleaks
-- env
+- read_docs
 - on
 - commit-identity
-- concurrency
+- inventory.py
 - scan-secrets.sh
 - AGENTS.md
 - ADR-0004: versioned contracts for what crosses ADAP's boundaries
@@ -69,25 +69,25 @@
 - AKS cluster
 - API Management service
 - Storage Account
-- aks-cluster/SKILL.md
+- Hermes adapter and operational contract
 - Create a New Agent
-- apim-service/SKILL.md
-- registry.py
+- Prompt mestre — Criar uma pasta operacional inteligente
+- agent-folder-architect/SKILL.md
 - Writing README SVGs
 - project-context-architect/SKILL.md
-- scaffold.py
+- instructions
 - Project-native hero
 - adap_real.py
-- schemas.py
+- tools.py
 - projectmem AI Instructions
-- json
+- Agent Folder Architect
 - private-storage.yaml
 - resourceRules
 - spec
 - spec
-- read_docs
+- yaml
 - spec
-- storage-account/assets/platform/rgd.yaml
+- context.py
 - Extend an Agent
 - Set Up the Platform
 - ADAP: entry point for coding agents
@@ -101,35 +101,30 @@
 - beautify-github-readme/SKILL.md
 - GitHub README canvas
 - Optional showcase contribution
-- storage-account/SKILL.md
-- _requester
-- spec
+- re
+- guard.py
+- adap-agentic — plan
 - Plan: ADAP core on Agno (v0.1.0)
 - 0004-prompt-line-ask-once-for-its-azure-resource-id-m.md
-- json
-- architect.py
+- test_guides.py
+- ADR-0002: policy lock at the output, not a request catalog
 - test_contracts.py
-- file_content
+- json
 - README content architecture
 - Hybrid SVG composition
-- template
-- schema
-- spec
-- template
-- schema
+- read_guide
+- default_model
+- Task 1: The map says whether ADAP delivers it today
+- env
+- concurrency
 - Runbook: ADAP end to end
-- tags
 - Deploy the Platform
 - Project Map - adap-agentic
-- Pendências e suposições declaradas
 - Scaling guidance
 - pull_request_template.md
-- tags
-- Pendências e suposições declaradas
-- Pendências e suposições declaradas
 - resourceRules
 - docs/README.md
-- re
+- Guia de adaptacao por contexto
 - tests/README.md
 - resourceRules
 - resourceRules
@@ -140,13 +135,10 @@
 - tags
 - ADR-0006: the GitOps repository is the catalog
 - create_adap
-- aks-cluster/assets/platform/rgd.yaml
-- apim-service/assets/platform/rgd.yaml
 - armId
 - ADR-0001: agent free inside, locked at the output
 - README.md
 - test_agent.py
-- context.py
 - components
 - ADR-0010: what a platform team shares is readable by every requester, with its Azure id
 - ADR-0007: the requester's teams come from the verified identity
@@ -164,50 +156,50 @@
 - components
 - components
 - conventions.yaml
-- ecosystem/README.md
-- ADR-0002: policy lock at the output, not a request catalog
+- test_guard.py
 - ADR-0008: the platform ecosystem is knowledge the agent starts with
 - 0005-eval-id-made-of-zeros-came-back-from-the-model-a.md
 - test_inventory.py
-- Guia de adaptacao por contexto
-- The design
+- schemas.py
 - ADR-0009: a new service is delivered whole, repository and pipeline included
-- adap-agentic — plan
-- Agent Folder Architect
-- 8. Proof
+- list_components
+- registry.py
+- test_ecosystem.py
+- Review Focus
+- Contrato de blueprint — versão 1.0
 
 ## God Nodes (most connected - your core abstractions)
-1. `GuardError` - 41 edges
-2. `propose()` - 36 edges
+1. `propose()` - 36 edges
+2. `GuardError` - 32 edges
 3. `create_adap()` - 23 edges
 4. `check()` - 23 edges
 5. `SandboxDeployment` - 19 edges
 6. `read()` - 19 edges
 7. `file_content()` - 19 edges
 8. `req()` - 18 edges
-9. `instances()` - 18 edges
-10. `build_frames()` - 18 edges
+9. `build_frames()` - 18 edges
+10. `instances()` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `2. The core` --references--> `describe_kind()`  [INFERRED]
-  docs/superpowers/specs/2026-12-12-one-agent-capability-guides-design.md → adap/tools.py
-- `4. The first guide: `new-service`` --references--> `list_components()`  [INFERRED]
-  docs/superpowers/specs/2026-12-12-one-agent-capability-guides-design.md → adap/tools.py
 - `Folder map (one responsibility per folder)` --references--> `create_adap()`  [INFERRED]
   AGENTS.md → agents/adap/__init__.py
 - `Structure` --references--> `create_adap()`  [INFERRED]
   .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
-- `knowledge/ecosystem/` --references--> `list_components()`  [INFERRED]
-  knowledge/ecosystem/README.md → adap/tools.py
+- `Task 4: The short core` --references--> `test_composition()`  [INFERRED]
+  docs/superpowers/plans/2026-12-12-one-agent-capability-guides.md → tests/test_agent.py
+- `8. Proof` --references--> `test_composition()`  [INFERRED]
+  docs/superpowers/specs/2026-12-12-one-agent-capability-guides-design.md → tests/test_agent.py
+- `Shipped` --references--> `list_components()`  [INFERRED]
+  .projectmem/plan.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (166 total, 26 thin omitted)
+## Communities (157 total, 27 thin omitted)
 
-### Community 0 - "agent-folder-architect/SKILL.md"
-Cohesion: 0.10
-Nodes (17): Contexto da solicitação, Procedimento obrigatório, Prompt mestre — Criar uma pasta operacional inteligente, Regras de qualidade, Agent Folder Architect, Campos, Contrato de blueprint — versão 1.0, Exemplos e testes (+9 more)
+### Community 0 - "Agent Folder Architect"
+Cohesion: 0.33
+Nodes (6): Agent Folder Architect, Commands through the terminal tool, Persistent routing contract, Pitfalls and stop conditions, Procedure, Verification and resources
 
 ### Community 1 - "aws.py"
 Cohesion: 0.06
@@ -222,12 +214,12 @@ Cohesion: 0.04
 Nodes (44): build, command, container_name, depends_on, env_file, environment, extra_hosts, image (+36 more)
 
 ### Community 4 - "agent-folder-architect/scripts/safe_files.py"
-Cohesion: 0.13
-Nodes (32): apply_plan(), canonical(), _check_expected(), create_tree(), digest(), load_plan(), make_plan(), plan_diff() (+24 more)
+Cohesion: 0.11
+Nodes (33): apply_plan(), canonical(), _check_expected(), create_tree(), digest(), load_plan(), make_plan(), plan_diff() (+25 more)
 
-### Community 5 - "test_ecosystem.py"
-Cohesion: 0.08
-Nodes (20): _files(), find(), ids(), load(), _load(), _newest(), overview(), list_components() (+12 more)
+### Community 5 - "New service"
+Cohesion: 0.07
+Nodes (24): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas, Critérios objetivos de validacao (+16 more)
 
 ### Community 6 - "sandbox.py"
 Cohesion: 0.12
@@ -249,17 +241,17 @@ Nodes (3): attach_interfaces(), mcp_auth(), AgentOS
 Cohesion: 0.12
 Nodes (16): description, quick_prompts, description, quick_prompts, description, quick_prompts, description, quick_prompts (+8 more)
 
-### Community 11 - "json"
-Cohesion: 0.20
-Nodes (4): standard_path(), _validator(), main(), show()
+### Community 11 - "tools.py"
+Cohesion: 0.21
+Nodes (4): Requester, list_instances(), open_gitops_pr(), test_inventory_errors_come_back_as_text()
 
 ### Community 13 - "environment"
 Cohesion: 0.15
 Nodes (12): command, environment, volumes, ports, AGENTOS_URL, AGNO_DEBUG, MCP_CONNECT_SECRET, RUNTIME_ENV (+4 more)
 
-### Community 14 - "GuardError"
-Cohesion: 0.05
-Nodes (63): check_team(), Requester, bindings(), main(), _annotations(), _check(), _git(), _has_standard() (+55 more)
+### Community 14 - "propose"
+Cohesion: 0.06
+Nodes (46): check_team(), allowed(), _cache_dir(), DocsError, _excerpt(), read(), search(), _text() (+38 more)
 
 ### Community 15 - "interface"
 Cohesion: 0.22
@@ -277,13 +269,13 @@ Nodes (4): interface, default_prompt, display_name, short_description
 Cohesion: 0.12
 Nodes (15): apiVersion, kind, resourceRules, metadata, name, apiGroups, apiVersions, operations (+7 more)
 
-### Community 19 - "Design: one agent, a short core and a guide per capability"
+### Community 19 - "list_components"
 Cohesion: 0.20
 Nodes (9): Anti-goals, Approaches, Constraints, Design: one agent, a short core and a guide per capability, Goals, Intent and why, Left to the builder, Non-goals (+1 more)
 
-### Community 21 - "default_model"
-Cohesion: 0.20
-Nodes (5): agents/, 1. Find the agent worth building, default_model(), manager_model(), main()
+### Community 21 - "_requester"
+Cohesion: 0.33
+Nodes (4): _requester(), _tools(), list_instances(), open_gitops_pr()
 
 ### Community 25 - "ci.yml"
 Cohesion: 0.18
@@ -317,9 +309,9 @@ Nodes (9): patterns, github-actions, interval, updates, directory, groups, packa
 Cohesion: 0.25
 Nodes (8): name, permissions, runs-on, timeout-minutes, gitleaks, permissions, contents, pull-requests
 
-### Community 38 - "env"
-Cohesion: 0.33
-Nodes (6): GITHUB_TOKEN, PR_BASE, PR_HEAD, PUSH_BEFORE, PUSH_SHA, env
+### Community 38 - "read_docs"
+Cohesion: 0.22
+Nodes (9): read_docs(), ADR-0003: knowledge base with citations, Alternatives, Consequences, Context, First delivery, Implementation (v0.2.0), Premise: demand is random (+1 more)
 
 ### Community 39 - "on"
 Cohesion: 0.40
@@ -329,9 +321,9 @@ Nodes (5): on, pull_request, push, branches, branches
 Cohesion: 0.50
 Nodes (4): name, runs-on, timeout-minutes, commit-identity
 
-### Community 41 - "concurrency"
-Cohesion: 0.67
-Nodes (3): concurrency, cancel-in-progress, group
+### Community 41 - "inventory.py"
+Cohesion: 0.18
+Nodes (6): _azure_id(), _instance(), instances(), _matches(), shared_teams(), _wanted()
 
 ### Community 44 - "ADR-0004: versioned contracts for what crosses ADAP's boundaries"
 Cohesion: 0.40
@@ -366,32 +358,28 @@ Cohesion: 0.14
 Nodes (11): Context boundaries: adap, Acceptance contract, ADAP — Agentic Developer Autonomy Platform, Authorized scope, Constraints, Declared technology decisions, Execution state, Non-goals (+3 more)
 
 ### Community 53 - "AKS cluster"
-Cohesion: 0.13
-Nodes (15): Acionamento, AKS cluster, Ações sujeitas a aprovação, Contexto e fonte de verdade, Decisões condicionais, Entradas e validação inicial, Entregáveis e aceite, Limites operacionais (+7 more)
+Cohesion: 0.07
+Nodes (24): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas, Critérios objetivos de validacao (+16 more)
 
 ### Community 54 - "API Management service"
-Cohesion: 0.13
-Nodes (15): Acionamento, API Management service, Ações sujeitas a aprovação, Contexto e fonte de verdade, Decisões condicionais, Entradas e validação inicial, Entregáveis e aceite, Limites operacionais (+7 more)
+Cohesion: 0.07
+Nodes (24): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas, Critérios objetivos de validacao (+16 more)
 
 ### Community 55 - "Storage Account"
-Cohesion: 0.13
-Nodes (15): Acionamento, Ações sujeitas a aprovação, Contexto e fonte de verdade, Decisões condicionais, Entradas e validação inicial, Entregáveis e aceite, Limites operacionais, Portable resource manifest (+7 more)
+Cohesion: 0.07
+Nodes (24): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas, Critérios objetivos de validacao (+16 more)
 
-### Community 56 - "aks-cluster/SKILL.md"
-Cohesion: 0.24
-Nodes (6): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
+### Community 56 - "Hermes adapter and operational contract"
+Cohesion: 0.33
+Nodes (6): Evolution and recovery, Hermes adapter and operational contract, Layout mapping, Native availability versus capability, Test scope, What changed
 
 ### Community 57 - "Create a New Agent"
 Cohesion: 0.14
 Nodes (12): 0. Select the development runtime, 2. Ground the design in agno docs, 3. Generate the agent file, 4. Register in `app/main.py`, 5. Manifest entry, 6. Reload the selected runtime, 7. Smoke test, 8. If it fails (+4 more)
 
-### Community 58 - "apim-service/SKILL.md"
-Cohesion: 0.24
-Nodes (6): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
-
-### Community 59 - "registry.py"
-Cohesion: 0.09
-Nodes (3): create_knowledge(), build_db_url(), Decision
+### Community 58 - "Prompt mestre — Criar uma pasta operacional inteligente"
+Cohesion: 0.40
+Nodes (4): Contexto da solicitação, Procedimento obrigatório, Prompt mestre — Criar uma pasta operacional inteligente, Regras de qualidade
 
 ### Community 60 - "Writing README SVGs"
 Cohesion: 0.15
@@ -401,29 +389,25 @@ Nodes (13): Build in this order, Choose hand-authored SVG or a layout engine del
 Cohesion: 0.15
 Nodes (9): Project Context Architect, Safe adoption, Project context input, Acceptance, Decision contract, Project Context Architect, Resources, Terminal commands (+1 more)
 
-### Community 62 - "scaffold.py"
-Cohesion: 0.41
-Nodes (8): BlueprintError, get_objects(), get_strings(), safe_inline(), safe_path(), scan_secrets(), text_value(), validate_blueprint()
-
 ### Community 63 - "Project-native hero"
 Cohesion: 0.17
 Nodes (11): Choose a composition mode, Choose how identity and proof meet, Choose typography from the project, Combine title and demonstration, Example translations, One-board hero, Project-native hero, Start from five facts (+3 more)
 
 ### Community 64 - "adap_real.py"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (9): as_requester(), catalog_answer(), docs_answer(), main(), model(), play(), run_scenario(), Scenario (+1 more)
 
-### Community 65 - "schemas.py"
-Cohesion: 0.17
-Nodes (8): bundle_path(), _cache_dir(), fetch(), index(), Kind, load_crds(), load_rgds(), _simple()
+### Community 65 - "tools.py"
+Cohesion: 0.19
+Nodes (11): describe_kind(), _json(), list_kinds(), list_policies(), _trim(), validate_manifests(), Implementation (v0.2.0), 2. The flow, as a requester and as the reviewer (+3 more)
 
 ### Community 66 - "projectmem AI Instructions"
 Cohesion: 0.17
 Nodes (11): Auto-Capture (active), Execution Rules, MANDATORY Triggers — You MUST act on these automatically, Minimal prompt for AI tools (Universal Mode), Pre-commit safety net, projectmem AI Instructions, Rules summary, Start of every session (+3 more)
 
-### Community 67 - "json"
-Cohesion: 0.12
-Nodes (13): allowed(), _cache_dir(), DocsError, _excerpt(), read(), search(), _text(), cache() (+5 more)
+### Community 67 - "Agent Folder Architect"
+Cohesion: 0.50
+Nodes (3): Agent Folder Architect, Entrega esperada, Regras essenciais
 
 ### Community 68 - "private-storage.yaml"
 Cohesion: 0.14
@@ -434,24 +418,24 @@ Cohesion: 0.11
 Nodes (17): adap.io/when-schema-has, apiVersion, kind, resourceRules, metadata, annotations, name, apiGroups (+9 more)
 
 ### Community 70 - "spec"
-Cohesion: 0.12
-Nodes (16): name, name, accessTier, allowBlobPublicAccess, allowSharedKeyAccess, kind, minimumTlsVersion, owner (+8 more)
+Cohesion: 0.06
+Nodes (37): adap.io/public-network-exception, apiVersion, kind, metadata, annotations, name, name, id (+29 more)
 
 ### Community 71 - "spec"
-Cohesion: 0.14
-Nodes (14): enableAzureRBAC, managed, type, enabled, name, aadProfile, agentPoolProfiles, disableLocalAccounts (+6 more)
+Cohesion: 0.05
+Nodes (40): enableAzureRBAC, managed, adap.io/public-network-exception, apiVersion, type, kind, metadata, annotations (+32 more)
 
-### Community 72 - "read_docs"
-Cohesion: 0.29
-Nodes (7): ADR-0003: knowledge base with citations, Alternatives, Consequences, Context, First delivery, Implementation (v0.2.0), Premise: demand is random
+### Community 72 - "yaml"
+Cohesion: 0.24
+Nodes (10): bindings(), main(), load_policies(), index(), _scope(), test_characteristic_policy_binds_only_kinds_with_the_field(), test_cli_prints_yaml_documents(), test_never_binds_core_kubernetes_resources() (+2 more)
 
 ### Community 73 - "spec"
-Cohesion: 0.18
-Nodes (13): name, spec, capacity, name, environment, location, owner, publicNetworkAccess (+5 more)
+Cohesion: 0.07
+Nodes (33): adap.io/public-network-exception, apiVersion, kind, metadata, annotations, name, name, id (+25 more)
 
-### Community 74 - "storage-account/assets/platform/rgd.yaml"
-Cohesion: 0.15
-Nodes (13): adap.io/public-network-exception, apiVersion, kind, metadata, annotations, name, id, template (+5 more)
+### Community 74 - "context.py"
+Cohesion: 0.23
+Nodes (8): adoption_plan(), bullets(), guidance(), load_spec(), main(), render(), main(), show()
 
 ### Community 75 - "Extend an Agent"
 Cohesion: 0.20
@@ -462,12 +446,12 @@ Cohesion: 0.20
 Nodes (10): 0. Read the manual, 1. Docker, 2. Environment, 3. Boot, 4. Prove it, 5. Connect the AgentOS UI, 6. Build their first agent, 7. Make it yours (+2 more)
 
 ### Community 77 - "ADAP: entry point for coding agents"
-Cohesion: 0.22
-Nodes (9): ADAP: entry point for coding agents, First use in a fresh clone, Folder map (one responsibility per folder), graphify, How to extend what ADAP serves, How to verify, projectmem, Rules (+1 more)
+Cohesion: 0.25
+Nodes (8): ADAP: entry point for coding agents, First use in a fresh clone, Folder map (one responsibility per folder), graphify, How to verify, projectmem, Rules, Tools and when to use each
 
 ### Community 78 - "Fluxo obrigatorio"
-Cohesion: 0.15
-Nodes (12): 1. Entender a capacidade e o local, 2. Entrevista orientada a lacunas, 3. Projetar estrutura minima + extensoes contextualizadas, 4. Gerar blueprint rastreavel, 5. Criar sem destruir, 6. Provar o funcionamento, 7. Congelar o que foi aprovado, 8. Evoluir sem acumular lixo (+4 more)
+Cohesion: 0.22
+Nodes (9): 1. Entender a capacidade e o local, 2. Entrevista orientada a lacunas, 3. Projetar estrutura minima + extensoes contextualizadas, 4. Gerar blueprint rastreavel, 5. Criar sem destruir, 6. Provar o funcionamento, 7. Congelar o que foi aprovado, 8. Evoluir sem acumular lixo (+1 more)
 
 ### Community 79 - "Portas de qualidade para pasta operacional"
 Cohesion: 0.25
@@ -501,37 +485,37 @@ Nodes (7): Accessibility and trust, Asset strategy, Avoid fragile SVG features, 
 Cohesion: 0.29
 Nodes (6): Ask once, without pressure, Eligibility gate, Optional showcase contribution, Prepare the proposal, Publish only with explicit approval, Target file and asset rules (strict)
 
-### Community 88 - "storage-account/SKILL.md"
-Cohesion: 0.24
-Nodes (6): Exemplos e calibração, Índice da caixa de ferramentas, Notas e aprendizado operacional, Registros reais, Critérios objetivos de validacao, Protocolo de execução
+### Community 88 - "re"
+Cohesion: 0.22
+Nodes (6): _files(), find(), ids(), _load(), _newest(), overview()
 
-### Community 89 - "_requester"
+### Community 89 - "guard.py"
+Cohesion: 0.29
+Nodes (6): allowed_group(), _matches(), _policy_errors(), _schema_has(), unknown_fields(), Kind
+
+### Community 90 - "adap-agentic — plan"
 Cohesion: 0.33
-Nodes (4): _requester(), _tools(), list_instances(), open_gitops_pr()
-
-### Community 90 - "spec"
-Cohesion: 0.25
-Nodes (8): apiVersion, kind, spec, environment, location, redundancy, schema, team
+Nodes (5): adap-agentic — plan, Ideas, Next, Shipped, Someday / maybe
 
 ### Community 91 - "Plan: ADAP core on Agno (v0.1.0)"
 Cohesion: 0.29
 Nodes (7): Phase 0: decision and context, Phase 1: requests as data (`adap/catalog.py`), Phase 2: locked output (`adap/gitops.py`), Phase 3: agent (`adap/tools.py`, `agents/adap.py`, `app/main.py`), Phase 4: initial plugins (agent-folder-architect, hermes layout), Phase 5: wrap-up, Plan: ADAP core on Agno (v0.1.0)
 
-### Community 93 - "json"
+### Community 93 - "test_guides.py"
 Cohesion: 0.10
-Nodes (18): standard(), describe_kind(), _json(), list_instances(), list_kinds(), list_policies(), open_gitops_pr(), read_docs() (+10 more)
+Nodes (12): _description(), _folders(), GuideError, index(), read(), root(), test_a_guide_without_a_description_is_refused(), test_read_gives_any_guide_golden_paths_included() (+4 more)
 
-### Community 94 - "architect.py"
-Cohesion: 0.27
-Nodes (5): main(), mapped(), render(), rewrite(), validate()
+### Community 94 - "ADR-0002: policy lock at the output, not a request catalog"
+Cohesion: 0.40
+Nodes (5): ADR-0002: policy lock at the output, not a request catalog, Alternatives, Consequences, Context, Decision
 
 ### Community 95 - "test_contracts.py"
-Cohesion: 0.21
-Nodes (9): errors(), standards(), test_a_choice_may_cite_a_platform_ecosystem_component(), test_a_choice_may_cite_a_platform_policy_by_name(), test_broken_note_is_never_half_read(), test_contract_files_are_valid_schemas(), test_note_makes_a_house_standard_and_drops_the_label(), test_repo_standards_follow_the_contract() (+1 more)
+Cohesion: 0.11
+Nodes (13): errors(), standard(), standard_path(), _validator(), standards(), test_a_choice_may_cite_a_platform_ecosystem_component(), test_a_choice_may_cite_a_platform_policy_by_name(), test_broken_note_is_never_half_read() (+5 more)
 
-### Community 96 - "file_content"
-Cohesion: 0.22
-Nodes (4): bullets(), create_folder(), file_content(), TestFolderScaffold
+### Community 96 - "json"
+Cohesion: 0.09
+Nodes (21): main(), mapped(), render(), rewrite(), validate(), BlueprintError, bullets(), create_folder() (+13 more)
 
 ### Community 97 - "README content architecture"
 Cohesion: 0.33
@@ -541,33 +525,29 @@ Nodes (5): Editing rules, Plain-language sequence, README content architecture, 
 Cohesion: 0.33
 Nodes (6): Chroma-key subject brief, Composition rules, Hybrid SVG composition, Output contract, Production sequence, Validation
 
-### Community 99 - "template"
-Cohesion: 0.33
-Nodes (6): adap.io/public-network-exception, annotations, template, apiVersion, kind, metadata
+### Community 99 - "read_guide"
+Cohesion: 0.17
+Nodes (11): read_guide(), How to extend what ADAP serves, ADR-0011: one agent delivers every part, with a short core and a guide per capability, Alternatives, Consequences, Context, Decision, What this replaces (+3 more)
 
-### Community 100 - "schema"
-Cohesion: 0.33
-Nodes (6): id, apiVersion, kind, spec, resources, schema
+### Community 100 - "default_model"
+Cohesion: 0.20
+Nodes (5): agents/, 1. Find the agent worth building, default_model(), manager_model(), main()
 
-### Community 101 - "spec"
+### Community 101 - "Task 1: The map says whether ADAP delivers it today"
 Cohesion: 0.33
-Nodes (6): spec, environment, location, nodeCount, team, vmSize
+Nodes (4): Task 1: The map says whether ADAP delivers it today, test_a_service_is_delivered_whole_with_its_repository_and_pipelines(), test_the_overview_lists_every_domain_and_a_query_gives_the_details(), test_what_the_platform_shares_is_referenced_not_created_again()
 
-### Community 102 - "template"
+### Community 102 - "env"
 Cohesion: 0.33
-Nodes (6): adap.io/public-network-exception, annotations, template, apiVersion, kind, metadata
+Nodes (6): GITHUB_TOKEN, PR_BASE, PR_HEAD, PUSH_BEFORE, PUSH_SHA, env
 
-### Community 103 - "schema"
-Cohesion: 0.33
-Nodes (6): id, apiVersion, kind, spec, resources, schema
+### Community 103 - "concurrency"
+Cohesion: 0.67
+Nodes (3): concurrency, cancel-in-progress, group
 
 ### Community 104 - "Runbook: ADAP end to end"
-Cohesion: 0.14
-Nodes (11): 1. AgentOS with Postgres, 3. Authorization per team (ADR-0007), 4. Real-model evals, 5. Cluster: policies and golden paths, Evidence (2026-12-11), Limits found, Prerequisites, Runbook: ADAP end to end (+3 more)
-
-### Community 105 - "tags"
-Cohesion: 0.50
-Nodes (4): tags, environment, managed-by, team
+Cohesion: 0.17
+Nodes (10): 1. AgentOS with Postgres, 3. Authorization per team (ADR-0007), 4. Real-model evals, 5. Cluster: policies and golden paths, Evidence (2026-12-11), Limits found, Prerequisites, Runbook: ADAP end to end (+2 more)
 
 ### Community 106 - "Deploy the Platform"
 Cohesion: 0.40
@@ -577,10 +557,6 @@ Nodes (5): 1. Prepare, 2. Choose first deployment or update, 3. Complete authent
 Cohesion: 0.29
 Nodes (6): Project Map - adap-agentic, Project purpose, Relationships, Stack, Structure, Suggested first reads
 
-### Community 108 - "Pendências e suposições declaradas"
-Cohesion: 0.50
-Nodes (3): Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas
-
 ### Community 109 - "Scaling guidance"
 Cohesion: 0.50
 Nodes (4): Initial deployment, Optional multi-replica architecture, Scaling guidance, Verify before increasing replicas
@@ -589,25 +565,13 @@ Nodes (4): Initial deployment, Optional multi-replica architecture, Scaling guid
 Cohesion: 0.50
 Nodes (3): Checklist, Summary, Type of change
 
-### Community 111 - "tags"
-Cohesion: 0.50
-Nodes (4): tags, environment, managed-by, team
-
-### Community 112 - "Pendências e suposições declaradas"
-Cohesion: 0.50
-Nodes (3): Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas
-
-### Community 113 - "Pendências e suposições declaradas"
-Cohesion: 0.50
-Nodes (3): Informacoes pendentes, Pendências e suposições declaradas, Suposicoes não verificadas
-
 ### Community 114 - "resourceRules"
 Cohesion: 0.11
 Nodes (17): adap.io/when-schema-has, apiVersion, kind, resourceRules, metadata, annotations, name, apiGroups (+9 more)
 
-### Community 116 - "re"
-Cohesion: 0.27
-Nodes (4): load_blueprint(), main(), main(), validate_folder()
+### Community 116 - "Guia de adaptacao por contexto"
+Cohesion: 0.33
+Nodes (5): Classificar antes de escolher arquivos, Fontes de verdade e conflitos, Guia de adaptacao por contexto, Matriz para selecionar arquivos, Permissoes e dados
 
 ### Community 120 - "resourceRules"
 Cohesion: 0.11
@@ -645,14 +609,6 @@ Nodes (4): ADR-0006: the GitOps repository is the catalog, Consequences, Context
 Cohesion: 0.14
 Nodes (7): create_adap(), create_learning(), ADR-0005: structure of the ADAP agent on Agno, Consequences, Context, Decision, test_with_memory_on_the_model_sees_only_the_adap_tools_and_the_memory_tools()
 
-### Community 129 - "aks-cluster/assets/platform/rgd.yaml"
-Cohesion: 0.40
-Nodes (4): apiVersion, kind, metadata, name
-
-### Community 130 - "apim-service/assets/platform/rgd.yaml"
-Cohesion: 0.40
-Nodes (4): apiVersion, kind, metadata, name
-
 ### Community 131 - "armId"
 Cohesion: 0.40
 Nodes (5): armId, subnet, virtualNetwork, reference, reference
@@ -662,20 +618,16 @@ Cohesion: 0.40
 Nodes (5): ADR-0001: agent free inside, locked at the output, Consequences, Context, Decision, Rejected alternatives
 
 ### Community 133 - "README.md"
-Cohesion: 0.18
-Nodes (8): contracts/, Create or change a golden path, plugins/, First session, How it works, License, Verify, What the base includes
+Cohesion: 0.20
+Nodes (7): contracts/, platform/, First session, How it works, License, Verify, What the base includes
 
 ### Community 134 - "test_agent.py"
-Cohesion: 0.15
-Nodes (13): as_requester(), confirmed_write(), fake_model(), answer(), listed(), system_prompt(), test_confirmed_write_simulates_without_gitops_credentials(), test_memory_belongs_to_one_requester() (+5 more)
-
-### Community 135 - "context.py"
-Cohesion: 0.36
-Nodes (6): adoption_plan(), bullets(), guidance(), load_spec(), main(), render()
+Cohesion: 0.11
+Nodes (17): as_requester(), confirmed_write(), fake_model(), answer(), listed(), system_prompt(), test_composition(), test_confirmed_write_simulates_without_gitops_credentials() (+9 more)
 
 ### Community 136 - "components"
 Cohesion: 0.14
-Nodes (13): components, delivery, id, kinds, name, needs, outside, per (+5 more)
+Nodes (13): components, delivery, id, kinds, name, needs, per, what (+5 more)
 
 ### Community 138 - "ADR-0010: what a platform team shares is readable by every requester, with its Azure id"
 Cohesion: 0.40
@@ -691,23 +643,23 @@ Nodes (4): uv, agno-docs, context7, projectmem
 
 ### Community 142 - "components"
 Cohesion: 0.14
-Nodes (13): components, delivery, id, kinds, name, needs, outside, per (+5 more)
+Nodes (13): components, delivery, id, kinds, name, needs, per, what (+5 more)
 
 ### Community 144 - "components"
 Cohesion: 0.14
-Nodes (13): components, delivery, id, kinds, name, needs, outside, per (+5 more)
+Nodes (13): components, delivery, id, kinds, name, needs, per, what (+5 more)
 
 ### Community 145 - "components"
 Cohesion: 0.14
-Nodes (13): components, delivery, id, kinds, name, needs, outside, per (+5 more)
+Nodes (13): components, delivery, id, kinds, name, needs, per, what (+5 more)
 
 ### Community 146 - "components"
 Cohesion: 0.14
-Nodes (13): components, delivery, id, kinds, name, needs, outside, per (+5 more)
+Nodes (13): components, delivery, id, kinds, name, needs, per, what (+5 more)
 
 ### Community 148 - "components"
 Cohesion: 0.14
-Nodes (13): components, delivery, id, kinds, name, needs, outside, per (+5 more)
+Nodes (13): components, delivery, id, kinds, name, needs, per, what (+5 more)
 
 ### Community 149 - "components"
 Cohesion: 0.15
@@ -719,71 +671,71 @@ Nodes (12): components, delivery, id, kinds, name, needs, per, what (+4 more)
 
 ### Community 152 - "components"
 Cohesion: 0.18
-Nodes (10): components, delivery, id, name, needs, outside, per, what (+2 more)
+Nodes (10): components, delivery, id, name, needs, per, what, why (+2 more)
 
 ### Community 153 - "components"
 Cohesion: 0.18
-Nodes (10): components, delivery, id, name, needs, outside, per, what (+2 more)
+Nodes (10): components, delivery, id, name, needs, per, what, why (+2 more)
 
 ### Community 154 - "conventions.yaml"
 Cohesion: 0.25
 Nodes (7): environments, naming, notes, pattern, regions, brazilsouth, eastus2
 
-### Community 156 - "ADR-0002: policy lock at the output, not a request catalog"
-Cohesion: 0.40
-Nodes (5): ADR-0002: policy lock at the output, not a request catalog, Alternatives, Consequences, Context, Decision
+### Community 155 - "test_guard.py"
+Cohesion: 0.16
+Nodes (13): check(), _fill(), storage(), test_characteristic_policies_skip_types_without_the_field(), test_global_location_is_accepted(), test_golden_paths_become_kro_types(), test_policy_with_missing_field_fails_closed(), test_private_storage_passes_and_a_public_one_does_not() (+5 more)
 
 ### Community 157 - "ADR-0008: the platform ecosystem is knowledge the agent starts with"
 Cohesion: 0.40
 Nodes (5): ADR-0008: the platform ecosystem is knowledge the agent starts with, Alternatives, Consequences, Context, Decision
 
 ### Community 159 - "test_inventory.py"
-Cohesion: 0.07
-Nodes (26): _azure_id(), _instance(), instances(), _matches(), shared_teams(), _wanted(), github_fake(), platform() (+18 more)
+Cohesion: 0.10
+Nodes (20): github_fake(), platform(), read(), test_a_shared_team_can_be_asked_for_and_shows_only_what_it_shares(), test_a_team_that_is_not_shared_stays_hidden_even_with_the_annotation(), test_a_verified_requester_only_sees_their_own_teams(), test_filters_by_team_and_kind(), test_kind_filter_matches_part_of_the_kind() (+12 more)
 
-### Community 160 - "Guia de adaptacao por contexto"
-Cohesion: 0.33
-Nodes (5): Classificar antes de escolher arquivos, Fontes de verdade e conflitos, Guia de adaptacao por contexto, Matriz para selecionar arquivos, Permissoes e dados
-
-### Community 161 - "The design"
-Cohesion: 0.33
-Nodes (6): 1. Where a rule lives, 2. The core, 4. The first guide: `new-service`, 5. Shared resources, 7. Records, The design
+### Community 160 - "schemas.py"
+Cohesion: 0.16
+Nodes (7): bundle_path(), _cache_dir(), fetch(), load_crds(), load_rgds(), _simple(), kinds()
 
 ### Community 162 - "ADR-0009: a new service is delivered whole, repository and pipeline included"
 Cohesion: 0.40
 Nodes (5): ADR-0009: a new service is delivered whole, repository and pipeline included, Alternatives, Consequences, Context, Decision
 
-### Community 163 - "adap-agentic — plan"
-Cohesion: 0.29
-Nodes (6): Active plans, adap-agentic — plan, Ideas, Next, Shipped, Someday / maybe
+### Community 165 - "list_components"
+Cohesion: 0.18
+Nodes (11): list_components(), 1. Where a rule lives, 2. The core, 4. The first guide: `new-service`, 5. Shared resources, 6. The map, 7. Records, 8. Proof (+3 more)
 
-### Community 164 - "Agent Folder Architect"
-Cohesion: 0.33
-Nodes (6): Agent Folder Architect, Commands through the terminal tool, Persistent routing contract, Pitfalls and stop conditions, Procedure, Verification and resources
+### Community 167 - "test_ecosystem.py"
+Cohesion: 0.15
+Nodes (10): load(), folder(), test_a_file_that_breaks_the_contract_is_refused(), test_an_organization_adds_its_own_components_outside_this_repository(), test_delivery_says_whether_adap_delivers_it_today(), test_every_component_adap_delivers_is_made_of_types_it_can_propose(), test_it_is_knowledge_not_templates(), test_the_core_covers_the_platform_and_follows_its_contract() (+2 more)
 
-### Community 165 - "8. Proof"
+### Community 168 - "Review Focus"
+Cohesion: 0.15
+Nodes (12): Global Constraints, Not verified by this plan, One agent, short core and capability guides: implementation plan, Review Focus, Task 0: Branch and plan, Task 2: Reading a guide, Task 3: The first guide, `new-service`, Task 4: The short core (+4 more)
+
+### Community 169 - "Contrato de blueprint — versão 1.0"
 Cohesion: 0.33
-Nodes (4): 8. Proof, test_composition(), test_the_prompt_says_a_new_service_is_delivered_whole(), test_the_prompt_says_to_point_at_what_is_shared_by_the_id_the_catalog_gives()
+Nodes (6): Campos, Contrato de blueprint — versão 1.0, Exemplos e testes, Hermes adapter, Recomendacoes de desenho, Regras de path / overwrite
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `uv`, `AgentOS`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1137 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1186 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **27 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
-- **Are the 22 inferred relationships involving `GuardError` (e.g. with `list_instances()` and `open_gitops_pr()`) actually correct?**
-  _`GuardError` has 22 INFERRED edges - model-reasoned connections that need verification._
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Are the 13 inferred relationships involving `GuardError` (e.g. with `test_house_standard_choice_needs_a_note()` and `test_a_shared_team_is_readable_by_others_but_never_written_for()`) actually correct?**
+  _`GuardError` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `agent-folder-architect/SKILL.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
-- **Why does `commit-identity` connect `commit-identity` to `ci.yml`, `with`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `aws.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.062146892655367235 - nodes in this community are weakly interconnected._
-- **Why does `AgentOS: The self-driving agent platform` connect `AgentOS: The self-driving agent platform` to `agno-template-readme.md`?**
+  _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
+- **Why does `The design` connect `list_components` to `tools.py`, `list_components`?**
   _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Should `render_motion_gif.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.10782241014799154 - nodes in this community are weakly interconnected._
+- **Why does `manifest` connect `manifest` to `agno-template-readme.md`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._

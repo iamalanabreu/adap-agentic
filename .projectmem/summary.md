@@ -13,8 +13,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...2 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- ADR-0003: policies by characteristic (adap.io/when-schema-has); read_docs on fixed official domains; every PR choice cites its source; house notes only after a reviewed PR [docs/adr/0003-knowledge-base-with-citations.md]
+- ...3 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - ADR-0004: versioned contracts in contracts/ (proposal.schema.json, standard.schema.json); open_gitops_pr takes the request as data [docs/adr/0004-versioned-contracts.md]
 - ADR-0005: one factory create_adap(); prompt in instructions.md; ADAP_MODEL env; open_gitops_pr pauses for human approval (requires_confirmation_tools); tool_call_limit 40; no skills= (LocalSkills can run scripts) [docs/adr/0005-agent-structure.md]
 - English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
@@ -29,40 +28,41 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Owner accepted ADR-0009 (a new service is delivered whole, repository and pipeline included; knowledge only for now) on 2026-12-12 and asked for PR #18 to be merged into main. [docs/adr/0009-a-service-is-delivered-whole.md]
 - ADR-0010 (proposed): a resource is shared when its team is in ADAP_SHARED_TEAMS and its manifest carries adap.io/azure-id; every requester may list it with that id through list_instances. Reading only: the write stays limited to the requester's teams. [adap/inventory.py]
 - Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
+- ADR-0011 (proposed): one agent delivers every part, no platform/service team named. Core prompt = only universal rules; a capability = guide in plugins/ read with read_guide (first: new-service). Map delivery is adap|not-yet|never + why. Approval is GitHub's. [agents/adap/instructions.md]
 
 ## Notes
-- New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
-- New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
-- Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
-- New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
-- New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
-- Merge: Merge pull request #17 from iamalanabreu/claude/adr-0008-ecosystem
 - New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
 - Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
 - New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
 - Merge: Merge pull request #19 from iamalanabreu/claude/adr-0010-shared-platform-resources
+- New feature: feat(ecosystem): say whether ADAP delivers a component today, not who else does [adap/ecosystem.py]
+- New feature: feat(tools): read a capability guide on demand [adap/guides.py]
+- New feature: feat(tools): read a capability guide on demand [adap/guides.py]
+- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
+- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
+- New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
 
 ## Key files
 - `agents/adap/instructions.md`
-- `adap/inventory.py`
 - `adap/tools.py`
+- `adap/inventory.py`
 - `evals/adap_real.py`
 - `AGENTS.md`
-- `adap/gitops.py`
-- `README.md`
-- `adap/README.md`
 - `tests/test_agent.py`
+- `adap/gitops.py`
+- `adap/README.md`
+- `README.md`
 - `docs/context/adap/context.json`
 - `docs/context/adap/CONTEXT.md`
 - `tests/test_gitops.py`
-- `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
+- `graphify-out/graph.json`
 - `contracts/proposal.schema.json`
 - `docs/e2e.md`
+- `agents/adap/__init__.py`
 - `docs/adr/0009-a-service-is-delivered-whole.md`
+- `knowledge/ecosystem/application.yaml`
 - `docs/adr/0005-agent-structure.md`
-- `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `tests/test_inventory.py`
 
 ## Open questions
 - None logged yet.
