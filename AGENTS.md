@@ -16,7 +16,9 @@ waits for approval ([ADR-0006](docs/adr/0006-gitops-repo-is-the-catalog.md)). It
 requester only for the teams in their verified identity token
 ([ADR-0007](docs/adr/0007-team-authorization.md)). It starts with a map of the platform's
 ecosystem: the components that exist, how they are named and which ones it delivers
-([ADR-0008](docs/adr/0008-platform-ecosystem-as-knowledge.md)). What was not validated is in
+([ADR-0008](docs/adr/0008-platform-ecosystem-as-knowledge.md)). It treats a new service as one
+delivery, repository and pipeline included, and hands over the parts it cannot write yet
+([ADR-0009](docs/adr/0009-a-service-is-delivered-whole.md)). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 

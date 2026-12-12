@@ -27,7 +27,8 @@ Direction: ADAP replaces a Backstage-style IDP for resource delivery. It already
 
 ## Someday / maybe
 
-- Repo/app/pipeline scaffolding (D04, needs a declarative GitHub controller)
+- Repository automation (D04): a platform automation that creates the GitHub repository from a merged request, and the request's format (ADR-0009 decided the direction)
+- Shared platform resources (gateway, cluster, registry) readable in the catalog by any requester
 - Compliance scorecards: policies run against the catalog
 - Private variants of the golden paths (D12)
 
@@ -37,3 +38,4 @@ _Move completed plans here so the top stays about the future._
 - [x] (2026-12-12, accepted and merged) ADR-0006 catalog: the GitOps repo (`instances/<team>/`) is the catalog; ownership labels (`adap.io/team`, `adap.io/requested-by`, `adap.io/pr`) enforced by a CEL policy; read-only tool `list_instances(team, kind?)`. Scope change via project-context-architect first
 - [x] (2026-12-12, accepted and merged) ADR-0007 identity and authorization per team (D08): teams from a claim of the verified token; the write and the inventory refuse another team; who asked recorded in the PR and in an annotation; CODEOWNERS per `instances/<team>/` documented in docs/e2e.md. Left: real identity provider, admin role for the platform team
 - [x] (2026-12-12, accepted and merged) ADR-0008 platform ecosystem as knowledge: `knowledge/ecosystem/` (70 components, 44 delivered by ADAP), contract, `list_components`, source `platform ecosystem`, private overlay by `ADAP_ECOSYSTEM_EXTRA`. Left: naming policy, a kro golden path for application workloads, house standards per component
+- [x] (2026-12-12, accepted and merged) ADR-0009 a new service is delivered whole: repository and pipeline are part of the delivery, on GitHub, by a request in the GitOps repository plus a platform automation; knowledge only for now (ecosystem map and prompt), no new tool or schema

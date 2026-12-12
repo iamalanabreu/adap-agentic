@@ -2,10 +2,10 @@ domain: delivery
 title: Repositories and delivery
 components:
   - id: source-repository
-    what: One repository per domain API, per adapter and for the frontend; shared libraries have their own.
+    what: GitHub repository of a domain API, an adapter, the frontend or a shared library, one each, created from the organization's standard for that kind of code with its pipelines already working. Part of every new service.
     per: service or library
     delivery: outside
-    outside: Repository scaffolding is out of ADAP's scope for now; the platform team creates the repository.
+    outside: The platform team creates it for now, from what the request says (name, kind of service, team). The decided path is a request in the GitOps repository that a platform automation turns into the repository after the merge; that automation does not exist yet.
   - id: package-feed
     what: Feed of the shared backend and frontend packages.
     per: organization
@@ -23,23 +23,23 @@ components:
     delivery: outside
     outside: Created by the platform team; its pipeline publishes the definitions.
   - id: ci-pipeline
-    what: Build, tests, image and push to the container registry.
+    what: GitHub Actions workflow that comes with the repository - build, tests, image and push to the container registry, signed in with a federated identity instead of a stored secret.
     name: <repository>-ci
     per: repository
     needs: [source-repository, container-registry, pipeline-identity]
     delivery: outside
-    outside: Lives in each repository; pipeline scaffolding is out of ADAP's scope for now.
+    outside: Comes with the repository from the organization's standard. ADAP delivers what it signs in with - the identity, the federated credential and the role assignment.
   - id: cd-pipeline
-    what: Delivery of infrastructure, GitOps sync and gateway definitions.
+    what: GitHub Actions workflow that delivers a new version - GitOps sync and gateway definitions.
     name: <repository>-cd
     per: repository
     needs: [gitops-repository, pipeline-identity]
     delivery: outside
-    outside: Lives in each repository; with ADAP, infrastructure changes arrive as pull requests in the GitOps repository instead.
+    outside: Comes with the repository from the organization's standard. Infrastructure does not go through it - with ADAP it arrives as pull requests in the GitOps repository.
   - id: pipeline-identity
-    what: What a pipeline uses to reach an environment - variables, service connections and the identity behind them.
+    what: What a pipeline uses to reach an environment - its variables and the federated identity behind them.
     name: sc-<app>-<env>
     per: environment
     needs: [app-registration, federated-credential, role-assignment]
     delivery: outside
-    outside: The connection is configured in the pipeline platform by the platform team; ADAP delivers the identity, the federated credential and the role assignment it needs.
+    outside: The environment is configured in GitHub by the platform team; ADAP delivers the identity, the federated credential and the role assignment it needs.

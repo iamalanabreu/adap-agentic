@@ -6,6 +6,7 @@ _Last updated: 2026-12-12_
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
+- [DONE] #0004 Prompt line "ask once for its Azure resource id" made the agent hold back a Redis proposal to ask for subnet and DNS ids [agents/adap/instructions.md] (fixed)
 - [DONE] #0003 list_instances' team filter never reached the model: Agno reserves the tool parameter name `team` and hides it [adap/tools.py] (fixed)
 - [DONE] #0002 Real-model evals (gateway model): redis-without-golden-path and private-storage-without-standard do not open the PR after confirmation; model also called nonexistent memory_search [evals/adap_real.py] (fixed)
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
@@ -24,9 +25,10 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0007 (proposed): the requester's teams come from a claim of the token AgentOS verified (run authorization context, ADAP_TEAMS_CLAIM, default `teams`); open_gitops_pr and list_instances only serve those teams; create_adap fails closed without an identity unless authorization=False. [agents/adap/__init__.py]
 - ADR-0008 (proposed): the platform ecosystem is knowledge, not templates: knowledge/ecosystem/ maps components by domain (types, name pattern, needs, delivery adap|outside), read by list_components and citable as source `platform ecosystem`; organization-specific components live in a private... [knowledge/ecosystem/]
 - Owner accepted ADR-0006 (GitOps repo is the catalog), ADR-0007 (teams from the verified identity) and ADR-0008 (platform ecosystem as knowledge) on 2026-12-12 and asked for PRs #15, #16 and #17 to be merged into main. [docs/adr/]
+- ADR-0009 (proposed): a new service is delivered whole; repository and pipeline are on GitHub, by a request in the GitOps repo applied by a platform automation. Knowledge only for now (ecosystem map and prompt): no template schema, request type, tool or automation until real requests shape them. [docs/adr/0009-a-service-is-delivered-whole.md]
+- Owner accepted ADR-0009 (a new service is delivered whole, repository and pipeline included; knowledge only for now) on 2026-12-12 and asked for PR #18 to be merged into main. [docs/adr/0009-a-service-is-delivered-whole.md]
 
 ## Notes
-- InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
 - events.jsonl must stay versioned: summary.md is rebuilt from it
 - Merge: Merge pull request #14 from iamalanabreu/claude/project-thread-hhtj3w
 - New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
@@ -36,28 +38,29 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
 - New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
 - Merge: Merge pull request #17 from iamalanabreu/claude/adr-0008-ecosystem
+- New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
 
 ## Key files
+- `agents/adap/instructions.md`
 - `adap/inventory.py`
 - `adap/tools.py`
-- `agents/adap/instructions.md`
-- `adap/gitops.py`
 - `AGENTS.md`
+- `adap/gitops.py`
 - `evals/adap_real.py`
 - `adap/README.md`
 - `README.md`
-- `tests/test_gitops.py`
-- `contracts/proposal.schema.json`
-- `docs/adr/0005-agent-structure.md`
 - `tests/test_agent.py`
-- `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `tests/test_inventory.py`
+- `tests/test_gitops.py`
 - `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
-- `tests/test_contracts.py`
-- `adap/bindings.py`
+- `contracts/proposal.schema.json`
 - `docs/e2e.md`
-- `agents/adap/__init__.py`
+- `docs/adr/0009-a-service-is-delivered-whole.md`
+- `docs/adr/0005-agent-structure.md`
+- `docs/adr/0006-gitops-repo-is-the-catalog.md`
+- `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
+- `tests/test_inventory.py`
 
 ## Open questions
 - None logged yet.

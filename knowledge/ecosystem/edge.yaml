@@ -20,7 +20,7 @@ components:
     delivery: outside
     outside: The pinned Azure Service Operator has no type for static web apps; the platform team creates them with its infrastructure-as-code.
   - id: api-gateway
-    what: API gateway. One external (for the web and mobile backends-for-frontends) and one internal per environment.
+    what: API gateway. One external (for the web and mobile backends-for-frontends) and one internal per environment. Shared and owned by the platform team - a team's API, backend or product goes into the existing gateway, referenced by its Azure resource id, and does not create another one.
     kinds:
       - {group: kro.run, kind: ApimService}
       - {group: apimanagement.azure.com, kind: Service}

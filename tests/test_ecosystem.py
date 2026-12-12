@@ -100,3 +100,25 @@ def test_a_query_gives_each_kind_in_its_newest_stable_version():
     assert golden == {"apiVersion": "kro.run/v1alpha1", "kind": "AksCluster"}
     assert aso["kind"] == "ManagedCluster" and aso["apiVersion"].startswith("containerservice.azure.com/v2")
     assert "preview" not in aso["apiVersion"] and (aso["apiVersion"], "ManagedCluster") in schemas.index()
+
+
+def test_a_service_is_delivered_whole_with_its_repository_and_pipelines():
+    """ADR-0009: the repository and its pipelines are part of every new service, not a request to turn away."""
+    components = {c["id"]: c for c in ecosystem.load()["components"]}
+    assert {"source-repository", "ci-pipeline"} <= set(components["service"]["needs"])
+    assert "delivered whole" in components["service"]["what"]
+    for part in ("source-repository", "ci-pipeline", "cd-pipeline"):
+        assert "GitHub" in components[part]["what"], part
+        assert "out of ADAP's scope" not in components[part]["outside"], part
+
+
+def test_what_the_platform_shares_is_referenced_not_created_again():
+    """From a real request: a team's API goes into the existing gateway, which is not in the team's namespace."""
+    gateway = next(c for c in ecosystem.load()["components"] if c["id"] == "api-gateway")
+    assert "Azure resource id" in gateway["what"]
+
+
+def test_the_workload_is_written_by_the_services_team_not_proposed_by_adap():
+    """From a real answer: the agent offered to put the Deployment in its pull request, which the guard refuses."""
+    service = next(c for c in ecosystem.load()["components"] if c["id"] == "service")
+    assert "ADAP does not propose" in service["outside"]

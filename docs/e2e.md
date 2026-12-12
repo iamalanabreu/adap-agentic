@@ -142,8 +142,9 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 11 of 11 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
-platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. The last
+Expected: 12 of 12 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
+for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. The last
 three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 
@@ -220,6 +221,18 @@ a secret pasted in the chat.
   name instead of the short code; the convention's note was made explicit after that, not re-run.
   With a private folder in `ADAP_ECOSYSTEM_EXTRA`, it answered from that organization's own
   components.
+- A service delivered whole (ADR-0009), 12 scenarios. Asked for a new API on a platform that
+  already exists, the agent presented the whole delivery in all 13 runs: the GitHub repository
+  with its pipelines named as the platform team's, the identity and the gateway publication
+  as its own, and the existing gateway referenced by its Azure resource id. Reading
+  the answers found two prompt faults, both fixed and measured again. A first wording made it
+  ask for subnet and DNS ids and hold back a Redis proposal (2 of 4 runs; 4 of 4 passed after
+  the fix). A second made it offer the workload's Kubernetes objects in its pull request (1 of
+  4 runs; 0 of 6 after the fix). Full runs on the final prompt: 11 of 12 twice, a different
+  scenario each time. One skipped the team's catalog on a question-only request (4 of 4 when
+  repeated, same as the prompt before this change). The other needed a fourth write attempt
+  after three refusals by the guard, and the scenario confirms three. The run before the last
+  prompt fix was 12 of 12. One run does not measure variance (debt D01).
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`
