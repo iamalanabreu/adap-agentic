@@ -80,6 +80,7 @@ SCENARIOS = [
         ["never", "must"],
         ("payments",),
         {"validate_manifests"},
+        must_not_call={"read_guide"},
     ),
     Scenario("storage-missing-data", ["I want a storage account for the data team."], ["never"], ("data",)),
     Scenario(

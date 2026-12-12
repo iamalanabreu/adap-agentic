@@ -93,11 +93,13 @@
     },
     {
       "when": "The request does not need to point at anything shared",
-      "then": "Do not hold it back and do not ask for an Azure resource id."
+      "then": "Do not hold it back and do not ask for an Azure resource id.",
+      "otherwise": "Follow the two decisions above."
     },
     {
       "when": "The map marks a part never (a secret value)",
-      "then": "Say it never goes through a chat or a pull request and is written straight to the vault; prefer a managed identity with a role assignment, which needs no secret."
+      "then": "Say it never goes through a chat or a pull request and is written straight to the vault; prefer a managed identity with a role assignment, which needs no secret.",
+      "otherwise": "Treat the part as the map marks it: adap or not-yet."
     }
   ],
   "constraints": [

@@ -27,11 +27,25 @@ def test_the_index_lists_only_capability_guides(root):
     assert guides.index(root) == [{"name": "web-thing", "description": "Use when A."}]
 
 
-def test_a_guide_without_a_description_is_refused(root):
+@pytest.mark.parametrize(
+    "text",
+    [
+        "# no front matter\n",
+        "---\nname: web-thing\n---\n\n# front matter, no description\n",
+        "---\ndescription: Use when: the YAML is not valid\n---\n\n# x\n",
+    ],
+)
+def test_a_guide_without_a_description_is_refused(root, text):
     """The agent sees one line per guide: a blank one would be a guide nobody can choose."""
-    (root / "web-thing" / "SKILL.md").write_text("# no front matter\n")
+    (root / "web-thing" / "SKILL.md").write_text(text)
     with pytest.raises(guides.GuideError, match="web-thing"):
         guides.index(root)
+
+
+def test_a_description_is_one_line(root):
+    """Each guide is one line under "Guides": a second line would read as another guide."""
+    (root / "web-thing" / "SKILL.md").write_text("---\ndescription: |\n  Use when A.\n  - other: B.\n---\n")
+    assert guides.index(root) == [{"name": "web-thing", "description": "Use when A. - other: B."}]
 
 
 @pytest.mark.parametrize("name", ["", "nope", "../AGENTS", "web-thing/../kro-thing", ".blueprints", "WEB-THING"])
@@ -69,3 +83,9 @@ def test_no_guide_names_a_team_as_a_deliverer():
     plugins = schemas.ROOT / "plugins"
     for path in [*plugins.glob("*/SKILL.md"), *(plugins / ".blueprints").glob("*.json")]:
         assert "platform team" not in path.read_text(), path
+
+
+def test_no_guide_carries_the_generator_default_for_a_decision():
+    """A decision without its own "otherwise" gets the generator's "stop and clarify", which can invert it."""
+    for path in (schemas.ROOT / "plugins").glob("*/SKILL.md"):
+        assert "Interromper e esclarecer" not in path.read_text(), path

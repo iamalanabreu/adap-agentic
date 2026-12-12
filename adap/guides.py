@@ -34,11 +34,14 @@ def _folders(root: Path) -> dict[str, Path]:
 def _description(folder: Path) -> str:
     """The front matter's `description`: the line the agent chooses a guide by."""
     parts = (folder / GUIDE).read_text().split("---\n", 2)
-    meta = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0].strip() else None
+    try:
+        meta = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0].strip() else None
+    except yaml.YAMLError as exc:
+        raise GuideError(f"guide {folder.name} has front matter that is not valid YAML: {exc}") from exc
     description = meta.get("description") if isinstance(meta, dict) else None
     if not isinstance(description, str) or not description.strip():
         raise GuideError(f"guide {folder.name} has no description in its front matter")
-    return description.strip()
+    return " ".join(description.split())
 
 
 def index(root: Path = ROOT) -> list[dict[str, str]]:

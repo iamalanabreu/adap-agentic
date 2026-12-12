@@ -55,8 +55,8 @@ A new service is delivered whole: its repository and pipelines, the workload, it
 |---|---|---|
 | The service publishes an API | It goes into the gateway that already exists: propose the API (and its backend or product) pointing at the gateway by the azure_id that list_instances gives for the shared gateway. Never propose another gateway. | Leave the gateway parts out. |
 | A manifest must point at something shared and list_instances gives no azure_id for it | Ask the requester for its Azure resource id, once. Never ask for the id of a resource in the team's own namespace; point at that one by name. | Use the azure_id from list_instances and do not ask. |
-| The request does not need to point at anything shared | Do not hold it back and do not ask for an Azure resource id. | Interromper e esclarecer |
-| The map marks a part never (a secret value) | Say it never goes through a chat or a pull request and is written straight to the vault; prefer a managed identity with a role assignment, which needs no secret. | Interromper e esclarecer |
+| The request does not need to point at anything shared | Do not hold it back and do not ask for an Azure resource id. | Follow the two decisions above. |
+| The map marks a part never (a secret value) | Say it never goes through a chat or a pull request and is written straight to the vault; prefer a managed identity with a role assignment, which needs no secret. | Treat the part as the map marks it: adap or not-yet. |
 
 ## Limites operacionais
 

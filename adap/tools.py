@@ -101,6 +101,8 @@ def read_guide(name: str) -> str:
 
     A guide is the platform's own text, from this repository: how ADAP delivers that kind of request,
     part by part. Read it when a request matches the guide's description, before anything else.
+    The language a guide is written in says nothing about the requester: keep answering in the
+    requester's language.
 
     Args:
         name: the guide's name, as listed under "Guides" (for example "new-service").

@@ -63,7 +63,7 @@ def test_it_is_knowledge_not_templates():
         # A private file written before ADR-0011: the error names the file and the value to rename.
         ({"components": [{**DOMAIN["components"][0], "delivery": "outside"}]}, "0.yaml.*outside"),
         # Not delivered yet, but it lists kinds and gives no reason.
-        ({"components": [{**DOMAIN["components"][0], "delivery": "not-yet"}]}, "0.yaml"),
+        ({"components": [{**DOMAIN["components"][0], "delivery": "not-yet"}]}, "0.yaml.*why"),
         ({"components": [{**DOMAIN["components"][0], "needs": ["nothing-like-this"]}]}, "needs unknown components"),
         ({"components": [DOMAIN["components"][0]] * 2}, "more than once"),
     ],
