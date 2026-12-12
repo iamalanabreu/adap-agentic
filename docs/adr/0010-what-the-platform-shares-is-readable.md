@@ -1,6 +1,6 @@
 # ADR-0010: what a platform team shares is readable by every requester, with its Azure id
 
-- **Status:** proposed (2026-12-12)
+- **Status:** accepted (2026-12-12, owner)
 - **Relates to:** [ADR-0006](0006-gitops-repo-is-the-catalog.md) (the GitOps repository is the
   catalog), [ADR-0007](0007-team-authorization.md) (a requester is served only for their own
   teams; this ADR adds one reading exception) and

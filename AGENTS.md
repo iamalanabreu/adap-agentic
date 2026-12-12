@@ -20,7 +20,7 @@ ecosystem: the components that exist, how they are named and which ones it deliv
 delivery, repository and pipeline included, and hands over the parts it cannot write yet
 ([ADR-0009](docs/adr/0009-a-service-is-delivered-whole.md)). Every requester can read what a
 platform team marks as shared, with its Azure id, to point at it
-([ADR-0010](docs/adr/0010-what-the-platform-shares-is-readable.md), proposed). What was not validated is in
+([ADR-0010](docs/adr/0010-what-the-platform-shares-is-readable.md)). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 
