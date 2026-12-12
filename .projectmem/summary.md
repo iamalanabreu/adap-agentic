@@ -1,6 +1,6 @@
 # projectmem - adap-agentic
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## Project purpose
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
@@ -33,25 +33,26 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
 - Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
 - New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
+- New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
 
 ## Key files
 - `adap/inventory.py`
 - `adap/tools.py`
 - `agents/adap/instructions.md`
 - `adap/gitops.py`
-- `evals/adap_real.py`
 - `AGENTS.md`
+- `evals/adap_real.py`
 - `adap/README.md`
+- `README.md`
 - `tests/test_gitops.py`
+- `contracts/proposal.schema.json`
 - `docs/adr/0005-agent-structure.md`
 - `tests/test_agent.py`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `README.md`
 - `tests/test_inventory.py`
-- `graphify-out/GRAPH_REPORT.md`
-- `graphify-out/graph.json`
 - `tests/test_contracts.py`
-- `contracts/proposal.schema.json`
+- `graphify-out/graph.json`
+- `graphify-out/GRAPH_REPORT.md`
 - `adap/bindings.py`
 - `docs/e2e.md`
 - `agents/adap/__init__.py`
