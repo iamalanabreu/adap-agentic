@@ -46,20 +46,20 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `AGENTS.md`
 - `adap/gitops.py`
 - `evals/adap_real.py`
-- `adap/README.md`
 - `README.md`
-- `tests/test_gitops.py`
-- `contracts/proposal.schema.json`
-- `docs/adr/0005-agent-structure.md`
+- `adap/README.md`
 - `tests/test_agent.py`
+- `tests/test_gitops.py`
+- `graphify-out/GRAPH_REPORT.md`
+- `graphify-out/graph.json`
+- `contracts/proposal.schema.json`
+- `docs/e2e.md`
+- `docs/adr/0005-agent-structure.md`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
 - `docs/context/adap/CONTEXT.md`
 - `docs/context/adap/context.json`
 - `tests/test_inventory.py`
-- `graphify-out/graph.json`
-- `graphify-out/GRAPH_REPORT.md`
 - `tests/test_contracts.py`
-- `adap/bindings.py`
 
 ## Open questions
 - None logged yet.
