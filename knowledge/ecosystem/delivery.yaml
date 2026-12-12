@@ -1,0 +1,45 @@
+domain: delivery
+title: Repositories and delivery
+components:
+  - id: source-repository
+    what: One repository per domain API, per adapter and for the frontend; shared libraries have their own.
+    per: service or library
+    delivery: outside
+    outside: Repository scaffolding is out of ADAP's scope for now; the platform team creates the repository.
+  - id: package-feed
+    what: Feed of the shared backend and frontend packages.
+    per: organization
+    delivery: outside
+    outside: Created by the platform team in the source control platform.
+  - id: gitops-repository
+    what: The GitOps repository with the manifests per environment. ADAP proposes pull requests to it and reads it as the catalog.
+    per: organization
+    delivery: outside
+    outside: Created once by the platform team; ADAP only opens draft pull requests in it.
+  - id: gateway-definitions-repository
+    what: Repository with the gateway's API definitions (APIOps).
+    per: organization
+    needs: [api-gateway]
+    delivery: outside
+    outside: Created by the platform team; its pipeline publishes the definitions.
+  - id: ci-pipeline
+    what: Build, tests, image and push to the container registry.
+    name: <repository>-ci
+    per: repository
+    needs: [source-repository, container-registry, pipeline-identity]
+    delivery: outside
+    outside: Lives in each repository; pipeline scaffolding is out of ADAP's scope for now.
+  - id: cd-pipeline
+    what: Delivery of infrastructure, GitOps sync and gateway definitions.
+    name: <repository>-cd
+    per: repository
+    needs: [gitops-repository, pipeline-identity]
+    delivery: outside
+    outside: Lives in each repository; with ADAP, infrastructure changes arrive as pull requests in the GitOps repository instead.
+  - id: pipeline-identity
+    what: What a pipeline uses to reach an environment - variables, service connections and the identity behind them.
+    name: sc-<app>-<env>
+    per: environment
+    needs: [app-registration, federated-credential, role-assignment]
+    delivery: outside
+    outside: The connection is configured in the pipeline platform by the platform team; ADAP delivers the identity, the federated credential and the role assignment it needs.

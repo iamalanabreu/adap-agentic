@@ -127,6 +127,7 @@
           "enum": [
             "platform policy",
             "house standard",
+            "platform ecosystem",
             "official docs",
             "assumption"
           ]
@@ -140,6 +141,11 @@
           "type": "string",
           "maxLength": 100,
           "description": "Required for platform policy: the policy's metadata.name, as list_policies returns it."
+        },
+        "component": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Required for platform ecosystem: the component's id, as list_components returns it."
         }
       }
     }

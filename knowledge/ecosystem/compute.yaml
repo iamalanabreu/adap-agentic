@@ -1,0 +1,58 @@
+domain: compute
+title: Compute and orchestration
+components:
+  - id: kubernetes-cluster
+    what: Private Kubernetes cluster. One for the hub and one per environment.
+    kinds:
+      - {group: kro.run, kind: AksCluster}
+      - {group: containerservice.azure.com, kind: ManagedCluster}
+    name: aks-<app>-<region>-<env>-<nnn>
+    per: environment, plus the hub
+    needs: [resource-group, subnet, managed-identity, log-workspace]
+    delivery: adap
+  - id: node-pool
+    what: Extra node pool of a cluster, for example a dedicated pool with a taint for one environment.
+    kinds: [{group: containerservice.azure.com, kind: ManagedClustersAgentPool}]
+    name: np<app><env>
+    per: cluster
+    needs: [kubernetes-cluster]
+    delivery: adap
+  - id: container-registry
+    what: Container registry shared by the environments.
+    kinds: [{group: containerregistry.azure.com, kind: Registry}]
+    name: acr<app><region><env><nnn>
+    per: organization
+    needs: [resource-group]
+    delivery: adap
+  - id: namespace
+    what: Kubernetes namespaces - one per application and environment, and one for shared libraries.
+    name: <app>-<env>
+    per: application and environment
+    needs: [kubernetes-cluster]
+    delivery: outside
+    outside: A plain Kubernetes object, not an Azure Service Operator or kro type; it lives in the application's GitOps manifests.
+  - id: ingress-controller
+    what: Internal ingress controller of a cluster.
+    per: cluster
+    needs: [kubernetes-cluster]
+    delivery: outside
+    outside: A Helm release installed by the platform team when the cluster is bootstrapped.
+  - id: gitops-controller
+    what: Argo CD in the hub cluster, with its projects.
+    per: hub
+    needs: [kubernetes-cluster]
+    delivery: outside
+    outside: A Helm release installed by the platform team; ADAP only writes to the repository it syncs.
+  - id: gitops-application
+    what: One Argo CD Application per service and environment.
+    name: <service>-<env>
+    per: service and environment
+    needs: [gitops-controller, namespace]
+    delivery: outside
+    outside: An Argo CD object, not an Azure Service Operator or kro type; the platform team adds it to the GitOps repository.
+  - id: external-secrets
+    what: External Secrets Operator, its secret stores and one ExternalSecret per service.
+    per: cluster, then one per service
+    needs: [kubernetes-cluster, app-secrets-vault]
+    delivery: outside
+    outside: A Helm release and plain Kubernetes objects; the stores are bootstrapped by the platform team and each ExternalSecret lives with its service.

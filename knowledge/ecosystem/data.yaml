@@ -1,0 +1,70 @@
+domain: data
+title: Data
+components:
+  - id: sql-server
+    what: Managed SQL server, one per environment.
+    kinds: [{group: sql.azure.com, kind: Server}]
+    name: sql-<app>-<region>-<env>-<nnn>
+    per: environment
+    needs: [resource-group, private-endpoint]
+    delivery: adap
+  - id: sql-elastic-pool
+    what: Elastic pool that the databases of a server share.
+    kinds: [{group: sql.azure.com, kind: ServersElasticPool}]
+    name: sqlep-<app>-<region>-<env>-<nnn>
+    per: server
+    needs: [sql-server]
+    delivery: adap
+  - id: sql-database
+    what: Relational database of one domain, in the server's elastic pool. Also the data warehouse database.
+    kinds: [{group: sql.azure.com, kind: ServersDatabase}]
+    name: <domain>
+    per: domain and environment
+    needs: [sql-server, sql-elastic-pool]
+    delivery: adap
+  - id: nosql-account
+    what: Serverless document database account (MongoDB API) of one domain.
+    kinds: [{group: documentdb.azure.com, kind: DatabaseAccount}]
+    name: cosmos-<app>-<domain>-<region>-<env>-<nnn>
+    per: domain and environment
+    needs: [resource-group, private-endpoint]
+    delivery: adap
+  - id: nosql-database
+    what: Database and collections of a document database account.
+    kinds:
+      - {group: documentdb.azure.com, kind: MongodbDatabase}
+      - {group: documentdb.azure.com, kind: MongodbDatabaseCollection}
+    per: domain
+    needs: [nosql-account]
+    delivery: adap
+  - id: cache
+    what: Redis cache with TLS, for sessions, token revocation, idempotency and permissions.
+    kinds:
+      - {group: cache.azure.com, kind: RedisEnterprise}
+      - {group: cache.azure.com, kind: Redis}
+    name: redis-<app>-<region>-<env>-<nnn>
+    per: environment
+    needs: [resource-group, private-endpoint]
+    delivery: adap
+  - id: storage-account
+    what: Storage account, for files and for modules that need blobs.
+    kinds:
+      - {group: kro.run, kind: StorageAccountRequest}
+      - {group: storage.azure.com, kind: StorageAccount}
+    name: st<app><function><region><env><nnn>
+    per: function and environment
+    needs: [resource-group]
+    delivery: adap
+  - id: data-factory
+    what: Data factory that hosts the ETL from the document databases to the data warehouse.
+    kinds: [{group: datafactory.azure.com, kind: Factory}]
+    name: adf-<app>-<region>-<env>-<nnn>
+    per: environment that has a data warehouse
+    needs: [resource-group]
+    delivery: adap
+  - id: etl-pipeline
+    what: The ETL pipeline and its linked services inside the data factory.
+    per: data factory
+    needs: [data-factory, nosql-account, sql-database]
+    delivery: outside
+    outside: The pinned Azure Service Operator has types for the factory only; pipelines and linked services are published by the data team's own pipeline.

@@ -1,0 +1,31 @@
+domain: observability
+title: Observability
+components:
+  - id: log-workspace
+    what: Log workspace of a cluster.
+    kinds: [{group: operationalinsights.azure.com, kind: Workspace}]
+    name: log-<app>-<region>-<env>-<nnn>
+    per: cluster
+    needs: [resource-group]
+    delivery: adap
+  - id: diagnostic-setting
+    what: Sends the logs and metrics of a managed resource to the log workspace.
+    kinds: [{group: insights.azure.com, kind: DiagnosticSetting}]
+    name: diag-<resource>
+    per: managed resource
+    needs: [log-workspace]
+    delivery: adap
+  - id: alert
+    what: Metric alert and the action group it notifies.
+    kinds:
+      - {group: insights.azure.com, kind: MetricAlert}
+      - {group: insights.azure.com, kind: ActionGroup}
+    name: alert-<resource>-<metric> and ag-<app>-<env>
+    per: resource and metric; one action group per environment
+    needs: [resource-group]
+    delivery: adap
+  - id: telemetry-export
+    what: OTLP export of traces, metrics and logs to the outside observability platform, with its dashboards.
+    per: environment
+    delivery: outside
+    outside: Configured in the services and in the outside platform by the platform team.

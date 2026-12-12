@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamalanabreu/adap-agentic/contracts/ecosystem.schema.json",
+  "title": "ADAP platform ecosystem",
+  "description": "What exists on the platform and how it is named (knowledge/ecosystem/): conventions plus the components of each domain. Knowledge, not templates: no manifest and no field value lives here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["conventions", "domains"],
+  "properties": {
+    "conventions": { "$ref": "#/$defs/conventions" },
+    "domains": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "$ref": "#/$defs/domain" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "\\S" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,60}$" },
+    "conventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environments", "regions", "naming"],
+      "properties": {
+        "environments": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/id" } },
+        "regions": {
+          "description": "Azure region to the short code used in names.",
+          "type": "object",
+          "maxProperties": 20,
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9]{2,8}$" }
+        },
+        "naming": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pattern", "notes"],
+          "properties": {
+            "pattern": { "$ref": "#/$defs/text" },
+            "notes": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/text" } }
+          }
+        }
+      }
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain", "title", "components"],
+      "properties": {
+        "domain": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "components": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "$ref": "#/$defs/component" } }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "what", "per", "delivery"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "what": { "$ref": "#/$defs/text" },
+        "kinds": {
+          "description": "The types that make the component, golden path first. The version comes from the type index, never from here.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["group", "kind"],
+            "properties": {
+              "group": { "type": "string", "pattern": "^[a-z0-9.-]+$", "maxLength": 80 },
+              "kind": { "type": "string", "pattern": "^[A-Za-z0-9]+$", "maxLength": 80 }
+            }
+          }
+        },
+        "name": { "description": "Name pattern, when the component has one.", "$ref": "#/$defs/text" },
+        "per": { "description": "How many there are: per environment, per service and environment...", "$ref": "#/$defs/text" },
+        "needs": { "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "delivery": {
+          "description": "adap: proposed by the agent as ASO or kro manifests. outside: known, but delivered by someone else.",
+          "enum": ["adap", "outside"]
+        },
+        "outside": { "description": "For delivery outside: who delivers it and why.", "$ref": "#/$defs/text" }
+      },
+      "allOf": [
+        { "if": { "properties": { "delivery": { "const": "adap" } } }, "then": { "required": ["kinds"], "not": { "required": ["outside"] } } },
+        { "if": { "properties": { "delivery": { "const": "outside" } } }, "then": { "required": ["outside"], "not": { "required": ["kinds"] } } }
+      ]
+    }
+  }
+}

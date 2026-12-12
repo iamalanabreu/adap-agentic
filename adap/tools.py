@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from adap import contracts, docs, gitops, guard, inventory, schemas
+from adap import contracts, docs, ecosystem, gitops, guard, inventory, schemas
 from adap.authz import Requester
 from adap.docs import DocsError
 from adap.guard import GuardError
@@ -52,6 +52,26 @@ def list_kinds(query: str) -> str:
         warning = ""
     kinds = [{"apiVersion": k.api_version, "kind": k.kind, "description": k.description[:120]} for k in found[:40]]
     return _json({"kinds": kinds, "total": len(found), "warning": warning})
+
+
+def list_components(query: str = "") -> str:
+    """Show the platform's ecosystem: the components that exist here, by domain (network, edge, compute,
+    messaging, data, secrets, observability, delivery...), and the naming conventions.
+
+    With no query: every domain and its components, one line each, and whether ADAP delivers each one.
+    With a query: the matching components with their types (use them in describe_kind), name pattern,
+    how many there are, what each one needs and, when ADAP does not deliver it, who does.
+    It is knowledge about the platform, not a template: build each manifest from the schema and the policies.
+
+    Args:
+        query: part of a component id, domain, description or kind ("sql", "messaging", "PrivateEndpoint");
+            empty for the overview.
+    """
+    if not query.strip():
+        return _json(ecosystem.overview())
+    found = ecosystem.find(query)
+    hint = "" if found else "nothing matches; call with no query for the overview, or search the types with list_kinds"
+    return _json({"components": found, "hint": hint})
 
 
 def describe_kind(api_version: str, kind: str) -> str:
@@ -151,8 +171,8 @@ def open_gitops_pr(
             "environment": "...", "channel": "chat" | "ticket", "ticket": "id, optional", "confirmed": true}.
             The team is every manifest's metadata.namespace.
         choices: each non-trivial choice as {"choice": "...", "source": "platform policy" | "house standard" |
-            "official docs" | "assumption", "policy": "policy name, for platform policy",
-            "url": "official URL, for official docs"}.
+            "platform ecosystem" | "official docs" | "assumption", "policy": "policy name, for platform policy",
+            "component": "component id, for platform ecosystem", "url": "official URL, for official docs"}.
         review_points: what the reviewer must check; required when no golden path covers the types.
     """
     try:
@@ -168,6 +188,7 @@ def open_gitops_pr(
 # `requester` is not an argument for the model: agents/adap fills it from the verified identity (ADR-0007)
 # and gives the model these two tools without it.
 READ_TOOLS: list[Callable[..., str]] = [
+    list_components,
     list_kinds,
     describe_kind,
     list_policies,

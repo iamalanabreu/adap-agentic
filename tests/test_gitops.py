@@ -183,6 +183,8 @@ def test_without_house_standard_gets_label_and_reviewer_points():
         ([{"choice": "x", "source": "house standard"}], "no house standard"),
         ([{"choice": "TLS 1.2", "source": "platform policy"}], "names a policy"),
         ([{"choice": "TLS 1.2", "source": "platform policy", "policy": "adap-made-up"}], "names a policy"),
+        ([{"choice": "name", "source": "platform ecosystem"}], "names a component"),
+        ([{"choice": "name", "source": "platform ecosystem", "component": "made-up"}], "names a component"),
     ],
 )
 def test_refuses_choices_without_a_valid_source(choices, error):
@@ -197,6 +199,14 @@ def test_a_platform_policy_is_a_source_cited_by_name(monkeypatch):
     choices = [{"choice": "TLS 1.2 minimum", "source": "platform policy", "policy": "adap-minimum-tls"}]
     result = gitops.propose([RG], req("finance"), choices, ["check"])
     assert "| TLS 1.2 minimum | platform policy | `adap-minimum-tls` |" in result["body"]
+
+
+def test_the_platform_ecosystem_is_a_source_cited_by_component(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    choices = [{"choice": "name rg-data-brs-hml", "source": "platform ecosystem", "component": "resource-group"}]
+    result = gitops.propose([RG], req("finance"), choices, ["check"])
+    assert "| name rg-data-brs-hml | platform ecosystem | `resource-group` |" in result["body"]
+    assert result["labels"] == [gitops.NO_STANDARD]  # knowing a component is not a reviewed standard for its type
 
 
 def _git(*args: str, cwd=None) -> str:

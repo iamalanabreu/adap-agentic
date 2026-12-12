@@ -57,7 +57,8 @@ with an in-memory database. Its parts:
 - **Tools:** one Agno `Toolkit` with the functions of `adap/tools.py` (six; seven since ADR-0006, which adds the read-only `list_instances`). **No `skills=`**:
   Agno's skill loader can run scripts. Since [ADR-0007](0007-team-authorization.md), the factory wraps
   `list_instances` and `open_gitops_pr` to pass the requester from the run's verified identity, and
-  takes `authorization` (default on: no identity, no listing and no write).
+  takes `authorization` (default on: no identity, no listing and no write). Eight functions since
+  [ADR-0008](0008-platform-ecosystem-as-knowledge.md), which adds the read-only `list_components`.
 - **Write gate:** `open_gitops_pr` is in the toolkit's `requires_confirmation_tools`. The run
   pauses before the write, the interface shows the exact call, and only a human approval
   continues it (`continue_run`, which AgentOS serves over REST and MCP). A rejection never
