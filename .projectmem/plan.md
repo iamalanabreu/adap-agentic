@@ -13,21 +13,24 @@ _Loose thoughts, not yet committed to._
 ## Active plans
 _What we're working toward now. Use `- [ ]` / `- [x]` checklists._
 
+- [ ] ADR-0011 (proposed, branch `claude/adr-0011-one-agent-capability-guides`): one agent delivers every part; short core plus a guide per capability (`read_guide`, first guide `new-service`); the map says `adap`, `not-yet` or `never` instead of who else delivers; approval is GitHub's. Design in docs/superpowers/specs/, plan in docs/superpowers/plans/. Left: owner accepts and merges
 - [ ] Repo housekeeping: `main` as default branch (owner), close PR #12, recreate dependabot PR #13 against `main`, delete merged `claude/project-thread-*` branches
 - [x] (2026-12-11, PR #15, docs/e2e.md) Prove what exists end to end; left for the owner: Argo CD and ASO in a real cluster, the AgentOS UI, `make up`. Was: `make up` + approve/reject `open_gitops_pr` in the UI (D06/D14), `make evals` with network (D01/D13), test GitOps repo + Argo CD (D05), decide on the double confirmation of ADR-0005
 
 ## Next
 _Queued, but not started._
 
-Direction: ADAP replaces a Backstage-style IDP for resource delivery. It already beats the scaffolder (any ASO kind, no forms, policy at the output); the gaps are everything after the request.
+Direction (owner, 2026-12-12): ADAP is the whole IDP as one agent. There is no platform team and no service team to hand part of a delivery to: every function of a Backstage-style IDP becomes a capability of the agent, a guide each, all through the one draft GitOps PR. The order below is the owner's.
 
-- [ ] Status feedback: read-only `get_status(pr | instance)` (PR state, Argo CD sync/health, ASO `Ready`)
+- [ ] Cycle 2, repository and pipeline (D04): a guide; the request in the GitOps repository; the automation that turns it into a GitHub repository after the merge, delivered by ADAP itself; the organization's standard as an example repository the agent reads, not a schema
+- [ ] Cycle 3, the application in the cluster: a kro golden path for the workload (Deployment, Service, Ingress), in the same PR and under the same guard
+- [ ] Cycle 4, follow-up: read-only status of a request (PR state, Argo CD sync/health, ASO `Ready`)
 - [ ] Day-2: update and delete through the same draft PR path; delete needs an explicit policy; new `proposal.schema.json` version (ADR-0004)
 - [ ] Ticket channel: GitHub issue (label `adap`) -> agent run -> reply and PR link on the issue
 
 ## Someday / maybe
 
-- Repository automation (D04): a platform automation that creates the GitHub repository from a merged request, and the request's format (ADR-0009 decided the direction)
+- A second helper agent, if one agent with guides stops being enough (owner: not now, no split by specialty)
 - Compliance scorecards: policies run against the catalog
 - Private variants of the golden paths (D12)
 

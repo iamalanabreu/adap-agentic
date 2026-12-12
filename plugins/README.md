@@ -5,7 +5,7 @@ ADAP's capabilities, a guide each. Two kinds live here:
 - A **golden path** ([ADR-0002](../docs/adr/0002-policy-lock-at-output.md)): a guide plus a kro RGD, for a
   frequent request where the platform wants to fix a recipe. The agent serves any resource Azure Service
   Operator supports without one.
-- A **capability guide** (ADR-0011): a guide with no RGD, for a kind of request that is more than one
+- A **capability guide** ([ADR-0011](../docs/adr/0011-one-agent-delivers-every-part.md)): a guide with no RGD, for a kind of request that is more than one
   resource (a new service). The agent sees one line per capability guide, its `description`, and reads
   the guide with `read_guide` when a request matches it.
 

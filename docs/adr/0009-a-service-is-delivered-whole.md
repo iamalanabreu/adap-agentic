@@ -1,6 +1,7 @@
 # ADR-0009: a new service is delivered whole, repository and pipeline included
 
-- **Status:** accepted (2026-12-12, owner)
+- **Status:** accepted (2026-12-12, owner). [ADR-0011](0011-one-agent-delivers-every-part.md) replaces what this
+  record says about a platform team: ADAP itself delivers the repository and the automation.
 - **Relates to:** [ADR-0001](0001-free-inside-locked-at-output.md) (one write, a draft GitOps
   pull request), [ADR-0002](0002-policy-lock-at-output.md) (no per-resource request catalog) and
   [ADR-0008](0008-platform-ecosystem-as-knowledge.md) (the ecosystem as knowledge). Settles the

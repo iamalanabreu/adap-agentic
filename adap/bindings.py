@@ -7,7 +7,7 @@ guard scopes it (`adap/guard.py`): the ADAP types the policy matches, and for a 
 `adap.io/when-schema-has` only the type versions whose schema has the field. So the cluster
 blocks at apply what the guard blocks at proposal time (docs/debt.md D10).
 
-    python -m adap.bindings > bindings.yaml   # the platform team applies it with the policies
+    python -m adap.bindings > bindings.yaml   # applied in the cluster with the policies
 """
 
 import sys

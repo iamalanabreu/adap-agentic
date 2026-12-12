@@ -13,7 +13,7 @@ builds the change and opens a draft GitOps PR. A person approves and Argo CD app
 > official schema and the platform policies and a person approves the exact call. Each PR states
 > where every choice came from (golden path, official docs or assumption). Nothing has been
 > applied to a real cloud yet; see the decisions ([ADR-0001](docs/adr/0001-free-inside-locked-at-output.md) to
-> [ADR-0010](docs/adr/0010-what-the-platform-shares-is-readable.md)) and the [debt list](docs/debt.md).
+> [ADR-0011](docs/adr/0011-one-agent-delivers-every-part.md)) and the [debt list](docs/debt.md).
 
 ## How it works
 

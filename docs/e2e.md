@@ -135,8 +135,8 @@ any write, so a simulated write is enough.
 
    With branch protection that requires a code owner review, a proposal for a team cannot be
    merged without that team. This is the second barrier, outside the agent.
-6. To let every team point at a resource the platform team owns (ADR-0010), name the owning
-   team in AgentOS and mark the resource in the GitOps repository:
+6. To let every requester point at a shared resource (ADR-0010), name the namespace that
+   holds it in AgentOS and mark the resource in the GitOps repository:
 
    ```bash
    ADAP_SHARED_TEAMS=platform
@@ -149,7 +149,7 @@ any write, so a simulated write is enough.
    ```
 
    Any requester then sees that resource in the catalog, marked `shared` and with that id.
-   Nothing else of the platform team is shown, and nobody can propose for it.
+   Nothing else in that namespace is shown, and nobody can propose for it.
 
 ## 4. Real-model evals
 
