@@ -36,6 +36,12 @@ def test_errors_come_back_as_text_for_the_model_to_fix():
     assert "error" in json.loads(tools.read_docs("https://example.com/page"))
 
 
+def test_inventory_errors_come_back_as_text(monkeypatch):
+    monkeypatch.setenv("GITOPS_REPO", "not a repo")
+    monkeypatch.setenv("GITOPS_TOKEN", "t")
+    assert "error" in json.loads(tools.list_instances("payments"))
+
+
 def test_agent_has_only_reads_and_one_write():
     names = {t.__name__ for t in tools.TOOLS}
     assert names == {
@@ -44,6 +50,7 @@ def test_agent_has_only_reads_and_one_write():
         "list_policies",
         "read_docs",
         "validate_manifests",
+        "list_instances",
         "open_gitops_pr",
     }
     assert tools.open_gitops_pr not in tools.READ_TOOLS

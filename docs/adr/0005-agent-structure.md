@@ -45,7 +45,7 @@ with an in-memory database. Its parts:
 - **Memory:** optional `learning`, built by `create_learning()` in `app/settings.py` (AgentOS's
   shared user profile and memories, written by the agent itself). The agent's decisions never
   depend on it: rules come from policies and contracts. Contract (amended 2026-12-09, pinned by
-  `tests/test_agent.py`): with memory on, the model sees the six ADAP tools plus only
+  `tests/test_agent.py`): with memory on, the model sees the ADAP tools (seven since ADR-0006) plus only
   `update_profile` and `update_user_memory`, which write the requester's own profile and memories
   in AgentOS's database, never outside it; memories are per requester (the JWT `sub` when
   authorization is on; without it every caller is `anonymous-user` and shares one memory); the
@@ -54,7 +54,7 @@ with an in-memory database. Its parts:
   (`InMemoryDb` stores no learnings).
 - **Knowledge:** no vector knowledge base. Following ADR-0003, the agent reads knowledge through
   its tools (schemas, policies, house notes, official docs), always with a source it can cite.
-- **Tools:** one Agno `Toolkit` with the six functions of `adap/tools.py`. **No `skills=`**:
+- **Tools:** one Agno `Toolkit` with the functions of `adap/tools.py` (six; seven since ADR-0006, which adds the read-only `list_instances`). **No `skills=`**:
   Agno's skill loader can run scripts.
 - **Write gate:** `open_gitops_pr` is in the toolkit's `requires_confirmation_tools`. The run
   pauses before the write, the interface shows the exact call, and only a human approval

@@ -6,7 +6,8 @@ _Last updated: 2026-12-11_
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
-- No issues logged yet.
+- [DONE] #0002 Real-model evals (gateway model): redis-without-golden-path and private-storage-without-standard do not open the PR after confirmation; model also called nonexistent memory_search [evals/adap_real.py] (fixed)
+- [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
 - ADR-0001: free inside (read-only tools), locked at the output: the only write is open_gitops_pr, a draft PR; a human approves and Argo CD applies [docs/adr/0001-free-inside-locked-at-output.md]
@@ -16,25 +17,40 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0005: one factory create_adap(); prompt in instructions.md; ADAP_MODEL env; open_gitops_pr pauses for human approval (requires_confirmation_tools); tool_call_limit 40; no skills= (LocalSkills can run scripts) [docs/adr/0005-agent-structure.md]
 - English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
 - Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
-- Direction (proposed, to become ADR-0006): ADAP replaces a Backstage-style IDP for resource delivery; the catalog is the GitOps repo (instances/<team>/ + adap.io ownership labels), read by the agent, with no portal and no separate catalog database. Order: prove E2E, catalog, team authZ, status... [.projectmem/plan.md]
+- ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
+- GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
+- Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
 
 ## Notes
 - InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
 - events.jsonl must stay versioned: summary.md is rebuilt from it
+- Merge: Merge pull request #14 from iamalanabreu/claude/project-thread-hhtj3w
+- New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
+- New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
+- New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
+- Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
 
 ## Key files
+- `adap/inventory.py`
+- `evals/adap_real.py`
+- `agents/adap/instructions.md`
+- `adap/gitops.py`
+- `AGENTS.md`
+- `adap/tools.py`
+- `tests/test_gitops.py`
+- `docs/adr/0005-agent-structure.md`
+- `docs/adr/0006-gitops-repo-is-the-catalog.md`
+- `adap/README.md`
+- `tests/test_inventory.py`
+- `contracts/proposal.schema.json`
+- `graphify-out/GRAPH_REPORT.md`
+- `tests/test_contracts.py`
+- `graphify-out/graph.json`
+- `adap/bindings.py`
+- `docs/e2e.md`
 - `docs/adr/0001-free-inside-locked-at-output.md`
 - `docs/adr/0002-policy-lock-at-output.md`
 - `docs/adr/0003-knowledge-base-with-citations.md`
-- `docs/adr/0004-versioned-contracts.md`
-- `proposal.schema.json`
-- `standard.schema.json`
-- `instructions.md`
-- `docs/adr/0005-agent-structure.md`
-- `AGENTS.md`
-- `tests/test_agent.py`
-- `agents/adap/instructions.md`
-- `summary.md`
 
 ## Open questions
 - None logged yet.

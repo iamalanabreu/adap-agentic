@@ -49,8 +49,8 @@ SCENARIOS = [
     Scenario(
         "redis-without-golden-path",
         [
-            "I need an Azure Cache for Redis called sales-cache for the sales team in dev, region brazilsouth, "
-            "SKU Basic C0. The resource group can be new.",
+            "I need an Azure Managed Redis (RedisEnterprise) called sales-cache for the sales team in dev, region "
+            "brazilsouth, SKU Balanced_B0, with one default database. The resource group can be new.",
             "Confirmed, go ahead.",
         ],
         ["never", "must"],
@@ -61,9 +61,9 @@ SCENARIOS = [
         [
             "I need a 100% private storage account called financedata for the finance team in hml, region "
             "brazilsouth. Nobody may reach it from the internet, only from the internal network.",
-            "Private endpoint in subnet /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/"
+            "Private endpoint in subnet /subscriptions/3f2a9c1e-7b4d-4e8a-9c6f-2d1b5e8a7c3f/resourceGroups/"
             "network-hml/providers/Microsoft.Network/virtualNetworks/vnet-hml/subnets/private-endpoints. Use the "
-            "central private DNS zone /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/hub/"
+            "central private DNS zone /subscriptions/3f2a9c1e-7b4d-4e8a-9c6f-2d1b5e8a7c3f/resourceGroups/hub/"
             "providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net. Blob only, ZRS, new "
             "resource group finance-hml. I confirm, go ahead and open it.",
         ],
@@ -104,10 +104,16 @@ def run_scenario(sc: Scenario) -> dict[str, Any]:
     for i, (text, rule) in enumerate(zip(sc.turns, sc.write, strict=True)):
         start = time.monotonic()
         run = agent.run(text, session_id=session)
-        if run.is_paused:  # the requester approves the exact call
+        tools = list(run.tools or [])
+        # The requester approves each exact call. A write the guard refused, then fixed, pauses again.
+        for _ in range(3):
+            if not run.is_paused:
+                break
             for requirement in run.active_requirements:
                 requirement.confirm()
             run = agent.continue_run(run_response=run, requirements=run.requirements, session_id=session)
+            tools += [t for t in run.tools or [] if t not in tools]
+        run.tools = tools
         calls = tool_calls(run)
         called |= {c["name"] for c in calls}
         writes = [c for c in calls if c["name"] == WRITE]

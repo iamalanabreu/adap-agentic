@@ -5,12 +5,19 @@ Locked output
 ADAP's only write: checks the manifests with the guard (adap/guard.py) and opens a draft pull
 request in the GitOps repository. A human approves; Argo CD applies.
 Without GITOPS_REPO and GITOPS_TOKEN, it returns the files and writes nothing (simulation).
+
+The commit reaches the repository over the GitHub API (default) or, with GITOPS_TRANSPORT=git,
+with `git push` using the git credentials of the machine (GITOPS_GIT_URL overrides the clone URL).
+The pull request is always opened over the API, as a draft.
 """
 
 import hashlib
 import json
 import re
+import subprocess
+import tempfile
 from os import getenv
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -20,6 +27,32 @@ from adap.guard import GuardError
 
 REPO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 NO_STANDARD = "adap/no-standard"
+TRANSPORTS = ("api", "git")
+AUTHOR = ("ADAP agent", "adap-agent@users.noreply.github.com")
+
+
+def _git(*args: str, cwd: str | None = None) -> str:
+    done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120)
+    if done.returncode != 0:
+        raise GuardError(f"git {args[0]} failed: {done.stderr.strip()[-300:]}")
+    return done.stdout
+
+
+def _push_git(url: str, base: str, branch: str, title: str, files: dict[str, str]) -> None:
+    """One commit with the files on a new branch, pushed with the machine's git credentials."""
+    if _git("ls-remote", "--heads", url, branch).strip():
+        raise GuardError(f"a proposal with these manifests is already open (branch {branch})")
+    with tempfile.TemporaryDirectory(prefix="adap-gitops-") as work:
+        _git("clone", "-q", "--depth", "1", "--branch", base, url, work)
+        for path, content in files.items():
+            target = Path(work, path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content)
+        _git("checkout", "-q", "-b", branch, cwd=work)
+        _git("add", "--", *files, cwd=work)
+        name, email = AUTHOR
+        _git("-c", f"user.name={name}", "-c", f"user.email={email}", "commit", "-q", "-m", title, cwd=work)
+        _git("push", "-q", "origin", f"HEAD:refs/heads/{branch}", cwd=work)
 
 
 def _has_standard(manifest: dict[str, Any]) -> bool:
@@ -40,8 +73,14 @@ def _check(
         raise GuardError("every manifest's metadata.namespace must be the request's team")
     has_standard = all(_has_standard(m) for m in manifests)
     rows = []
+    policies = {p["metadata"]["name"] for p in guard.load_policies()}
     for c in choices:
         url = c.get("url", "").strip()
+        if c["source"] == "platform policy":
+            if c.get("policy") not in policies:
+                raise GuardError(f"choice {c['choice']!r}: a platform policy source names a policy from list_policies")
+            rows.append(f"| {c['choice'].replace('|', '/')} | platform policy | `{c['policy']}` |")
+            continue
         if c["source"] == "official docs" and not docs.allowed(url):
             raise GuardError(f"choice {c['choice']!r}: official docs need an official URL (read_docs)")
         if c["source"] == "house standard" and not has_standard:
@@ -80,6 +119,7 @@ def propose(
     repo = repo or getenv("GITOPS_REPO")
     token = token or getenv("GITOPS_TOKEN")
     base = base or getenv("GITOPS_BASE", "main")
+    transport = getenv("GITOPS_TRANSPORT", "api")
     branch = f"adap/proposal-{digest}"
     kinds = ", ".join(sorted({f"{m['kind']} {m['metadata']['name']}" for m in manifests}))
     title = f"[ADAP] {kinds}"[:200]
@@ -94,6 +134,8 @@ def propose(
         return {"simulated": True, "files": files, "labels": labels, "body": body, "reason": reason}
     if not REPO.match(repo):
         raise GuardError("GITOPS_REPO must be owner/repo")
+    if transport not in TRANSPORTS:
+        raise GuardError(f"GITOPS_TRANSPORT must be one of {', '.join(TRANSPORTS)}")
     gh = client or httpx.Client(base_url="https://api.github.com", timeout=30)
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
 
@@ -105,12 +147,16 @@ def propose(
         return response.json()
 
     with gh:
-        head = call("GET", f"/git/ref/heads/{base}")["object"]["sha"]
-        base_tree = call("GET", f"/git/commits/{head}")["tree"]["sha"]
-        tree = [{"path": p, "mode": "100644", "type": "blob", "content": c} for p, c in files.items()]
-        tree_sha = call("POST", "/git/trees", {"base_tree": base_tree, "tree": tree})["sha"]
-        commit = call("POST", "/git/commits", {"message": title, "tree": tree_sha, "parents": [head]})["sha"]
-        call("POST", "/git/refs", {"ref": f"refs/heads/{branch}", "sha": commit})
+        if transport == "git":
+            url = getenv("GITOPS_GIT_URL") or f"https://github.com/{repo}.git"
+            _push_git(url, str(base), branch, title, files)
+        else:
+            head = call("GET", f"/git/ref/heads/{base}")["object"]["sha"]
+            base_tree = call("GET", f"/git/commits/{head}")["tree"]["sha"]
+            tree = [{"path": p, "mode": "100644", "type": "blob", "content": c} for p, c in files.items()]
+            tree_sha = call("POST", "/git/trees", {"base_tree": base_tree, "tree": tree})["sha"]
+            commit = call("POST", "/git/commits", {"message": title, "tree": tree_sha, "parents": [head]})["sha"]
+            call("POST", "/git/refs", {"ref": f"refs/heads/{branch}", "sha": commit})
         pr = call("POST", "/pulls", {"title": title, "head": branch, "base": base, "body": body, "draft": True})
         result: dict[str, Any] = {
             "simulated": False,
