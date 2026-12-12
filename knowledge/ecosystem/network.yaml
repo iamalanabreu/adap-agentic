@@ -1,0 +1,81 @@
+domain: network
+title: Network
+components:
+  - id: virtual-network
+    what: The hub network and one network per environment.
+    kinds: [{group: network.azure.com, kind: VirtualNetwork}]
+    name: vnet-<app>-<region>-<env>-<nnn>
+    per: environment, plus the hub
+    needs: [resource-group]
+    delivery: adap
+  - id: subnet
+    what: Subnets by function - cluster, private endpoints, API gateway and integration.
+    kinds: [{group: network.azure.com, kind: VirtualNetworksSubnet}]
+    name: snet-<function>-<region>-<env>-<nnn>
+    per: function and network
+    needs: [virtual-network, network-security-group]
+    delivery: adap
+  - id: vnet-peering
+    what: Peering between each environment network and the hub, one in each direction.
+    kinds: [{group: network.azure.com, kind: VirtualNetworksVirtualNetworkPeering}]
+    name: peer-hub-<env>
+    per: environment, two per pair
+    needs: [virtual-network]
+    delivery: adap
+  - id: network-security-group
+    what: Security group of a subnet, with its inbound and outbound rules.
+    kinds:
+      - {group: network.azure.com, kind: NetworkSecurityGroup}
+      - {group: network.azure.com, kind: NetworkSecurityGroupsSecurityRule}
+    name: nsg-<function>-<region>-<env>-<nnn>
+    per: subnet
+    needs: [resource-group]
+    delivery: adap
+  - id: private-dns-zone
+    what: Private DNS zone of a private-link service (one per kind of data service).
+    kinds: [{group: network.azure.com, kind: PrivateDnsZone}]
+    per: kind of service, in the hub
+    needs: [resource-group]
+    delivery: adap
+  - id: private-dns-link
+    what: Link between a private DNS zone and a network that must resolve it.
+    kinds: [{group: network.azure.com, kind: PrivateDnsZonesVirtualNetworkLink}]
+    per: zone and network
+    needs: [private-dns-zone, virtual-network]
+    delivery: adap
+  - id: public-dns-zone
+    what: Public DNS zone of a domain, with its records.
+    kinds: [{group: network.azure.com, kind: DnsZone}]
+    per: public domain
+    needs: [resource-group]
+    delivery: adap
+  - id: public-ip
+    what: Public address of a gateway.
+    kinds: [{group: network.azure.com, kind: PublicIPAddress}]
+    name: pip-<resource>-<region>-<env>-<nnn>
+    per: gateway
+    needs: [resource-group]
+    delivery: adap
+  - id: vpn-gateway
+    what: Site-to-site VPN gateway in the hub.
+    kinds: [{group: network.azure.com, kind: VirtualNetworkGateway}]
+    name: vgw-<app>-<region>-hub-<nnn>
+    per: hub
+    needs: [subnet, public-ip]
+    delivery: adap
+  - id: vpn-site-connection
+    what: The remote site (local network gateway) and its connection to the VPN gateway.
+    name: lgw-<site>-<region>-<nnn> and cn-<site>-<region>-<nnn>
+    per: remote site
+    needs: [vpn-gateway]
+    delivery: outside
+    outside: The pinned Azure Service Operator has no type for local network gateways or connections; the platform team creates them with its infrastructure-as-code.
+  - id: private-endpoint
+    what: Private endpoint of a data or messaging service, registered in its private DNS zone.
+    kinds:
+      - {group: network.azure.com, kind: PrivateEndpoint}
+      - {group: network.azure.com, kind: PrivateEndpointsPrivateDnsZoneGroup}
+    name: pep-<resource>-<region>-<env>-<nnn>
+    per: service and environment
+    needs: [subnet, private-dns-zone]
+    delivery: adap

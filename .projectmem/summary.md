@@ -1,6 +1,6 @@
 # projectmem - adap-agentic
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## Project purpose
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
@@ -22,6 +22,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
 - Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
 - ADR-0007 (proposed): the requester's teams come from a claim of the token AgentOS verified (run authorization context, ADAP_TEAMS_CLAIM, default `teams`); open_gitops_pr and list_instances only serve those teams; create_adap fails closed without an identity unless authorization=False. [agents/adap/__init__.py]
+- ADR-0008 (proposed): the platform ecosystem is knowledge, not templates: knowledge/ecosystem/ maps components by domain (types, name pattern, needs, delivery adap|outside), read by list_components and citable as source `platform ecosystem`; organization-specific components live in a private... [knowledge/ecosystem/]
+- Owner accepted ADR-0006 (GitOps repo is the catalog), ADR-0007 (teams from the verified identity) and ADR-0008 (platform ecosystem as knowledge) on 2026-12-12 and asked for PRs #15, #16 and #17 to be merged into main. [docs/adr/]
 
 ## Notes
 - InMemoryDb does not store learnings (raises NotImplementedError, swallowed by the store): test memory with SqliteDb
@@ -32,25 +34,26 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
 - Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
 - New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
+- New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
 
 ## Key files
 - `adap/inventory.py`
 - `adap/tools.py`
 - `agents/adap/instructions.md`
 - `adap/gitops.py`
-- `evals/adap_real.py`
 - `AGENTS.md`
+- `evals/adap_real.py`
 - `adap/README.md`
+- `README.md`
 - `tests/test_gitops.py`
+- `contracts/proposal.schema.json`
 - `docs/adr/0005-agent-structure.md`
 - `tests/test_agent.py`
 - `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `README.md`
 - `tests/test_inventory.py`
-- `tests/test_contracts.py`
-- `contracts/proposal.schema.json`
-- `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
+- `tests/test_contracts.py`
+- `graphify-out/graph.json`
 - `adap/bindings.py`
 - `docs/e2e.md`
 - `agents/adap/__init__.py`

@@ -1,0 +1,12 @@
+# What every component shares. Read with the domain files by adap/ecosystem.py.
+environments: [dev, hmg, stg, prd, hub]
+regions:
+  brazilsouth: brs
+  eastus2: use2
+naming:
+  pattern: <abbr>-<app>-<region>-<env>-<nnn>
+  notes:
+    - "<abbr> is the resource type prefix each component gives in its name."
+    - "<app> is the short name of the product or the function; <env> is one of the environments."
+    - "<region> is the region's short code from the regions map, never the full region name; <nnn> is a sequence that starts at 001."
+    - "Types that take no hyphen (storage, container registry) use the same parts with no separator."

@@ -1,0 +1,32 @@
+domain: messaging
+title: Messaging
+components:
+  - id: message-broker
+    what: Message broker namespace, one per environment.
+    kinds: [{group: servicebus.azure.com, kind: Namespace}]
+    name: sbns-<app>-<region>-<env>-<nnn>
+    per: environment
+    needs: [resource-group, private-endpoint]
+    delivery: adap
+  - id: topic
+    what: Topic for one kind of event.
+    kinds: [{group: servicebus.azure.com, kind: NamespacesTopic}]
+    name: <domain>-<event>
+    per: kind of event and environment
+    needs: [message-broker]
+    delivery: adap
+  - id: topic-subscription
+    what: Subscription of one consumer in a topic.
+    kinds: [{group: servicebus.azure.com, kind: NamespacesTopicsSubscription}]
+    name: <consumer>
+    per: consumer and topic
+    needs: [topic]
+    delivery: adap
+  - id: broker-access
+    what: Access for who publishes and who consumes. Prefer a role assignment for the workload's identity over a shared key.
+    kinds:
+      - {group: authorization.azure.com, kind: RoleAssignment}
+      - {group: servicebus.azure.com, kind: NamespacesAuthorizationRule}
+    per: publisher or consumer
+    needs: [message-broker, managed-identity]
+    delivery: adap

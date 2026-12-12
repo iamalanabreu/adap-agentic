@@ -45,6 +45,7 @@ def test_inventory_errors_come_back_as_text(monkeypatch):
 def test_agent_has_only_reads_and_one_write():
     names = {t.__name__ for t in tools.TOOLS}
     assert names == {
+        "list_components",
         "list_kinds",
         "describe_kind",
         "list_policies",

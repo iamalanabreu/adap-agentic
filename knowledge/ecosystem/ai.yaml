@@ -1,0 +1,26 @@
+domain: ai
+title: AI module (optional)
+components:
+  - id: app-service
+    what: App service plan and web app that host the AI module.
+    kinds:
+      - {group: web.azure.com, kind: ServerFarm}
+      - {group: web.azure.com, kind: Site}
+    name: asp-<app>-ai-<region>-<env>-<nnn> and app-<app>-ai-<region>-<env>-<nnn>
+    per: environment that has the module
+    needs: [resource-group]
+    delivery: adap
+  - id: bot
+    what: Bot registration of the AI module.
+    kinds: [{group: botservice.azure.com, kind: BotService}]
+    name: bot-<app>-ai-<region>-<env>-<nnn>
+    per: environment that has the module
+    needs: [app-service]
+    delivery: adap
+  - id: logic-app
+    what: Workflow that glues the AI module to other systems.
+    name: logic-<app>-ai-<region>-<env>-<nnn>
+    per: environment that has the module
+    needs: [resource-group]
+    delivery: outside
+    outside: The pinned Azure Service Operator has no type for logic apps; the team that owns the module creates it.

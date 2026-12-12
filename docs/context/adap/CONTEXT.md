@@ -8,11 +8,12 @@ Build, with Claude Code, the ADAP agent on Agno: an agentic IDP, with no portal 
 ## Authorized scope
 - The repository base: AgentOS template, development skills, Claude Code plugins, MCP, project memory and code map.
 - Base security: gitleaks on pre-push and in CI, commit identity gate and secrets only on GitHub.
-- ADAP agent core (adap/, agents/adap/): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0007.
+- ADAP agent core (adap/, agents/adap/): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0008.
 - Platform rules in platform/ (pinned ASO CRD version and ValidatingAdmissionPolicy policies) and optional golden paths in plugins/ (guide + kro RGD).
 - ADAP's contracts in contracts/ (proposal and house standard JSON Schemas) and house standard notes in knowledge/standards/.
 - Read-only inventory of delivered and pending resources, read from the GitOps repository (ADR-0006): the repository is the catalog, with no portal and no separate catalog database.
 - Authorization per team (ADR-0007): the requester's teams come from a claim of the verified AgentOS token; the write and the inventory only serve those teams, and each proposal records who asked.
+- The platform's ecosystem as knowledge (ADR-0008): a generic, versioned map of the components that exist, how they are named and who delivers each (knowledge/ecosystem/), read by the list_components tool; no manifest, version or field value in it, and nothing specific to one organization.
 
 ## Non-goals
 - Applying changes to a cluster or cloud: only Argo CD applies, after human approval.
@@ -54,6 +55,7 @@ Build, with Claude Code, the ADAP agent on Agno: an agentic IDP, with no portal 
 - A new session, with only AGENTS.md, finds the context, ADRs, plans, debt, plugins and AgentOS.
 - list_instances only reads; without GITOPS_REPO or GITOPS_TOKEN it returns an empty, simulated inventory and makes no HTTP call.
 - With a verified identity, open_gitops_pr refuses a team outside the requester's teams before any HTTP call and list_instances only shows their teams; with authorization on and no verified identity, both refuse.
+- Every component the ecosystem map says ADAP delivers is made of types in the pinned ASO CRDs or in a golden path; a map that breaks its contract is refused, and a choice that cites a component not in the map never reaches the GitHub API.
 
 ## Execution state
 This context package is documentation, not a deployed application. No build, provider,

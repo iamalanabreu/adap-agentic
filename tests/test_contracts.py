@@ -92,6 +92,12 @@ def test_house_standard_choice_needs_a_note(standards):
         gitops.propose([RG], REQUEST, [{"choice": "brazilsouth", "source": "house standard"}], ["x"])
 
 
+def test_a_choice_may_cite_a_platform_ecosystem_component():
+    choice = {"choice": "name by the convention", "source": "platform ecosystem", "component": "sql-server"}
+    proposal = {"request": REQUEST, "manifests": [RG], "choices": [choice], "review_points": ["check"]}
+    assert contracts.errors("proposal", proposal) == []
+
+
 def test_a_choice_may_cite_a_platform_policy_by_name():
     choice = {"choice": "TLS 1.2 minimum", "source": "platform policy", "policy": "adap-minimum-tls"}
     proposal = {

@@ -1,0 +1,71 @@
+domain: edge
+title: Edge and entry
+components:
+  - id: cdn-waf
+    what: Content delivery network with a web application firewall in front of each environment, outside the main cloud.
+    per: environment
+    delivery: outside
+    outside: Not an Azure resource; the platform team manages the provider's zone, domain and firewall rules with that provider's own tooling.
+  - id: origin-secret
+    what: Shared secret that proves to the origin that a request came through the CDN.
+    per: environment
+    needs: [cdn-waf, api-gateway-named-value]
+    delivery: outside
+    outside: A secret value; it is set in the CDN and in the gateway by the platform team, never through a chat or a pull request.
+  - id: static-frontend
+    what: Static hosting of the frontend, one instance per environment, with its backend linked to the gateway.
+    name: stapp-<app>-frontend-<region>-<env>-<nnn>
+    per: environment
+    needs: [resource-group, api-gateway]
+    delivery: outside
+    outside: The pinned Azure Service Operator has no type for static web apps; the platform team creates them with its infrastructure-as-code.
+  - id: api-gateway
+    what: API gateway. One external (for the web and mobile backends-for-frontends) and one internal per environment.
+    kinds:
+      - {group: kro.run, kind: ApimService}
+      - {group: apimanagement.azure.com, kind: Service}
+    name: apim-<app>-<ext|int>-<region>-<env>-<nnn>
+    per: environment, external and internal
+    needs: [resource-group, subnet]
+    delivery: adap
+  - id: api-gateway-api
+    what: An API published in a gateway, with its routes.
+    kinds: [{group: apimanagement.azure.com, kind: Api}]
+    per: service and gateway
+    needs: [api-gateway, api-gateway-backend]
+    delivery: adap
+  - id: api-gateway-backend
+    what: Backend of a gateway that points to a service in the cluster.
+    kinds: [{group: apimanagement.azure.com, kind: Backend}]
+    name: aks-<service>
+    per: service and internal gateway
+    needs: [api-gateway]
+    delivery: adap
+  - id: api-gateway-product
+    what: Product that groups APIs for one audience (web, mobile, integrations, internal).
+    kinds:
+      - {group: apimanagement.azure.com, kind: Product}
+      - {group: apimanagement.azure.com, kind: ProductApi}
+    per: audience and gateway
+    needs: [api-gateway, api-gateway-api]
+    delivery: adap
+  - id: api-gateway-subscription
+    what: Subscription key of a consumer for a product.
+    kinds: [{group: apimanagement.azure.com, kind: Subscription}]
+    per: consumer and product
+    needs: [api-gateway-product]
+    delivery: adap
+  - id: api-gateway-named-value
+    what: Named value of a gateway; secrets come by reference from the key vault.
+    kinds: [{group: apimanagement.azure.com, kind: NamedValue}]
+    per: gateway
+    needs: [api-gateway, key-vault]
+    delivery: adap
+  - id: api-gateway-policy
+    what: Policy of an API or of a whole gateway.
+    kinds:
+      - {group: apimanagement.azure.com, kind: ApiPolicy}
+      - {group: apimanagement.azure.com, kind: Policy}
+    per: API
+    needs: [api-gateway-api]
+    delivery: adap

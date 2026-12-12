@@ -22,7 +22,7 @@ from typing import Any
 
 import httpx
 
-from adap import authz, contracts, docs, guard
+from adap import authz, contracts, docs, ecosystem, guard
 from adap.guard import GuardError
 
 REPO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
@@ -85,6 +85,13 @@ def _check(
             if c.get("policy") not in policies:
                 raise GuardError(f"choice {c['choice']!r}: a platform policy source names a policy from list_policies")
             rows.append(f"| {c['choice'].replace('|', '/')} | platform policy | `{c['policy']}` |")
+            continue
+        if c["source"] == "platform ecosystem":
+            if c.get("component") not in ecosystem.ids():
+                raise GuardError(
+                    f"choice {c['choice']!r}: a platform ecosystem source names a component from list_components"
+                )
+            rows.append(f"| {c['choice'].replace('|', '/')} | platform ecosystem | `{c['component']}` |")
             continue
         if c["source"] == "official docs" and not docs.allowed(url):
             raise GuardError(f"choice {c['choice']!r}: official docs need an official URL (read_docs)")

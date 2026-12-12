@@ -1,0 +1,41 @@
+domain: organization
+title: Organization, identity and governance
+components:
+  - id: subscription
+    what: One subscription per environment and one for the shared hub.
+    kinds: [{group: subscription.azure.com, kind: Alias}]
+    name: sub-<app>-<env>
+    per: environment
+    delivery: adap
+  - id: resource-group
+    what: Resource groups by function and environment (integration, database, web, security, network) and one per cluster.
+    kinds: [{group: resources.azure.com, kind: ResourceGroup}]
+    name: rg-<function>-<region>-<env>
+    per: function and environment
+    delivery: adap
+  - id: managed-identity
+    what: User-assigned identity for a cluster, a gateway or a workload.
+    kinds: [{group: managedidentity.azure.com, kind: UserAssignedIdentity}]
+    name: id-<app>-<region>-<env>-<nnn>
+    per: cluster or workload
+    needs: [resource-group]
+    delivery: adap
+  - id: federated-credential
+    what: Lets a Kubernetes service account or a pipeline act as a managed identity, with no secret.
+    kinds: [{group: managedidentity.azure.com, kind: FederatedIdentityCredential}]
+    per: workload
+    needs: [managed-identity]
+    delivery: adap
+  - id: role-assignment
+    what: Control-plane access for a team, a pipeline or an identity on a scope.
+    kinds: [{group: authorization.azure.com, kind: RoleAssignment}]
+    per: identity and scope
+    delivery: adap
+  - id: app-registration
+    what: Application and service principal in the identity provider, for pipelines.
+    kinds:
+      - {group: entra.azure.com, kind: Application}
+      - {group: entra.azure.com, kind: ServicePrincipal}
+    name: sp-<app>-<env>
+    per: pipeline and environment
+    delivery: adap

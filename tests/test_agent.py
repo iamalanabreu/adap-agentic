@@ -64,6 +64,7 @@ def fake_model(tool_calls: list[dict[str, Any]], seen: list[dict[str, Any]]) -> 
 
 
 ADAP_TOOLS = {
+    "list_components",
     "list_kinds",
     "describe_kind",
     "list_policies",

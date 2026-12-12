@@ -1,0 +1,29 @@
+domain: application
+title: Application services
+components:
+  - id: service
+    what: A deployable domain API or adapter - Deployment, Service, Ingress, autoscaler, config and service account.
+    name: <service>
+    per: service and environment
+    needs: [namespace, container-registry, gitops-application, external-secrets, api-gateway-backend, api-gateway-api, source-repository, ci-pipeline]
+    delivery: outside
+    outside: Plain Kubernetes workloads in the service's own GitOps manifests. ADAP delivers what the service depends on (data, messaging, gateway, identity); a kro golden path can bring the workload itself in later.
+  - id: worker
+    what: Asynchronous worker that consumes a topic.
+    name: <domain>-worker
+    per: consumer and environment
+    needs: [namespace, topic-subscription, gitops-application, external-secrets]
+    delivery: outside
+    outside: A plain Kubernetes workload in the service's own GitOps manifests.
+  - id: frontend
+    what: Single-page frontend published in the static hosting.
+    per: environment
+    needs: [static-frontend, cdn-waf, source-repository, ci-pipeline]
+    delivery: outside
+    outside: Built and published by the frontend's own pipeline.
+  - id: external-integration
+    what: Integration with an outside provider or partner - its credentials, outbound rules and, for partners, a gateway product.
+    per: provider and environment
+    needs: [app-secrets-vault, network-security-group, api-gateway-product]
+    delivery: outside
+    outside: The credentials come from the provider and go straight into the secrets vault; ADAP delivers only the network rule and the gateway product.
