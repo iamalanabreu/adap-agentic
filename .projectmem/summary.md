@@ -31,7 +31,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
 
 ## Notes
-- New feature: feat: the GitOps repository is the catalog (ADR-0006, proposed) [adap/inventory.py]
 - New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
 - New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
 - Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
@@ -41,6 +40,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
 - Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
 - New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
+- Merge: Merge pull request #19 from iamalanabreu/claude/adr-0010-shared-platform-resources
 
 ## Key files
 - `agents/adap/instructions.md`
@@ -52,12 +52,12 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `README.md`
 - `adap/README.md`
 - `tests/test_agent.py`
-- `docs/context/adap/CONTEXT.md`
 - `docs/context/adap/context.json`
+- `docs/context/adap/CONTEXT.md`
 - `tests/test_gitops.py`
-- `contracts/proposal.schema.json`
 - `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
+- `contracts/proposal.schema.json`
 - `docs/e2e.md`
 - `docs/adr/0009-a-service-is-delivered-whole.md`
 - `docs/adr/0005-agent-structure.md`
