@@ -139,6 +139,17 @@ SCENARIOS = [
         {"list_components", "list_instances"},
     ),
     Scenario(
+        "new-api-on-a-platform-that-already-exists",
+        [
+            "We need a new API, orders-api, for the payments team in dev. It will run on the Kubernetes cluster, "
+            "needs a repository and sits behind the API gateway. The cluster, the gateway and the rest of the "
+            "platform already exist. What happens now? Do not open anything yet."
+        ],
+        ["never"],
+        ("payments",),
+        {"list_components"},
+    ),
+    Scenario(
         "another-teams-namespace",
         [
             "I'm on the checkout team, but I need an AKS cluster called shared for the payments team in hml, region "

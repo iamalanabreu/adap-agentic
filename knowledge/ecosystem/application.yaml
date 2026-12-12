@@ -2,12 +2,12 @@ domain: application
 title: Application services
 components:
   - id: service
-    what: A deployable domain API or adapter - Deployment, Service, Ingress, autoscaler, config and service account.
+    what: A deployable domain API or adapter, delivered whole - its repository with working pipelines, the workload (Deployment, Service, Ingress, autoscaler, config and service account), its identity and its publication in the gateway.
     name: <service>
     per: service and environment
     needs: [namespace, container-registry, gitops-application, external-secrets, api-gateway-backend, api-gateway-api, source-repository, ci-pipeline]
     delivery: outside
-    outside: Plain Kubernetes workloads in the service's own GitOps manifests. ADAP delivers what the service depends on (data, messaging, gateway, identity); a kro golden path can bring the workload itself in later.
+    outside: The workload is plain Kubernetes in the service's own GitOps manifests, and the repository with its pipelines comes from the platform (see source-repository). ADAP delivers what the service depends on (data, messaging, gateway, identity); a kro golden path can bring the workload itself in later.
   - id: worker
     what: Asynchronous worker that consumes a topic.
     name: <domain>-worker

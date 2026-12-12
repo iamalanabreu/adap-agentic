@@ -24,10 +24,12 @@ Direction: ADAP replaces a Backstage-style IDP for resource delivery. It already
 - [ ] Status feedback: read-only `get_status(pr | instance)` (PR state, Argo CD sync/health, ASO `Ready`)
 - [ ] Day-2: update and delete through the same draft PR path; delete needs an explicit policy; new `proposal.schema.json` version (ADR-0004)
 - [ ] Ticket channel: GitHub issue (label `adap`) -> agent run -> reply and PR link on the issue
+- [ ] (branch claude/adr-0009-service-delivery) ADR-0009 a new service is delivered whole: repository and pipeline are part of the delivery, on GitHub, by a request in the GitOps repository plus a platform automation; knowledge only for now (ecosystem map and prompt), no new tool or schema
 
 ## Someday / maybe
 
-- Repo/app/pipeline scaffolding (D04, needs a declarative GitHub controller)
+- Repository automation (D04): a platform automation that creates the GitHub repository from a merged request, and the request's format (ADR-0009 decided the direction)
+- Shared platform resources (gateway, cluster, registry) readable in the catalog by any requester
 - Compliance scorecards: policies run against the catalog
 - Private variants of the golden paths (D12)
 

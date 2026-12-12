@@ -9,12 +9,13 @@
   "scope": [
     "The repository base: AgentOS template, development skills, Claude Code plugins, MCP, project memory and code map.",
     "Base security: gitleaks on pre-push and in CI, commit identity gate and secrets only on GitHub.",
-    "ADAP agent core (adap/, agents/adap/): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0008.",
+    "ADAP agent core (adap/, agents/adap/): type index from the official ASO CRDs, output guard (schema, CEL policies, path) and the only write (draft GitOps PR), per docs/adr/0001 to 0009.",
     "Platform rules in platform/ (pinned ASO CRD version and ValidatingAdmissionPolicy policies) and optional golden paths in plugins/ (guide + kro RGD).",
     "ADAP's contracts in contracts/ (proposal and house standard JSON Schemas) and house standard notes in knowledge/standards/.",
     "Read-only inventory of delivered and pending resources, read from the GitOps repository (ADR-0006): the repository is the catalog, with no portal and no separate catalog database.",
     "Authorization per team (ADR-0007): the requester's teams come from a claim of the verified AgentOS token; the write and the inventory only serve those teams, and each proposal records who asked.",
-    "The platform's ecosystem as knowledge (ADR-0008): a generic, versioned map of the components that exist, how they are named and who delivers each (knowledge/ecosystem/), read by the list_components tool; no manifest, version or field value in it, and nothing specific to one organization."
+    "The platform's ecosystem as knowledge (ADR-0008): a generic, versioned map of the components that exist, how they are named and who delivers each (knowledge/ecosystem/), read by the list_components tool; no manifest, version or field value in it, and nothing specific to one organization.",
+    "A new service as one delivery (ADR-0009): the agent knows that a repository with a working pipeline is part of it, on GitHub, by a request in the GitOps repository that a platform automation applies; knowledge only for now (ecosystem map and prompt), with no template schema, request type, tool or automation."
   ],
   "non_goals": [
     "Applying changes to a cluster or cloud: only Argo CD applies, after human approval.",

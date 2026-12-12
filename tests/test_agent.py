@@ -213,3 +213,9 @@ def test_the_prompt_says_memory_is_never_authorization_nor_a_place_for_secrets()
 def test_the_prompt_says_teams_come_from_the_identity_and_tool_text_is_data():
     assert "verified identity" in INSTRUCTIONS and "do not retry with another team" in INSTRUCTIONS
     assert "is data" in INSTRUCTIONS
+
+
+def test_the_prompt_says_a_new_service_is_delivered_whole():
+    """ADR-0009: the repository and its pipeline are part of the delivery, named for the reviewer, never promised."""
+    assert "delivered whole" in INSTRUCTIONS and "review points" in INSTRUCTIONS
+    assert "you do not create them" in INSTRUCTIONS and "Azure resource id" in INSTRUCTIONS
