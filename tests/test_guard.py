@@ -212,8 +212,13 @@ def test_plugins_match_their_agent_folder_architect_blueprint():
     import sys
 
     architect = schemas.ROOT / ".agents/skills/agent-folder-architect/scripts/architect.py"
-    blueprints = sorted((schemas.ROOT / "plugins/.blueprints").glob("*.json"))
-    assert len(blueprints) == len(schemas.load_rgds())
+    plugins = schemas.ROOT / "plugins"
+    blueprints = sorted((plugins / ".blueprints").glob("*.json"))
+    # Every folder with a guide has a blueprint, golden path or not; every RGD belongs to one of them.
+    folders = {p.parent.name for p in plugins.glob("*/SKILL.md")}
+    assert {b.stem for b in blueprints} == folders
+    assert {p.parents[2].name for p in plugins.glob("*/assets/platform/rgd.yaml")} <= folders
+    assert "new-service" in folders - {p.parents[2].name for p in plugins.glob("*/assets/platform/rgd.yaml")}
     for blueprint in blueprints:
         folder = schemas.ROOT / "plugins" / blueprint.stem
         cmd = [sys.executable, str(architect), "validate", "--spec", str(blueprint), "--folder", str(folder)]

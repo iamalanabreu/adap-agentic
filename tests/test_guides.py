@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from adap import guides, tools
+from adap import guides, schemas, tools
 
 GUIDE = '---\nname: {name}\ndescription: "{description}"\n---\n\n# {name}\n'
 
@@ -48,3 +48,24 @@ def test_read_gives_any_guide_golden_paths_included(root):
 def test_read_guide_answers_json_either_way():
     assert "error" in json.loads(tools.read_guide("no-such-guide"))
     assert json.loads(tools.read_guide("storage-account"))["guide"] == "storage-account"
+
+
+def test_the_new_service_guide_carries_what_left_the_core():
+    """ADR-0011: what is specific to a new service lives in its guide, not in the text every request carries."""
+    entry = next(e for e in guides.index() if e["name"] == "new-service")
+    assert entry["description"].startswith("Use when someone asks for a new service, API or worker")
+    text = guides.read("new-service")
+    for phrase in (
+        "delivered whole",
+        "review points",
+        "azure_id",
+        "cannot deliver it yet",
+        "never in the pull request",
+    ):
+        assert phrase in text, phrase
+
+
+def test_no_guide_names_a_team_as_a_deliverer():
+    plugins = schemas.ROOT / "plugins"
+    for path in [*plugins.glob("*/SKILL.md"), *(plugins / ".blueprints").glob("*.json")]:
+        assert "platform team" not in path.read_text(), path

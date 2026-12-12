@@ -14,7 +14,7 @@ Golden path for Storage Account: the agent proposes a kro `StorageAccountRequest
 ## Contexto e fonte de verdade
 
 - Contexto: Optional golden path of the ADAP agent (ADR-0002). The agent reads this guide with describe_kind; the output guard (schema + platform/policies) applies the same way to any resource.
-- Fonte principal: assets/platform/rgd.yaml, versioned in this repository and installed in the cluster by the platform team.
+- Fonte principal: assets/platform/rgd.yaml, versioned in this repository and installed in the cluster with the platform.
 
 ## Acionamento
 
