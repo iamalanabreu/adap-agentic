@@ -6,6 +6,8 @@ _Last updated: 2026-12-13_
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
+- [OPEN] #0009 Full eval 13/14 on the repository branch: the Redis request read the new-service guide once (must_not_call read_guide) [plugins/new-service/SKILL.md] (open)
+  - Partial attempt: Repeated redis-without-golden-path 4x on the branch and 4x on main's text: main read the guide 1/4 (same failure), branch 3/4 with the other run failing on a 4th write attempt after source refusals — model variation, not this branch; left open as baseline, noted in debt D01
 - [OPEN] #0006 After read_guide, 3 of 16 first answers to English requests came in Portuguese (main: about 1 in 30); guide scaffolding is Portuguese [adap/tools.py] (open)
   - Partial attempt: Added "keep answering in the requester's language" to the read_guide description: guide scenarios 2 of 16 first answers in Portuguese (3 of 16 before). Scenarios that read no guide: 2 of 8. The drift is not the guide's; it is baseline variation of this model. [adap/tools.py]
 - [DONE] #0008 Guide said list_instances by team shows what is shared; a team filter hides other teams' shared instances, so the agent asked for the gateway id (1 of 10 runs) [plugins/.blueprints/new-service.json] (fixed)
@@ -55,18 +57,18 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_agent.py`
 - `AGENTS.md`
 - `adap/gitops.py`
-- `adap/README.md`
 - `README.md`
+- `adap/README.md`
 - `tests/test_gitops.py`
 - `contracts/proposal.schema.json`
 - `knowledge/ecosystem/application.yaml`
 - `tests/test_guides.py`
 - `tests/test_guard.py`
-- `docs/context/adap/context.json`
+- `plugins/new-service/SKILL.md`
 - `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
 - `tests/test_inventory.py`
-- `graphify-out/GRAPH_REPORT.md`
-- `graphify-out/graph.json`
+- `tests/test_contracts.py`
 
 ## Open questions
 - None logged yet.

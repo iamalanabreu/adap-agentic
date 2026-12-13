@@ -1,17 +1,17 @@
 # Graph Report - adap-agentic  (2026-12-13)
 
 ## Corpus Check
-- 236 files · ~116,647 words
+- 237 files · ~116,948 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
+- Unclassified: 12 file(s) not represented in the graph (top: (none) 9, .toml 1, .jsonl 1)
 
 ## Summary
-- 2397 nodes · 3837 edges · 188 communities (160 shown, 28 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 154 edges (avg confidence: 0.92)
+- 2397 nodes · 3838 edges · 188 communities (160 shown, 28 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 155 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9ff133ba`
+- Built from commit: `d029e448`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -801,7 +801,7 @@ Cohesion: 0.17
 Nodes (14): read_guide(), Global Constraints, Not verified by this plan, One agent, short core and capability guides: implementation plan, Review Focus, Task 0: Branch and plan, Task 2: Reading a guide, Task 3: The first guide, `new-service` (+6 more)
 
 ### Community 169 - "read_template"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (17): read_template(), Debt, 1. AgentOS with Postgres, 3. Authorization per team (ADR-0007), 4. Real-model evals, 5. Cluster: policies and golden paths, 6. Repository requests (ADR-0012), Evidence (2026-12-11) (+9 more)
 
 ### Community 170 - "Pendências e suposições declaradas"
@@ -870,23 +870,23 @@ Nodes (4): ADR-0012: a repository is a request in the GitOps repository, carried
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `uv`, `AgentOS`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1310 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1309 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AgentOS: The self-driving agent platform` connect `AgentOS: The self-driving agent platform` to `agno-template-readme.md`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+- **Why does `describe_kind()` connect `describe_kind` to `schemas.py`, `read_guide`, `ADR-0004: versioned contracts for what crosses ADAP's boundaries`, `test_templates.py`, `test_ecosystem.py`, `ADR-0011: one agent delivers every part, with a short core and a guide per capability`, `tools.py`, `ADAP: entry point for coding agents`, `test_contracts.py`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._
-- **Why does `Shipped` connect `adap-agentic — plan` to `test_ecosystem.py`, `read_guide`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Why does `index()` connect `schemas.py` to `describe_kind`, `pytest`, `test_ecosystem.py`, `json`, `yaml`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `agentos-api` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
