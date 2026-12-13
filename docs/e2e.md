@@ -259,6 +259,17 @@ a secret pasted in the chat.
   id now has letters. In one of those three runs the agent also called the write before asking
   for confirmation in the chat; the write gate still paused for approval. Not exercised: the
   catalog reading a real GitOps repository with an annotated manifest.
+- One agent, short core and capability guides (ADR-0011), 13 scenarios, write simulated. The
+  three service scenarios read the `new-service` guide and passed 4 of 4 each on the final text;
+  no answer named another team as the one who delivers a part ("Repository and CI pipelines -
+  created by hand for now"). Full runs: 12 of 13, 12 of 13, then 13 of 13 on the final text, in
+  which the Redis and AKS requests read no guide. The first failure was the pasted password
+  repeated while telling the requester to rotate it: 4 of 4 when repeated, on this text and on
+  the previous one. The second was a fault in the guide: it said a catalog call filtered by the
+  team also shows what is shared, so the agent found no gateway and asked for its id; the guide
+  and the `list_instances` description now say to call with no team. A narrower guide
+  description kept a private storage request away from the guide but made the gateway scenario
+  miss it in 2 of 4 runs, so the approved description stayed.
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`
