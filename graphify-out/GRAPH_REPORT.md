@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-13)
 
 ## Corpus Check
-- 220 files · ~104,011 words
+- 220 files · ~104,005 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f5184a36`
+- Built from commit: `0ab84b69`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -720,7 +720,7 @@ Nodes (6): Campos, Contrato de blueprint — versão 1.0, Exemplos e testes, Her
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `uv`, `AgentOS`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1196 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1197 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **34 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -734,9 +734,9 @@ _Questions this graph is uniquely positioned to answer:_
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
+- **Why does `Create a New Agent` connect `Create a New Agent` to `default_model`, `agno-template-readme.md`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.12685560053981107 - nodes in this community are weakly interconnected._
-- **Why does `Fluxo obrigatorio` connect `Fluxo obrigatorio` to `Agent Folder Architect`?**
+- **Why does `jobs` connect `ci.yml` to `commit-identity`, `gitleaks`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
