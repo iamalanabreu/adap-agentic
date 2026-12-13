@@ -17,8 +17,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...3 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- ADR-0004: versioned contracts in contracts/ (proposal.schema.json, standard.schema.json); open_gitops_pr takes the request as data [docs/adr/0004-versioned-contracts.md]
+- ...4 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - ADR-0005: one factory create_adap(); prompt in instructions.md; ADAP_MODEL env; open_gitops_pr pauses for human approval (requires_confirmation_tools); tool_call_limit 40; no skills= (LocalSkills can run scripts) [docs/adr/0005-agent-structure.md]
 - English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
 - Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
@@ -33,18 +32,19 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0010 (proposed): a resource is shared when its team is in ADAP_SHARED_TEAMS and its manifest carries adap.io/azure-id; every requester may list it with that id through list_instances. Reading only: the write stays limited to the requester's teams. [adap/inventory.py]
 - Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
 - ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
+- ADR-0012 (proposed): a repository is ADAP's own kind adap.io/v1alpha1 RepositoryRequest in the same draft PR (requests/repositories/<team>/), template chosen with read-only read_template, created private after the merge by platform/repositories workflow with a GitHub App. [platform/repositories/]
 
 ## Notes
-- Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
-- New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
-- Merge: Merge pull request #19 from iamalanabreu/claude/adr-0010-shared-platform-resources
-- New feature: feat(ecosystem): say whether ADAP delivers a component today, not who else does [adap/ecosystem.py]
-- New feature: feat(tools): read a capability guide on demand [adap/guides.py]
-- New feature: feat(tools): read a capability guide on demand [adap/guides.py]
 - New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
 - New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
 - New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
 - Merge: Merge pull request #20 from iamalanabreu/claude/adr-0011-one-agent-capability-guides
+- New feature: feat(guard): a repository request is one of ADAP's own kinds [adap/guard.py]
+- New feature: feat(gitops): a pull request can carry a repository request [adap/gitops.py]
+- New feature: feat(inventory): the catalog lists repository requests [adap/inventory.py]
+- New feature: feat(tools): read the organization's template repositories [adap/templates.py]
+- New feature: feat(platform): the automation that creates a requested repository [platform/repositories/create.py]
+- New feature: feat(agent): a new service brings its repository in the same proposal [adap/tools.py]
 
 ## Key files
 - `adap/tools.py`
@@ -57,16 +57,16 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `adap/gitops.py`
 - `adap/README.md`
 - `README.md`
-- `tests/test_guides.py`
-- `docs/context/adap/context.json`
-- `docs/context/adap/CONTEXT.md`
 - `tests/test_gitops.py`
 - `contracts/proposal.schema.json`
-- `graphify-out/GRAPH_REPORT.md`
+- `knowledge/ecosystem/application.yaml`
+- `tests/test_guides.py`
+- `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
+- `tests/test_inventory.py`
+- `tests/test_contracts.py`
 - `graphify-out/graph.json`
-- `docs/e2e.md`
-- `agents/adap/__init__.py`
-- `docs/adr/0009-a-service-is-delivered-whole.md`
+- `graphify-out/GRAPH_REPORT.md`
 
 ## Open questions
 - None logged yet.
