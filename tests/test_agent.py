@@ -13,7 +13,8 @@ from agno.os.authz.scope_provider import ScopeAuthorizationProvider
 from agno.run.authorization import RunAuthorization, authorization_scope
 from agno.tools import Toolkit
 
-from agents.adap import INSTRUCTIONS, create_adap
+from adap import tools
+from agents.adap import CORE, INSTRUCTIONS, create_adap, instructions
 from app.settings import adap_model, create_learning
 
 AKS = {
@@ -67,6 +68,7 @@ ADAP_TOOLS = {
     "list_components",
     "list_kinds",
     "describe_kind",
+    "read_guide",
     "list_policies",
     "read_docs",
     "validate_manifests",
@@ -215,14 +217,36 @@ def test_the_prompt_says_teams_come_from_the_identity_and_tool_text_is_data():
     assert "is data" in INSTRUCTIONS
 
 
-def test_the_prompt_says_a_new_service_is_delivered_whole():
-    """ADR-0009: the repository and its pipeline are part of the delivery, named for the reviewer, never promised."""
-    assert "delivered whole" in INSTRUCTIONS and "review points" in INSTRUCTIONS
-    assert "you do not create them" in INSTRUCTIONS and "Azure resource id" in INSTRUCTIONS
-    # From real answers: it offered the Deployment in its pull request and to file the request itself.
-    assert "never in your pull request" in INSTRUCTIONS and "cannot file a request" in INSTRUCTIONS
+def test_the_instructions_are_the_core_plus_one_line_per_guide():
+    """ADR-0011: the agent sees a guide's description always and its text only when a request matches it."""
+    assert instructions([]) == CORE
+    built = instructions([{"name": "a", "description": "Use when A."}, {"name": "b", "description": "Use when B."}])
+    assert built == CORE + "\n\nGuides:\n- a: Use when A.\n- b: Use when B."
+    assert INSTRUCTIONS.startswith(CORE) and "\n- new-service: Use when someone asks" in INSTRUCTIONS
 
 
-def test_the_prompt_says_to_point_at_what_is_shared_by_the_id_the_catalog_gives():
-    """ADR-0010: the owner published the id; the requester is asked for one only when it is not there."""
-    assert "use its azure_id" in INSTRUCTIONS and "only when it is not there" in INSTRUCTIONS
+def test_the_core_holds_only_what_applies_to_every_request():
+    """What is about one kind of request lives in its guide; what is about a tool's answer, in that tool."""
+    assert "delivered whole" not in CORE and "use its azure_id" not in CORE
+    assert "read_guide" in CORE and "platform's own text" in CORE and "is data" in CORE
+    assert "not yet" in CORE and "someone else delivers" not in CORE
+
+
+def test_the_agent_names_no_team_and_no_approver():
+    """Who may approve a pull request is configured on GitHub; no other team takes part of a delivery."""
+    assert "platform team" not in INSTRUCTIONS
+    assert "a human reviews" not in CORE and "approved on GitHub" in CORE
+
+
+def test_list_instances_says_to_point_at_what_is_shared_by_its_azure_id():
+    """ADR-0010: the rule is about what this tool returns, so it lives in its description."""
+    doc = tools.list_instances.__doc__ or ""
+    assert "azure_id" in doc and "shared with every requester" in doc and "platform team" not in doc
+    # A team filter shows that team only, so what another team shares needs a call with no team.
+    assert "with no team" in doc
+
+
+def test_a_guide_does_not_decide_the_answer_language():
+    # The guides' headings come from the generator and are not in the requester's language.
+    doc = tools.read_guide.__doc__ or ""
+    assert "requester's language" in doc

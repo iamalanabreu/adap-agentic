@@ -4,23 +4,23 @@ components:
   - id: cdn-waf
     what: Content delivery network with a web application firewall in front of each environment, outside the main cloud.
     per: environment
-    delivery: outside
-    outside: Not an Azure resource; the platform team manages the provider's zone, domain and firewall rules with that provider's own tooling.
+    delivery: not-yet
+    why: Not an Azure resource. ADAP has no path for that provider yet; its zone, domain and firewall rules are managed by hand with the provider's own tooling.
   - id: origin-secret
     what: Shared secret that proves to the origin that a request came through the CDN.
     per: environment
     needs: [cdn-waf, api-gateway-named-value]
-    delivery: outside
-    outside: A secret value; it is set in the CDN and in the gateway by the platform team, never through a chat or a pull request.
+    delivery: never
+    why: A secret value. It is set in the CDN and in the gateway by hand, never through a chat or a pull request.
   - id: static-frontend
     what: Static hosting of the frontend, one instance per environment, with its backend linked to the gateway.
     name: stapp-<app>-frontend-<region>-<env>-<nnn>
     per: environment
     needs: [resource-group, api-gateway]
-    delivery: outside
-    outside: The pinned Azure Service Operator has no type for static web apps; the platform team creates them with its infrastructure-as-code.
+    delivery: not-yet
+    why: The pinned Azure Service Operator has no type for static web apps, so ADAP cannot propose one yet. For now it is created by hand.
   - id: api-gateway
-    what: API gateway. One external (for the web and mobile backends-for-frontends) and one internal per environment. Shared and owned by the platform team - a team's API, backend or product goes into the existing gateway, referenced by its Azure resource id, and does not create another one.
+    what: API gateway. One external (for the web and mobile backends-for-frontends) and one internal per environment. Shared - an API, backend or product goes into the existing gateway, referenced by its Azure resource id, and does not create another one.
     kinds:
       - {group: kro.run, kind: ApimService}
       - {group: apimanagement.azure.com, kind: Service}

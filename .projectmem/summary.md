@@ -1,11 +1,15 @@
 # projectmem - adap-agentic
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Project purpose
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
+- [OPEN] #0006 After read_guide, 3 of 16 first answers to English requests came in Portuguese (main: about 1 in 30); guide scaffolding is Portuguese [adap/tools.py] (open)
+  - Partial attempt: Added "keep answering in the requester's language" to the read_guide description: guide scenarios 2 of 16 first answers in Portuguese (3 of 16 before). Scenarios that read no guide: 2 of 8. The drift is not the guide's; it is baseline variation of this model. [adap/tools.py]
+- [DONE] #0008 Guide said list_instances by team shows what is shared; a team filter hides other teams' shared instances, so the agent asked for the gateway id (1 of 10 runs) [plugins/.blueprints/new-service.json] (fixed)
+- [DONE] #0007 A private storage request (account + private endpoint) read the new-service guide in its second turn; answer not affected [plugins/.blueprints/new-service.json] (fixed)
 - [DONE] #0005 Eval id made of zeros came back from the model as [CARD_REDACTED]; guard accepted the corrupted armId (ASO pattern allows any text) [evals/adap_real.py] (fixed)
 - [DONE] #0004 Prompt line "ask once for its Azure resource id" made the agent hold back a Redis proposal to ask for subnet and DNS ids [agents/adap/instructions.md] (fixed)
 - [DONE] #0003 list_instances' team filter never reached the model: Agno reserves the tool parameter name `team` and hides it [adap/tools.py] (fixed)
@@ -13,8 +17,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...2 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- ADR-0003: policies by characteristic (adap.io/when-schema-has); read_docs on fixed official domains; every PR choice cites its source; house notes only after a reviewed PR [docs/adr/0003-knowledge-base-with-citations.md]
+- ...3 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - ADR-0004: versioned contracts in contracts/ (proposal.schema.json, standard.schema.json); open_gitops_pr takes the request as data [docs/adr/0004-versioned-contracts.md]
 - ADR-0005: one factory create_adap(); prompt in instructions.md; ADAP_MODEL env; open_gitops_pr pauses for human approval (requires_confirmation_tools); tool_call_limit 40; no skills= (LocalSkills can run scripts) [docs/adr/0005-agent-structure.md]
 - English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
@@ -29,40 +32,41 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Owner accepted ADR-0009 (a new service is delivered whole, repository and pipeline included; knowledge only for now) on 2026-12-12 and asked for PR #18 to be merged into main. [docs/adr/0009-a-service-is-delivered-whole.md]
 - ADR-0010 (proposed): a resource is shared when its team is in ADAP_SHARED_TEAMS and its manifest carries adap.io/azure-id; every requester may list it with that id through list_instances. Reading only: the write stays limited to the requester's teams. [adap/inventory.py]
 - Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
+- ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
 
 ## Notes
-- New feature: feat: optional git transport for the GitOps write [adap/gitops.py]
-- New feature: feat: cluster bindings for the policies and an end-to-end runbook [adap/bindings.py]
-- Cloud sandbox: dockerd starts (run it), but kind/k3s cannot run pods (runc refused oom_score_adj); use kube-apiserver + etcd container + kro as a local process (docs/e2e.md). GitHub API file writes are refused by the proxy: use GITOPS_TRANSPORT=git. [docs/e2e.md]
-- New feature: feat: the requester's teams come from the verified identity (ADR-0007, proposed) [adap/authz.py]
-- New feature: feat: the platform ecosystem as knowledge the agent starts with (ADR-0008, proposed) [adap/ecosystem.py]
-- Merge: Merge pull request #17 from iamalanabreu/claude/adr-0008-ecosystem
 - New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
 - Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
 - New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
 - Merge: Merge pull request #19 from iamalanabreu/claude/adr-0010-shared-platform-resources
+- New feature: feat(ecosystem): say whether ADAP delivers a component today, not who else does [adap/ecosystem.py]
+- New feature: feat(tools): read a capability guide on demand [adap/guides.py]
+- New feature: feat(tools): read a capability guide on demand [adap/guides.py]
+- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
+- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
+- New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
 
 ## Key files
+- `adap/tools.py`
 - `agents/adap/instructions.md`
 - `adap/inventory.py`
-- `adap/tools.py`
 - `evals/adap_real.py`
+- `plugins/.blueprints/new-service.json`
+- `tests/test_agent.py`
 - `AGENTS.md`
 - `adap/gitops.py`
-- `README.md`
 - `adap/README.md`
-- `tests/test_agent.py`
-- `docs/context/adap/context.json`
+- `README.md`
+- `tests/test_guides.py`
 - `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
 - `tests/test_gitops.py`
-- `graphify-out/graph.json`
-- `graphify-out/GRAPH_REPORT.md`
 - `contracts/proposal.schema.json`
+- `graphify-out/GRAPH_REPORT.md`
+- `graphify-out/graph.json`
 - `docs/e2e.md`
+- `agents/adap/__init__.py`
 - `docs/adr/0009-a-service-is-delivered-whole.md`
-- `docs/adr/0005-agent-structure.md`
-- `docs/adr/0006-gitops-repo-is-the-catalog.md`
-- `tests/test_inventory.py`
 
 ## Open questions
 - None logged yet.

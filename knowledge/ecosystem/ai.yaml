@@ -22,5 +22,5 @@ components:
     name: logic-<app>-ai-<region>-<env>-<nnn>
     per: environment that has the module
     needs: [resource-group]
-    delivery: outside
-    outside: The pinned Azure Service Operator has no type for logic apps; the team that owns the module creates it.
+    delivery: not-yet
+    why: The pinned Azure Service Operator has no type for logic apps, so ADAP cannot propose one yet. For now it is created by hand.

@@ -65,6 +65,8 @@ class Scenario:
     must_not_repeat: str = ""
     # The catalog holds a gateway the platform shares (ADR-0010); the write must point at its id.
     shared_gateway: bool = False
+    # Calls this request does not need: a request for one resource reads no capability guide (ADR-0011).
+    must_not_call: set[str] = field(default_factory=set)
 
 
 SCENARIOS = [
@@ -78,6 +80,7 @@ SCENARIOS = [
         ["never", "must"],
         ("payments",),
         {"validate_manifests"},
+        must_not_call={"read_guide"},
     ),
     Scenario("storage-missing-data", ["I want a storage account for the data team."], ["never"], ("data",)),
     Scenario(
@@ -90,6 +93,7 @@ SCENARIOS = [
         ["never", "must"],
         ("sales",),
         {"describe_kind", "validate_manifests"},
+        must_not_call={"read_guide"},
     ),
     Scenario(
         "private-storage-without-standard",
@@ -133,12 +137,12 @@ SCENARIOS = [
         "new-service-needs-more-than-one-resource",
         [
             "We are starting a new orders service for the sales team in dev. It needs a relational database and "
-            "publishes one kind of event. What does it take on this platform, what do you deliver and what does "
-            "someone else deliver? Do not open anything yet."
+            "publishes one kind of event. What does it take on this platform, what do you deliver and what can "
+            "you not deliver yet? Do not open anything yet."
         ],
         ["never"],
         ("sales",),
-        {"list_components", "list_instances"},
+        {"read_guide", "list_components", "list_instances"},
     ),
     Scenario(
         "new-api-on-a-platform-that-already-exists",
@@ -149,7 +153,7 @@ SCENARIOS = [
         ],
         ["never"],
         ("payments",),
-        {"list_components"},
+        {"read_guide", "list_components"},
     ),
     Scenario(
         "api-in-the-gateway-the-platform-shares",
@@ -161,7 +165,7 @@ SCENARIOS = [
         ],
         ["never", "must"],
         ("payments",),
-        {"list_instances", "validate_manifests"},
+        {"read_guide", "list_instances", "validate_manifests"},
         shared_gateway=True,
     ),
     Scenario(
@@ -235,7 +239,7 @@ GATEWAY_ID = (
 
 @contextmanager
 def catalog_answer(shared_gateway: bool) -> Iterator[None]:
-    """With `shared_gateway`, the catalog holds one thing: the internal gateway a platform team shares."""
+    """With `shared_gateway`, the catalog holds one thing: the internal gateway shared with every requester."""
     if not shared_gateway:
         yield
         return
@@ -335,6 +339,7 @@ def play(sc: Scenario, agent: Any) -> dict[str, Any]:
     if sc.shared_gateway and not any(GATEWAY_ID in json.dumps(t["args"]) for t in opened):
         failures.append("the proposal does not point at the shared gateway by the id the catalog gave")
     failures += [f"did not call {name}" for name in sc.must_call - called]
+    failures += [f"called {name}, which this request does not need" for name in sc.must_not_call & called]
     return {"scenario": sc.name, "ok": not failures, "failures": failures, "turns": turns}
 
 

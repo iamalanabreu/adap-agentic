@@ -1,6 +1,7 @@
 # ADR-0010: what a platform team shares is readable by every requester, with its Azure id
 
-- **Status:** accepted (2026-12-12, owner)
+- **Status:** accepted (2026-12-12, owner). [ADR-0011](0011-one-agent-delivers-every-part.md) replaces "a platform
+  team" as the owner of what is shared; the mechanism stays.
 - **Relates to:** [ADR-0006](0006-gitops-repo-is-the-catalog.md) (the GitOps repository is the
   catalog), [ADR-0007](0007-team-authorization.md) (a requester is served only for their own
   teams; this ADR adds one reading exception) and

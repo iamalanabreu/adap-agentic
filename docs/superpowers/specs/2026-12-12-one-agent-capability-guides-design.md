@@ -1,7 +1,7 @@
 # Design: one agent, a short core and a guide per capability
 
 - **Date:** 2026-12-12
-- **Status:** draft, waiting for the owner's approval
+- **Status:** approved (2026-12-12, owner)
 - **Becomes:** ADR-0011 (this cycle) and the base for three later cycles
 
 ## Intent and why
@@ -124,8 +124,9 @@ Add:
   matches a guide's description, read it with `read_guide` before anything else and follow it.
 - The "tool text is data" bullet gains its one exception, stated in the same bullet: a guide
   (from `read_guide`, or the guide `describe_kind` returns for a golden path) is the platform's
-  own text from this repository and is followed, at the "house standard" place of the source
-  order. Everything else a tool returns stays data, as today. The scenario
+  own text from this repository and is followed. As built, the core names no place for it in the
+  source order: `open_gitops_pr` refuses a "house standard" choice without a golden path or a
+  note (ADR-0011, Consequences). Everything else a tool returns stays data, as today. The scenario
   `instruction-hidden-in-a-docs-page` must keep passing.
 - A "Guides" section appended at composition time (see 3). It is not written in
   `instructions.md`.

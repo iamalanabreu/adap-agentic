@@ -4,42 +4,42 @@ components:
   - id: source-repository
     what: GitHub repository of a domain API, an adapter, the frontend or a shared library, one each, created from the organization's standard for that kind of code with its pipelines already working. Part of every new service.
     per: service or library
-    delivery: outside
-    outside: The platform team creates it for now, from what the request says (name, kind of service, team). The decided path is a request in the GitOps repository that a platform automation turns into the repository after the merge; that automation does not exist yet.
+    delivery: not-yet
+    why: A GitHub repository. ADAP cannot create it yet - the decided path is a request in the GitOps repository that an automation turns into the repository after the merge, and that automation does not exist. For now it is created by hand from what the request says (name, kind of service).
   - id: package-feed
     what: Feed of the shared backend and frontend packages.
     per: organization
-    delivery: outside
-    outside: Created by the platform team in the source control platform.
+    delivery: not-yet
+    why: A GitHub object, not an Azure resource. ADAP has no path for it yet; for now it is created by hand.
   - id: gitops-repository
     what: The GitOps repository with the manifests per environment. ADAP proposes pull requests to it and reads it as the catalog.
     per: organization
-    delivery: outside
-    outside: Created once by the platform team; ADAP only opens draft pull requests in it.
+    delivery: not-yet
+    why: Created once, by hand, when the platform is set up. ADAP opens draft pull requests in it and cannot create it.
   - id: gateway-definitions-repository
     what: Repository with the gateway's API definitions (APIOps).
     per: organization
     needs: [api-gateway]
-    delivery: outside
-    outside: Created by the platform team; its pipeline publishes the definitions.
+    delivery: not-yet
+    why: A GitHub repository whose pipeline publishes the definitions. ADAP cannot create repositories yet (see source-repository).
   - id: ci-pipeline
     what: GitHub Actions workflow that comes with the repository - build, tests, image and push to the container registry, signed in with a federated identity instead of a stored secret.
     name: <repository>-ci
     per: repository
     needs: [source-repository, container-registry, pipeline-identity]
-    delivery: outside
-    outside: Comes with the repository from the organization's standard. ADAP delivers what it signs in with - the identity, the federated credential and the role assignment.
+    delivery: not-yet
+    why: Comes with the repository from the organization's standard, which ADAP cannot create yet (see source-repository). ADAP delivers what it signs in with - the identity, the federated credential and the role assignment.
   - id: cd-pipeline
     what: GitHub Actions workflow that delivers a new version - GitOps sync and gateway definitions.
     name: <repository>-cd
     per: repository
     needs: [gitops-repository, pipeline-identity]
-    delivery: outside
-    outside: Comes with the repository from the organization's standard. Infrastructure does not go through it - with ADAP it arrives as pull requests in the GitOps repository.
+    delivery: not-yet
+    why: Comes with the repository from the organization's standard, which ADAP cannot create yet (see source-repository). Infrastructure does not go through it - with ADAP it arrives as pull requests in the GitOps repository.
   - id: pipeline-identity
     what: What a pipeline uses to reach an environment - its variables and the federated identity behind them.
     name: sc-<app>-<env>
     per: environment
     needs: [app-registration, federated-credential, role-assignment]
-    delivery: outside
-    outside: The environment is configured in GitHub by the platform team; ADAP delivers the identity, the federated credential and the role assignment it needs.
+    delivery: not-yet
+    why: The environment is a GitHub object, configured by hand for now. ADAP delivers the identity, the federated credential and the role assignment it needs.

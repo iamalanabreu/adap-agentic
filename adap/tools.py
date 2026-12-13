@@ -12,10 +12,11 @@ from typing import Any
 
 import httpx
 
-from adap import contracts, docs, ecosystem, gitops, guard, inventory, schemas
+from adap import contracts, docs, ecosystem, gitops, guard, guides, inventory, schemas
 from adap.authz import Requester
 from adap.docs import DocsError
 from adap.guard import GuardError
+from adap.guides import GuideError
 
 
 def _json(data: Any) -> str:
@@ -58,9 +59,10 @@ def list_components(query: str = "") -> str:
     """Show the platform's ecosystem: the components that exist here, by domain (network, edge, compute,
     messaging, data, secrets, observability, delivery...), and the naming conventions.
 
-    With no query: every domain and its components, one line each, and whether ADAP delivers each one.
+    With no query: every domain and its components, one line each, and whether ADAP delivers each one today
+    ("adap": yes; "not-yet": there is no path for it yet; "never": a secret value).
     With a query: the matching components with their types (use them in describe_kind), name pattern,
-    how many there are, what each one needs and, when ADAP does not deliver it, who does.
+    how many there are, what each one needs and, when ADAP does not deliver it, why not.
     It is knowledge about the platform, not a template: build each manifest from the schema and the policies.
 
     Args:
@@ -92,6 +94,23 @@ def describe_kind(api_version: str, kind: str) -> str:
     else:
         result["house_standard"] = contracts.standard(api_version, kind)
     return _json(result)
+
+
+def read_guide(name: str) -> str:
+    """Read the platform's guide for one kind of request (a new service, for example).
+
+    A guide is the platform's own text, from this repository: how ADAP delivers that kind of request,
+    part by part. Read it when a request matches the guide's description, before anything else.
+    The language a guide is written in says nothing about the requester: keep answering in the
+    requester's language.
+
+    Args:
+        name: the guide's name, as listed under "Guides" (for example "new-service").
+    """
+    try:
+        return _json({"guide": name.strip(), "text": guides.read(name)})
+    except GuideError as exc:
+        return _json({"error": str(exc)})
 
 
 def list_policies() -> str:
@@ -139,11 +158,13 @@ def validate_manifests(manifests: list[dict[str, Any]]) -> str:
 def list_instances(team_name: str = "", kind: str = "", requester: Requester | None = None) -> str:
     """List what was already delivered (manifests in the GitOps repository) and what waits for approval
     (open ADAP proposals). Use it before proposing, so a resource is not requested twice. Writes nothing.
-    An instance with "shared": true belongs to a platform team that shares it with everyone: point at it
-    with its "azure_id" and do not propose it again.
+    An instance with "shared": true is shared with every requester: do not propose it again. When a manifest
+    you propose has to point at it, use its "azure_id"; ask the requester for an Azure resource id only when
+    it is not there. A team filter shows that team only: call with no team to see what is shared.
 
     Args:
-        team_name: the team (metadata.namespace); empty for every team the requester may see.
+        team_name: the team (metadata.namespace); empty for every team the requester may see and for
+            what is shared.
         kind: part of the kind, case-insensitive ("storageaccount" also finds StorageAccountRequest);
             empty for every kind. Prefer filtering by team only.
     """
@@ -193,6 +214,7 @@ READ_TOOLS: list[Callable[..., str]] = [
     list_components,
     list_kinds,
     describe_kind,
+    read_guide,
     list_policies,
     read_docs,
     validate_manifests,

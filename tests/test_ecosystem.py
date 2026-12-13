@@ -60,7 +60,10 @@ def test_it_is_knowledge_not_templates():
     ("change", "error"),
     [
         ({"extra": 1}, "0.yaml: Additional properties"),
-        ({"components": [{**DOMAIN["components"][0], "delivery": "outside"}]}, "outside"),
+        # A private file written before ADR-0011: the error names the file and the value to rename.
+        ({"components": [{**DOMAIN["components"][0], "delivery": "outside"}]}, "0.yaml.*outside"),
+        # Not delivered yet, but it lists kinds and gives no reason.
+        ({"components": [{**DOMAIN["components"][0], "delivery": "not-yet"}]}, "0.yaml.*why"),
         ({"components": [{**DOMAIN["components"][0], "needs": ["nothing-like-this"]}]}, "needs unknown components"),
         ({"components": [DOMAIN["components"][0]] * 2}, "more than once"),
     ],
@@ -88,8 +91,8 @@ def test_the_overview_lists_every_domain_and_a_query_gives_the_details():
     server = next(c for c in found if c["id"] == "sql-server")
     assert server["name"] == "sql-<app>-<region>-<env>-<nnn>" and "private-endpoint" in server["needs"]
     assert {c["id"] for c in found} >= {"sql-server", "sql-elastic-pool", "sql-database"}
-    outside = json.loads(tools.list_components("cdn-waf"))["components"][0]
-    assert outside["delivery"] == "outside" and outside["outside"] and "kinds" not in outside
+    not_yet = json.loads(tools.list_components("cdn-waf"))["components"][0]
+    assert not_yet["delivery"] == "not-yet" and not_yet["why"] and "kinds" not in not_yet
     assert json.loads(tools.list_components("no such thing"))["components"] == []
 
 
@@ -109,16 +112,34 @@ def test_a_service_is_delivered_whole_with_its_repository_and_pipelines():
     assert "delivered whole" in components["service"]["what"]
     for part in ("source-repository", "ci-pipeline", "cd-pipeline"):
         assert "GitHub" in components[part]["what"], part
-        assert "out of ADAP's scope" not in components[part]["outside"], part
+        assert "out of ADAP's scope" not in components[part]["why"], part
 
 
 def test_what_the_platform_shares_is_referenced_not_created_again():
     """From a real request: a team's API goes into the existing gateway, which is not in the team's namespace."""
     gateway = next(c for c in ecosystem.load()["components"] if c["id"] == "api-gateway")
-    assert "Azure resource id" in gateway["what"]
+    assert "Azure resource id" in gateway["what"] and "platform team" not in gateway["what"]
 
 
-def test_the_workload_is_written_by_the_services_team_not_proposed_by_adap():
+def test_the_workload_is_not_delivered_yet_and_never_improvised():
     """From a real answer: the agent offered to put the Deployment in its pull request, which the guard refuses."""
     service = next(c for c in ecosystem.load()["components"] if c["id"] == "service")
-    assert "ADAP does not propose" in service["outside"]
+    assert service["delivery"] == "not-yet" and "by hand" in service["why"]
+
+
+def test_delivery_says_whether_adap_delivers_it_today():
+    """ADR-0011: the map never says who else delivers a component, only whether ADAP does today."""
+    components = ecosystem.load()["components"]
+    assert {c["delivery"] for c in components} == {"adap", "not-yet", "never"}
+    never = {c["id"] for c in components if c["delivery"] == "never"}
+    assert never == {"origin-secret", "key-vault-content", "connection-settings"}
+    for c in components:
+        assert ("why" in c) == (c["delivery"] != "adap"), c["id"]
+        assert ("kinds" in c) == (c["delivery"] == "adap"), c["id"]
+
+
+def test_the_map_names_no_team_as_a_deliverer():
+    components = ecosystem.load()["components"]
+    assert not [c["id"] for c in components if "team" in c.get("why", "").lower()]
+    text = "".join(path.read_text() for path in ecosystem.CORE.glob("*.yaml")).lower()
+    assert "platform team" not in text and "service's team" not in text
