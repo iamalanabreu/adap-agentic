@@ -235,3 +235,41 @@ def test_private_storage_passes_and_a_public_one_does_not():
     public[1]["spec"]["publicNetworkAccess"] = "Enabled"
     with pytest.raises(GuardError, match="publicNetworkAccess"):
         guard.check(public)
+
+
+REPO = {
+    "apiVersion": "adap.io/v1alpha1",
+    "kind": "RepositoryRequest",
+    "metadata": {"name": "orders-api", "namespace": "sales"},
+    "spec": {"template": "domain-api", "description": "Orders API"},
+}
+
+
+def test_a_repository_request_goes_outside_what_argo_cd_applies():
+    assert list(guard.check([REPO])) == ["requests/repositories/sales/orders-api.yaml"]
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"template": "Domain API", "description": "x"},
+        {"template": "../x", "description": "x"},
+        {"template": "domain-api", "description": "x", "visibility": "public"},
+        {"template": "domain-api"},
+        {"template": "domain-api", "description": ""},
+        {"template": "domain-api", "description": "x" * 351},
+    ],
+)
+def test_a_repository_request_outside_the_contract_is_refused(spec):
+    with pytest.raises(GuardError):
+        guard.check([{**REPO, "spec": spec}])
+
+
+def test_only_adaps_own_kinds_are_allowed_in_its_group():
+    with pytest.raises(GuardError, match="unknown type"):
+        guard.check([{**REPO, "kind": "Anything"}])
+
+
+def test_adaps_kinds_are_known_without_the_crds():
+    kind = schemas.load_contract_kinds()[("adap.io/v1alpha1", "RepositoryRequest")]
+    assert kind.namespaced and kind.plural == "repositoryrequests"

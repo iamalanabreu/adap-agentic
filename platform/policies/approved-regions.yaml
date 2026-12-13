@@ -3,6 +3,8 @@ apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
   name: adap-approved-regions
+  annotations:
+    adap.io/when-schema-has: spec.location
 spec:
   failurePolicy: Fail
   matchConstraints:

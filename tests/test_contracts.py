@@ -45,7 +45,7 @@ def write(root, note):
     path.write_text(yaml.safe_dump(note))
 
 
-@pytest.mark.parametrize("name", ["proposal", "standard"])
+@pytest.mark.parametrize("name", ["proposal", "standard", "repository-request"])
 def test_contract_files_are_valid_schemas(name):
     assert contracts.errors(name, {})  # check_schema passed; an empty object is not a valid document
 
