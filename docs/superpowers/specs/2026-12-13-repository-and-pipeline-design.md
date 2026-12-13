@@ -1,6 +1,6 @@
 # Repository and pipeline: ADAP delivers the repository a service starts from
 
-- **Status:** draft (2026-12-13), waiting for the owner's approval.
+- **Status:** approved (2026-12-13, owner), on the condition that it keeps the agentic IDP premise.
 - **Cycle:** 2 of 4 in the owner's order (base, repository and pipeline, application in the
   cluster, follow-up). Settles debt D04.
 - **Relates to:** ADR-0001 (one write, a draft GitOps pull request), ADR-0004 (versioned
