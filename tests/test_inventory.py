@@ -236,3 +236,20 @@ def test_too_many_shared_manifests_are_cut_with_a_warning(platform, monkeypatch)
     monkeypatch.setattr(inventory, "MAX_SHARED", 1)
     found = read([], requester=SEARCH)
     assert any("shared" in w for w in found["warnings"])
+
+
+def test_repository_requests_are_in_the_catalog():
+    TREE.append({"path": "requests/repositories/payments/orders-api.yaml", "type": "blob"})
+    try:
+        found = read([], team="payments", kind="repositoryrequest")["instances"]
+    finally:
+        TREE.pop()
+    assert found == [
+        {
+            "team": "payments",
+            "group": "adap.io",
+            "kind": "repositoryrequest",
+            "name": "orders-api",
+            "path": "requests/repositories/payments/orders-api.yaml",
+        }
+    ]
