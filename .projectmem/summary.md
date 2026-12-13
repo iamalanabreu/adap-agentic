@@ -1,11 +1,15 @@
 # projectmem - adap-agentic
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Project purpose
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
 
 ## Recent issues
+- [OPEN] #0006 After read_guide, 3 of 16 first answers to English requests came in Portuguese (main: about 1 in 30); guide scaffolding is Portuguese [adap/tools.py] (open)
+  - Partial attempt: Added "keep answering in the requester's language" to the read_guide description: guide scenarios 2 of 16 first answers in Portuguese (3 of 16 before). Scenarios that read no guide: 2 of 8. The drift is not the guide's; it is baseline variation of this model. [adap/tools.py]
+- [DONE] #0008 Guide said list_instances by team shows what is shared; a team filter hides other teams' shared instances, so the agent asked for the gateway id (1 of 10 runs) [plugins/.blueprints/new-service.json] (fixed)
+- [DONE] #0007 A private storage request (account + private endpoint) read the new-service guide in its second turn; answer not affected [plugins/.blueprints/new-service.json] (fixed)
 - [DONE] #0005 Eval id made of zeros came back from the model as [CARD_REDACTED]; guard accepted the corrupted armId (ASO pattern allows any text) [evals/adap_real.py] (fixed)
 - [DONE] #0004 Prompt line "ask once for its Azure resource id" made the agent hold back a Redis proposal to ask for subnet and DNS ids [agents/adap/instructions.md] (fixed)
 - [DONE] #0003 list_instances' team filter never reached the model: Agno reserves the tool parameter name `team` and hides it [adap/tools.py] (fixed)
@@ -43,26 +47,26 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
 
 ## Key files
-- `agents/adap/instructions.md`
 - `adap/tools.py`
+- `agents/adap/instructions.md`
 - `adap/inventory.py`
 - `evals/adap_real.py`
-- `AGENTS.md`
+- `plugins/.blueprints/new-service.json`
 - `tests/test_agent.py`
+- `AGENTS.md`
 - `adap/gitops.py`
 - `adap/README.md`
 - `README.md`
-- `docs/context/adap/context.json`
+- `tests/test_guides.py`
 - `docs/context/adap/CONTEXT.md`
+- `docs/context/adap/context.json`
 - `tests/test_gitops.py`
 - `graphify-out/GRAPH_REPORT.md`
-- `graphify-out/graph.json`
 - `contracts/proposal.schema.json`
+- `graphify-out/graph.json`
 - `docs/e2e.md`
 - `agents/adap/__init__.py`
 - `docs/adr/0009-a-service-is-delivered-whole.md`
-- `knowledge/ecosystem/application.yaml`
-- `docs/adr/0005-agent-structure.md`
 
 ## Open questions
 - None logged yet.
