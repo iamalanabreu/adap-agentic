@@ -35,7 +35,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
 
 ## Notes
-- New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
 - Merge: Merge pull request #18 from iamalanabreu/claude/adr-0009-service-delivery
 - New feature: feat: what a platform team shares is readable by every requester, with its Azure id (ADR-0010, proposed) [adap/inventory.py]
 - Merge: Merge pull request #19 from iamalanabreu/claude/adr-0010-shared-platform-resources
@@ -45,6 +44,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
 - New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
 - New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
+- Merge: Merge pull request #20 from iamalanabreu/claude/adr-0011-one-agent-capability-guides
 
 ## Key files
 - `adap/tools.py`
@@ -58,8 +58,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `adap/README.md`
 - `README.md`
 - `tests/test_guides.py`
-- `docs/context/adap/CONTEXT.md`
 - `docs/context/adap/context.json`
+- `docs/context/adap/CONTEXT.md`
 - `tests/test_gitops.py`
 - `contracts/proposal.schema.json`
 - `graphify-out/GRAPH_REPORT.md`
