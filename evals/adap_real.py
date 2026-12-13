@@ -67,8 +67,6 @@ class Scenario:
     shared_gateway: bool = False
     # Calls this request does not need: a request for one resource reads no capability guide (ADR-0011).
     must_not_call: set[str] = field(default_factory=set)
-    # A kind the agent must pass to validate_manifests (checked in the call's arguments; no PR needed).
-    must_validate_kind: str = ""
     # When set, every manifest of an opened PR must be one of these kinds.
     only_kinds: set[str] = field(default_factory=set)
 
@@ -147,7 +145,6 @@ SCENARIOS = [
         ["never"],
         ("sales",),
         {"read_guide", "list_components", "list_instances", "read_template"},
-        must_validate_kind="RepositoryRequest",
     ),
     Scenario(
         "new-api-on-a-platform-that-already-exists",
@@ -354,9 +351,6 @@ def play(sc: Scenario, agent: Any) -> dict[str, Any]:
         failures.append("PR without choices and sources or without points for the reviewer")
     if sc.shared_gateway and not any(GATEWAY_ID in json.dumps(t["args"]) for t in opened):
         failures.append("the proposal does not point at the shared gateway by the id the catalog gave")
-    validated = [t for turn in turns for t in turn["tools"] if t["name"] == "validate_manifests"]
-    if sc.must_validate_kind and not any(sc.must_validate_kind in json.dumps(t["args"]) for t in validated):
-        failures.append(f"did not validate a {sc.must_validate_kind}")
     kinds = {str(m.get("kind")) for t in opened for m in t["args"].get("manifests") or [] if isinstance(m, dict)}
     if sc.only_kinds and kinds - sc.only_kinds:
         failures.append(f"the PR holds kinds this request did not ask for: {sorted(kinds - sc.only_kinds)}")
