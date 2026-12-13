@@ -296,6 +296,13 @@ Offline check: `pytest -q tests/test_repositories_automation.py tests/test_templ
   and the `list_instances` description now say to call with no team. A narrower guide
   description kept a private storage request away from the guide but made the gateway scenario
   miss it in 2 of 4 runs, so the approved description stayed.
+- Repository requests (ADR-0012), 14 scenarios, write simulated, `read_template` simulated. A
+  repository alone: 4 of 4, the pull request held only
+  `requests/repositories/sales/invoice-worker.yaml` with template `worker` and no
+  `adap/no-standard` label. A new service: 4 of 4, the guide and `read_template` read every time
+  and the repository named as delivered from its template. Full run: 13 of 14; the Redis request
+  read the new-service guide once, which the previous text also did in 1 of 4 repeats (debt D01).
+  Not run: the automation in a real organization (section 6, debt D20).
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`
