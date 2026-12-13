@@ -61,12 +61,12 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `contracts/proposal.schema.json`
 - `knowledge/ecosystem/application.yaml`
 - `tests/test_guides.py`
-- `docs/context/adap/CONTEXT.md`
+- `tests/test_guard.py`
 - `docs/context/adap/context.json`
+- `docs/context/adap/CONTEXT.md`
 - `tests/test_inventory.py`
-- `tests/test_contracts.py`
-- `graphify-out/graph.json`
 - `graphify-out/GRAPH_REPORT.md`
+- `graphify-out/graph.json`
 
 ## Open questions
 - None logged yet.
