@@ -32,7 +32,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Owner accepted ADR-0009 (a new service is delivered whole, repository and pipeline included; knowledge only for now) on 2026-12-12 and asked for PR #18 to be merged into main. [docs/adr/0009-a-service-is-delivered-whole.md]
 - ADR-0010 (proposed): a resource is shared when its team is in ADAP_SHARED_TEAMS and its manifest carries adap.io/azure-id; every requester may list it with that id through list_instances. Reading only: the write stays limited to the requester's teams. [adap/inventory.py]
 - Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
-- ADR-0011 (proposed): one agent delivers every part, no platform/service team named. Core prompt = only universal rules; a capability = guide in plugins/ read with read_guide (first: new-service). Map delivery is adap|not-yet|never + why. Approval is GitHub's. [agents/adap/instructions.md]
+- ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
 
 ## Notes
 - New feature: feat: the agent treats a new service as one delivery, repository and pipeline included (ADR-0009, proposed) [evals/adap_real.py]
@@ -61,8 +61,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `docs/context/adap/CONTEXT.md`
 - `docs/context/adap/context.json`
 - `tests/test_gitops.py`
-- `graphify-out/GRAPH_REPORT.md`
 - `contracts/proposal.schema.json`
+- `graphify-out/GRAPH_REPORT.md`
 - `graphify-out/graph.json`
 - `docs/e2e.md`
 - `agents/adap/__init__.py`

@@ -23,7 +23,7 @@ marked as shared, with its Azure id, to point at it
 ([ADR-0010](docs/adr/0010-what-the-platform-shares-is-readable.md)). One agent delivers every
 part of a request: no other team takes part of it, the core prompt holds only what applies to
 every request and each capability has a guide read on demand
-([ADR-0011](docs/adr/0011-one-agent-delivers-every-part.md), proposed). What was not validated is in
+([ADR-0011](docs/adr/0011-one-agent-delivers-every-part.md)). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 

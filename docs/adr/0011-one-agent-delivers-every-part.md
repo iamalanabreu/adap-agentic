@@ -1,6 +1,6 @@
 # ADR-0011: one agent delivers every part, with a short core and a guide per capability
 
-- **Status:** proposed
+- **Status:** accepted (2026-12-13, owner)
 - **Relates to:** [ADR-0001](0001-free-inside-locked-at-output.md) (one write, locked at the
   output), [ADR-0005](0005-agent-structure.md) (one factory, layers),
   [ADR-0008](0008-platform-ecosystem-as-knowledge.md) (the ecosystem as knowledge),
