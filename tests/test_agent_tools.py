@@ -49,6 +49,7 @@ def test_agent_has_only_reads_and_one_write():
         "list_kinds",
         "describe_kind",
         "read_guide",
+        "read_template",
         "list_policies",
         "read_docs",
         "validate_manifests",
