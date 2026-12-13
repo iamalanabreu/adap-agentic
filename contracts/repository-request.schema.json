@@ -24,7 +24,21 @@
     },
     "metadata": {
       "type": "object",
-      "description": "name is the repository's name; namespace is the team that owns it."
+      "description": "name is the repository's name; namespace is the team that owns it. Both are DNS labels.",
+      "required": [
+        "name",
+        "namespace"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+        }
+      }
     },
     "spec": {
       "type": "object",
