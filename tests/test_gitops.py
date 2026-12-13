@@ -312,3 +312,44 @@ def test_without_a_requester_the_proposal_says_authorization_is_off(monkeypatch)
     result = gitops.propose(aks(), req(), CHOICES)
     assert result["requested_by"] is None and "authorization is off" in result["body"]
     assert "annotations" not in yaml.safe_load(next(iter(result["files"].values())))["metadata"]
+
+
+REPO_REQUEST = {
+    "apiVersion": "adap.io/v1alpha1",
+    "kind": "RepositoryRequest",
+    "metadata": {"name": "orders-api", "namespace": "sales"},
+    "spec": {"template": "domain-api", "description": "Orders API"},
+}
+REPO_CHOICES = [{"choice": "domain-api template", "source": "platform ecosystem", "component": "source-repository"}]
+
+
+def repo_request(**extra):
+    request = {k: v for k, v in req(team="sales", **extra).items() if k != "environment"}
+    request["summary"] = "Sales needs a repository for the orders API."
+    return request
+
+
+def test_a_repository_alone_needs_no_environment(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    result = gitops.propose([REPO_REQUEST], repo_request(), REPO_CHOICES)
+    assert list(result["files"]) == ["requests/repositories/sales/orders-api.yaml"]
+
+
+def test_a_cloud_resource_still_needs_an_environment():
+    request = {k: v for k, v in req(team="finance").items() if k != "environment"}
+    with pytest.raises(GuardError, match="environment"):
+        gitops.propose([RG], request, CHOICES)
+    with pytest.raises(GuardError, match="environment"):
+        gitops.propose([{**REPO_REQUEST, "metadata": {"name": "x", "namespace": "finance"}}, RG], request, CHOICES)
+
+
+def test_a_repository_request_has_the_organizations_standard(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    assert gitops.propose([REPO_REQUEST], repo_request(), REPO_CHOICES)["labels"] == []
+
+
+def test_the_pr_says_who_applies(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    body = gitops.propose([REPO_REQUEST], repo_request(), REPO_CHOICES)["body"]
+    assert "a repository request is carried out by the platform's automation" in body
+    assert "environment `None`" not in body and "Team `sales`, via chat" in body

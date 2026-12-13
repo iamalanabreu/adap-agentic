@@ -59,6 +59,33 @@
       }
     }
   },
+  "allOf": [
+    {
+      "description": "A proposal with any manifest other than a RepositoryRequest names its environment.",
+      "if": {
+        "properties": {
+          "manifests": {
+            "items": {
+              "properties": {
+                "kind": {
+                  "const": "RepositoryRequest"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "request": {
+            "required": [
+              "environment"
+            ]
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "text": {
       "type": "string",
@@ -77,7 +104,6 @@
       "required": [
         "summary",
         "team",
-        "environment",
         "channel",
         "confirmed"
       ],
@@ -93,7 +119,8 @@
           "description": "Owning team; every manifest's metadata.namespace."
         },
         "environment": {
-          "$ref": "#/$defs/name"
+          "$ref": "#/$defs/name",
+          "description": "Target environment. Required unless every manifest is a RepositoryRequest, which has no environment."
         },
         "channel": {
           "enum": [
