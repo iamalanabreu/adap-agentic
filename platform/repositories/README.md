@@ -27,8 +27,9 @@ merged file is the only input.
    `team-<namespace>`, then gives the team `push`.
 
 The organization is the GitOps repository's owner. A failed request fails the run, with a table in
-the run summary saying which file and which repository to look at. Deleted or renamed request files
-change nothing.
+the run summary saying which file and which repository to look at. A deleted request file
+changes nothing. A renamed file is read as a new one: a plain move fails on its path, and a file
+with a new name asks for a new repository; the old one is never renamed or deleted.
 
 ## Install (whoever operates the platform, once per organization)
 

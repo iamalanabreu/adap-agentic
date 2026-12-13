@@ -24,7 +24,7 @@
     },
     "metadata": {
       "type": "object",
-      "description": "name is the repository's name; namespace is the team that owns it. Both are DNS labels.",
+      "description": "name is the repository's name; namespace is the team that owns it. Both are DNS labels; the team has at most 45 characters, so the topic team-<namespace> fits GitHub's 50.",
       "required": [
         "name",
         "namespace"
@@ -32,11 +32,12 @@
       "properties": {
         "name": {
           "type": "string",
-          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(?!\n)$"
         },
         "namespace": {
           "type": "string",
-          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(?!\n)$",
+          "maxLength": 45
         }
       }
     },
@@ -50,7 +51,7 @@
       "properties": {
         "template": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9-]{1,30}$",
+          "pattern": "^[a-z][a-z0-9-]{1,30}(?!\n)$",
           "description": "Name of the organization's template, as read_template lists it (without the organization's prefix)."
         },
         "description": {

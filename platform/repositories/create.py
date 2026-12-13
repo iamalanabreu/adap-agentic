@@ -31,7 +31,12 @@ ZERO = "0" * 40
 
 
 def changed(before: str, after: str, root: Path) -> list[Path]:
-    """Request files added or changed between two commits; every request file when there is no `before`."""
+    """Request files added or changed between two commits; every request file when there is no `before`.
+
+    A deleted file is not selected. A renamed file counts as a new file at its new path: git's rename
+    detection would also pair a deleted request with an unrelated new one that looks alike and skip it.
+    A plain move then fails on its path; a new name is a new request. Nothing is ever deleted or renamed.
+    """
 
     def git(*args: str) -> list[str]:
         out = subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout

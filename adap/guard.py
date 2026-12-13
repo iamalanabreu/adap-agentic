@@ -122,7 +122,7 @@ def check(
         if kind is None:
             errors.append(f"{where}: unknown type {api_version} {kind_name}; use list_kinds")
             continue
-        if not DNS_LABEL.match(name) or not DNS_LABEL.match(namespace):
+        if not DNS_LABEL.fullmatch(name) or not DNS_LABEL.fullmatch(namespace):
             errors.append(f"{where}: metadata.name and metadata.namespace must be DNS names (lowercase, -)")
             continue
         if set(meta) - {"name", "namespace", "labels", "annotations"} or "status" in obj:

@@ -150,7 +150,7 @@ def git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def test_deleted_or_renamed_files_are_not_selected(tmp_path):
+def test_deleted_files_are_not_selected_and_a_renamed_file_is_a_new_one(tmp_path):
     git(tmp_path, "init", "-q")
     git(tmp_path, "config", "user.email", "ci@example.com")
     git(tmp_path, "config", "user.name", "ci")
@@ -168,10 +168,15 @@ def test_deleted_or_renamed_files_are_not_selected(tmp_path):
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "two")
     after = git(tmp_path, "rev-parse", "HEAD")
+    # A rename is a new file at its new path: rename detection would pair deleted.yaml with added.yaml
+    # (same content) and skip a real new request. A plain move then fails on its path, before any call.
     assert create.changed(before, after, tmp_path) == [
         Path("requests/repositories/sales/added.yaml"),
         Path("requests/repositories/sales/moved.yaml"),
     ]
+    calls: list = []
+    moved = create.apply(Path("requests/repositories/sales/moved.yaml"), tmp_path, "my-org", github(calls))
+    assert moved["outcome"] == "failed" and calls == []
     every = create.changed("0" * 40, after, tmp_path)
     assert [p.name for p in every] == ["added.yaml", "kept.yaml", "moved.yaml"]
     assert create.changed("", after, tmp_path) == every
@@ -211,3 +216,26 @@ def test_the_automation_installs_only_pinned_packages_the_platform_also_pins():
     own = [line for line in (HERE / "requirements.txt").read_text().splitlines() if line and not line.startswith("#")]
     assert own and all("==" in line for line in own)
     assert all(pinned.get(line.split("==", 1)[0]) == line.split("==", 1)[1] for line in own)
+
+
+def test_a_team_too_long_for_a_github_topic_fails_before_anything_is_created(tmp_path):
+    """GitHub topics have at most 50 characters: team-<namespace> must fit, or the repository is left stuck."""
+    team = "a" * 46
+    request = {**REQUEST, "metadata": {"name": "orders-api", "namespace": team}}
+    calls: list = []
+    path = write(tmp_path, Path(f"requests/repositories/{team}/orders-api.yaml"), request)
+    result = create.apply(path, tmp_path, "my-org", github(calls))
+    assert result["outcome"] == "failed" and calls == []
+
+
+@pytest.mark.parametrize(
+    "request_",
+    [
+        {**REQUEST, "spec": {"template": "domain-api\n", "description": "x"}},
+        {**REQUEST, "metadata": {"name": "orders-api\n", "namespace": "sales"}},
+    ],
+)
+def test_a_trailing_newline_is_not_a_valid_name(tmp_path, request_):
+    calls: list = []
+    result = create.apply(write(tmp_path, request=request_), tmp_path, "my-org", github(calls))
+    assert result["outcome"] == "failed" and calls == []

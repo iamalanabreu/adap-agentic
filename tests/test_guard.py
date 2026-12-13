@@ -258,6 +258,7 @@ def test_a_repository_request_goes_outside_what_argo_cd_applies():
         {"template": "domain-api"},
         {"template": "domain-api", "description": ""},
         {"template": "domain-api", "description": "x" * 351},
+        {"template": "domain-api\n", "description": "x"},
     ],
 )
 def test_a_repository_request_outside_the_contract_is_refused(spec):
@@ -273,3 +274,9 @@ def test_only_adaps_own_kinds_are_allowed_in_its_group():
 def test_adaps_kinds_are_known_without_the_crds():
     kind = schemas.load_contract_kinds()[("adap.io/v1alpha1", "RepositoryRequest")]
     assert kind.namespaced and kind.plural == "repositoryrequests"
+
+
+def test_a_name_with_a_trailing_newline_is_refused():
+    """Python's $ matches before a final newline: the file would land at a path the automation never reads."""
+    with pytest.raises(GuardError, match="DNS names"):
+        guard.check([{**REPO, "metadata": {"name": "orders-api\n", "namespace": "sales"}}])
