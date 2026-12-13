@@ -2,8 +2,8 @@
 
 ## Informacoes pendentes
 
-- Repository and pipelines: the request in the GitOps repository and the automation that runs after the merge (next cycle, docs/debt.md D04)
-- The workload as a kro golden path (the cycle after that)
+- The workload as a kro golden path (the next cycle)
+- The values of the new repository's GitHub environment for the CD pipeline's identity
 - Follow-up of a request after the pull request is opened
 
 ## Suposicoes não verificadas

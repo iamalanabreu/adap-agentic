@@ -84,3 +84,10 @@ def test_the_tool_lists_without_a_name_and_answers_errors_as_data(monkeypatch):
     monkeypatch.delenv("ADAP_TEMPLATE_TOKEN", raising=False)
     assert [t["name"] for t in json.loads(tools.read_template())["templates"]] == ["domain-api", "worker"]
     assert "domain-api" in json.loads(tools.read_template("nope"))["error"]
+
+
+def test_describe_kind_points_a_repository_request_at_the_templates():
+    """A repository request's standard is the organization's template, not a missing house standard note."""
+    found = json.loads(tools.describe_kind("adap.io/v1alpha1", "RepositoryRequest"))
+    assert "read_template" in found["standard"] and "house_standard" not in found
+    assert found["spec"]["required"] == ["template", "description"]

@@ -7,7 +7,7 @@ components:
     per: service and environment
     needs: [namespace, container-registry, gitops-application, external-secrets, api-gateway-backend, api-gateway-api, source-repository, ci-pipeline]
     delivery: not-yet
-    why: ADAP cannot deliver the workload or the repository yet. The workload is plain Kubernetes, written by hand in the service's repository for now; ADAP never puts it in its pull request. ADAP delivers what the service depends on - data, messaging, gateway publication and identity.
+    why: ADAP cannot deliver the workload yet. It is plain Kubernetes, written by hand in the service's repository for now; ADAP never puts it in its pull request. ADAP delivers the repository with its pipelines and what the service depends on - data, messaging, gateway publication and identity.
   - id: worker
     what: Asynchronous worker that consumes a topic.
     name: <domain>-worker

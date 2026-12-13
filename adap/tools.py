@@ -92,6 +92,8 @@ def describe_kind(api_version: str, kind: str) -> str:
     if api_version.startswith("kro.run"):
         plugin = found.description.removeprefix("Golden path: ")
         result["guide"] = (schemas.ROOT / "plugins" / plugin / "SKILL.md").read_text()
+    elif api_version.startswith("adap.io/"):
+        result["standard"] = f"{found.description} Its standard is the template it names: read_template."
     else:
         result["house_standard"] = contracts.standard(api_version, kind)
     return _json(result)
@@ -205,14 +207,15 @@ def open_gitops_pr(
 ) -> str:
     """ADAP's only write: opens a DRAFT pull request in the GitOps repository.
 
-    Checks everything again. A human reviews and approves; Argo CD applies after the merge.
+    Checks everything again. A human reviews and approves; Argo CD applies after the merge (a repository
+    request is carried out by the platform's automation).
     Use only after validate_manifests and after confirming with the requester.
 
     Args:
         manifests: the same objects checked with validate_manifests.
         request: the request as confirmed in the conversation: {"summary": "...", "team": "...",
             "environment": "...", "channel": "chat" | "ticket", "ticket": "id, optional", "confirmed": true}.
-            The team is every manifest's metadata.namespace.
+            The team is every manifest's metadata.namespace. No environment when every manifest is a RepositoryRequest.
         choices: each non-trivial choice as {"choice": "...", "source": "platform policy" | "house standard" |
             "platform ecosystem" | "official docs" | "assumption", "policy": "policy name, for platform policy",
             "component": "component id, for platform ecosystem", "url": "official URL, for official docs"}.

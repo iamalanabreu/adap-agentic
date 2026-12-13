@@ -40,14 +40,28 @@ def test_the_core_covers_the_platform_and_follows_its_contract():
     assert {"private-endpoint", "kubernetes-cluster", "api-gateway", "topic", "sql-database", "key-vault"} <= ids
 
 
-@pytest.mark.skipif(not schemas.bundle_path().exists(), reason="ASO CRDs not downloaded (python -m adap.schemas)")
 def test_every_component_adap_delivers_is_made_of_types_it_can_propose():
-    """The map cannot drift from the schema: a kind that left the pinned ASO version fails here."""
+    """The map cannot drift from the schema: a kind that left the pinned ASO version fails here.
+
+    ADAP's own kinds and the golden paths are checked always; ASO kinds only with the CRDs downloaded.
+    """
     known = {(api_version.split("/")[0], kind) for api_version, kind in schemas.index()}
+    offline = schemas.bundle_path().exists()
     for component in ecosystem.load()["components"]:
         if component["delivery"] == "adap":
-            missing = [k for k in component["kinds"] if (k["group"], k["kind"]) not in known]
+            kinds = [k for k in component["kinds"] if offline or not k["group"].endswith(".azure.com")]
+            missing = [k for k in kinds if (k["group"], k["kind"]) not in known]
             assert not missing, f"{component['id']}: {missing}"
+
+
+def test_repositories_and_their_pipelines_are_delivered_by_adap():
+    """ADR-0012: the repository is a request in the GitOps repository; the pipelines come with its template."""
+    components = {c["id"]: c for c in ecosystem.load()["components"]}
+    for part in ("source-repository", "ci-pipeline", "cd-pipeline"):
+        assert components[part]["delivery"] == "adap", part
+        assert components[part]["kinds"] == [{"group": "adap.io", "kind": "RepositoryRequest"}], part
+    assert components["pipeline-identity"]["delivery"] == "not-yet"
+    assert "by hand" in components["pipeline-identity"]["why"]
 
 
 def test_it_is_knowledge_not_templates():
@@ -112,7 +126,7 @@ def test_a_service_is_delivered_whole_with_its_repository_and_pipelines():
     assert "delivered whole" in components["service"]["what"]
     for part in ("source-repository", "ci-pipeline", "cd-pipeline"):
         assert "GitHub" in components[part]["what"], part
-        assert "out of ADAP's scope" not in components[part]["why"], part
+        assert "out of ADAP's scope" not in components[part].get("why", ""), part
 
 
 def test_what_the_platform_shares_is_referenced_not_created_again():

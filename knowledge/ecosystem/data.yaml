@@ -67,4 +67,4 @@ components:
     per: data factory
     needs: [data-factory, nosql-account, sql-database]
     delivery: not-yet
-    why: The pinned Azure Service Operator has types for the factory only. Pipelines and linked services are published by the data repository's own pipeline, which ADAP cannot create yet.
+    why: The pinned Azure Service Operator has types for the factory only. Pipelines and linked services are published by the data repository's own pipeline, which ADAP has no path for yet.
