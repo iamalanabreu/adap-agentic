@@ -5,6 +5,7 @@
   - [ADR-0001](0001-free-inside-locked-at-output.md): one write;
   - [ADR-0006](0006-gitops-repo-is-the-catalog.md): the GitOps repository is the catalog;
   - [ADR-0007](0007-team-authorization.md): team authorization;
+  - [ADR-0010](0010-what-the-platform-shares-is-readable.md): what the platform shares is readable;
   - [ADR-0011](0011-one-agent-delivers-every-part.md): one agent delivers every part;
   - [ADR-0012](0012-repository-request-and-automation.md): a repository is a request;
   - [ADR-0013](0013-workload-golden-path.md): the workload golden path.
@@ -31,17 +32,20 @@ being created.
      the merge commit and the sync state of the file's resource;
    - **readiness:** the live object's own `status`, read through Argo CD's resource API.
 
-   Only `status.state` and `status.conditions` leave the tool: never a resource's `spec` or
-   `metadata`.
+   Only `status.state`, `status.conditions` and the condition lists a golden path projects into
+   the instance's `status` leave the tool: never a resource's `spec` or `metadata`.
 3. **No cluster credential.** Argo CD is the only reader: `ARGOCD_URL` and `ARGOCD_TOKEN`, a
-   local account that holds `applications, get` and nothing else. The agent never writes to Argo
+   local account whose own RBAC lines grant `applications, get` and nothing else; Argo CD's
+   `policy.default` applies to it too, so a default that is not empty grants it more. The agent never writes to Argo
    CD or to GitHub, and without those two variables the tool answers the proposal layer and says
    the rest is not configured.
 4. **The stage is computed in code, never by the model.** `adap/status.py` returns one of
    `not-found`, `waiting-review`, `changes-requested`, `approved`, `closed`, `merged`,
    `not-synced`, `sync-failed`, `not-ready`, `failed` or `ready`. With automated sync, Argo CD
    retries a refused sync instead of failing it, so a `Running` operation with retries counts
-   as `sync-failed`. An ASO `Ready` condition false with severity `Error` is final (`failed`):
+   as `sync-failed`, for a request whose own resource is not applied: one whose merge is in the
+   compared revision and whose resource is `Synced` goes on to readiness, whatever another file of
+   the same Application does. An ASO `Ready` condition false with severity `Error` is final (`failed`):
    the operator gave up until someone changes the request.
 5. **Only the requester's teams** (ADR-0007), refused before any HTTP call, as the catalog does.
    What a platform team shares (ADR-0010) is listed by everyone, but its status is not readable

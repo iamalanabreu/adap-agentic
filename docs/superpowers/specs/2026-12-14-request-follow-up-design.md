@@ -200,7 +200,9 @@ Reuses the client and headers of `adap/inventory.py`.
 - **Failed:** `status.operationState.phase` is `Failed` or `Error`, or is `Running` with
   `retryCount` above zero: with automated sync Argo CD retries a refused sync instead of failing
   it. Or `status.conditions` holds an error. The message is cut to a fixed length. The stage is
-  `sync-failed`.
+  `sync-failed`, unless the request is delivered: the merge is in the compared revision and the
+  object's own entry is `Synced`. A delivered request goes on to readiness whatever the rest of
+  the Application does, and the Application's message is not shown with it (ruling R9).
 - **The object's own entry** in `status.resources` (group, kind, namespace, name) gives its sync
   state.
 

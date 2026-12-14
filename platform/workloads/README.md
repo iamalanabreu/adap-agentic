@@ -79,8 +79,14 @@ Prerequisites:
   but not a `Namespace` manifest, which names itself. So the project also denies the same system
   namespaces by name in `clusterResourceBlacklist`: a `Namespace` named `kube-system` merged by hand
   is refused with it, and without it was accepted and relabeled.
-- **Not covered:** a `Namespace` manifest merged by hand that names another team's namespace or
-  `default` is still accepted by the project; the pull request's human review is the gate.
+- **Not covered:** a `Namespace` manifest merged by hand under `workloads/<environment>/<team>/`
+  that names any namespace not on the deny list (another team's, `default`, the namespace of your
+  ASO controller or policy engine, or the team's own) is adopted by that team's Application: Argo CD
+  creates the namespace or overwrites its labels, the Pod Security ones included. The Application
+  has `prune: true`, so removing that file later, a revert included, would delete the namespace and
+  everything in it (not run: inferred from how prune works). The pull request's human review is the
+  gate. Add your cluster's own system namespaces to both lists of the project: the `!`
+  destinations and `clusterResourceBlacklist` (a test keeps the two equal).
 - **How this was checked:** against Argo CD v3.6.6 run locally as processes, not in a real cluster.
   The `name` field of `clusterResourceWhitelist` and `clusterResourceBlacklist` entries exists in the
   AppProject CRD of v3.6.6; on an older Argo CD, check that your version has it.

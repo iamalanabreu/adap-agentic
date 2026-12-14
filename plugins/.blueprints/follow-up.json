@@ -41,7 +41,7 @@
   "outputs": [
     {
       "name": "Answer to the requester",
-      "acceptance": "It states the stage request_status returned, in the requester's words, with since when and the link, and the reason when the stage is a failure."
+      "acceptance": "It states the stage request_status returned, in the requester's words, with since when (when the answer has a date) and the link, and the reason when the stage is a failure."
     }
   ],
   "steps": [
@@ -50,7 +50,7 @@
       "evidence": "request_status answer"
     },
     {
-      "action": "Answer from the stage, in the requester's words: where it is, since when, and the link.",
+      "action": "Answer from the stage, in the requester's words: where it is, since when (when the answer has a date), and the link.",
       "evidence": "The answer names the stage and the link"
     },
     {

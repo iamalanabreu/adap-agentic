@@ -37,7 +37,7 @@ Answer where a request is (pull request, Argo CD, readiness) and why it is not r
 
 1. **Executar:** Call request_status with the team and the name; add the kind or the environment when the requester gave them.
    - **Comprovar por:** request_status answer
-2. **Executar:** Answer from the stage, in the requester's words: where it is, since when, and the link.
+2. **Executar:** Answer from the stage, in the requester's words: where it is, since when (when the answer has a date), and the link.
    - **Comprovar por:** The answer names the stage and the link
 3. **Executar:** For changes-requested, say what the reviewer asked for and offer a corrected proposal.
    - **Comprovar por:** The answer
@@ -68,7 +68,7 @@ Answer where a request is (pull request, Argo CD, readiness) and why it is not r
 
 | Artefato | Critério de aceite |
 |---|---|
-| Answer to the requester | It states the stage request_status returned, in the requester's words, with since when and the link, and the reason when the stage is a failure. |
+| Answer to the requester | It states the stage request_status returned, in the requester's words, with since when (when the answer has a date) and the link, and the reason when the stage is a failure. |
 
 ## Prova e conclusão
 

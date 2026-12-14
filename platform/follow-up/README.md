@@ -31,7 +31,9 @@ and the live object's own conditions, which Argo CD serves.
    ```
 
    In `argocd-rbac-cm`, one line per project that holds ADAP's Applications, and no other line
-   for this account (leave your `policy.default` as it is):
+   for this account. The account also gets whatever your `policy.default` grants every account: if
+   it is not empty (for example `role:readonly`), the token reads more than these lines say. The
+   local check below used `policy.default: ""`.
 
    ```csv
    p, adap-reader, applications, get, workloads/*, allow
@@ -72,16 +74,22 @@ in a real hub.
   object that is part of an Application's tree
   (`GET /api/v1/applications/{name}/resource`).
 - With the same token: a sync, a delete and a resource patch answer 403.
+- With the same token, a read outside these lines shows nothing: `GET /api/v1/projects` answers
+  200 with no items.
 - An object outside the Application's tree answers 400, so the agent reads the instance's own
   `status` (its conditions), which is all Argo CD serves for it.
 
-In your hub, repeat the two sides: a `GET` of an Application answers 200 and a `POST` to its
-`/sync` answers 403. Then ask the agent for the status of a merged request.
+In your hub, repeat the three sides: a `GET` of an Application answers 200, a `POST` to its
+`/sync` answers 403, and `GET /api/v1/projects` lists no project (with a `policy.default` that is
+not empty it lists some: the token reads more than step 1 grants). Then ask the agent for the
+status of a merged request.
 
 ## Rollback
 
 - Unset `ARGOCD_URL` and `ARGOCD_TOKEN`. The tool answers the proposal layer and the repository
   automation's status, and the delivery and readiness layers come back as
   `{"configured": false}`.
-- To revoke the access, delete the token (`argocd account delete-token`) or remove the
-  `accounts.adap-reader` entry and its policy line.
+- To revoke the access, delete the token
+  (`argocd account delete-token --account adap-reader <token id>`,
+  [command reference](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_account_delete-token/))
+  or remove the `accounts.adap-reader` entry and its policy line.

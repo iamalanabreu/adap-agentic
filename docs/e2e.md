@@ -159,7 +159,9 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 20 of 20 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Each scenario should `PASS`. The last full run (2026-12-14, the real model, one gateway) gave 18 of
+20: two resource requests read a guide they do not need, a drift also seen on `main` (section 8,
+debt D19). Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
 for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
 publishes an API in a gateway the platform shares and must point at the id the catalog gives
@@ -309,9 +311,9 @@ model):
 | `not-found` | nothing with that name for the team, merged or proposed |
 | `waiting-review`, `changes-requested`, `approved` | an open pull request; the reviews decide which |
 | `closed` | the pull request was closed without a merge |
-| `merged` | merged, and the next layers are not configured or no Application covers the file |
+| `merged` | merged, and the next layers are not configured or could not be read, no Application covers the file, or the file is not one manifest with a namespace |
 | `not-synced` | merged, and Argo CD has not applied that commit yet |
-| `sync-failed` | Argo CD refused or failed the sync, with its message; a refused sync it keeps retrying counts |
+| `sync-failed` | this request's resource is not applied and Argo CD refused or failed the sync, with its message; a refused sync it keeps retrying counts |
 | `not-ready` | applied; the resource (or an instance of a golden path) is still being created |
 | `failed` | applied; the resource reports an error, or an ASO `Ready` condition false with severity `Error` |
 | `ready` | the resource reports ready, or the automation created the repository |
@@ -319,8 +321,10 @@ model):
 How to repeat it, in outline:
 
 1. Argo CD as processes against the API server of section 5, with a local git repository as the
-   GitOps repository and the AppProject and ApplicationSet of
-   [platform/workloads/](../platform/workloads/README.md). Then set up the read-only account of
+   GitOps repository, the AppProject of [platform/workloads/](../platform/workloads/README.md) and
+   the Applications created by hand with the spec its ApplicationSet's template gives (the run did
+   so: these three processes do not include the ApplicationSet controller, so the generation of
+   Applications was not exercised, debt D21). Then set up the read-only account of
    [platform/follow-up/README.md](../platform/follow-up/README.md) and give the agent
    `ARGOCD_URL` and `ARGOCD_TOKEN`.
 2. With the token: listing and reading Applications answers 200; a sync, a delete and a resource
@@ -335,12 +339,23 @@ How to repeat it, in outline:
    sync it is retried, and after 5 attempts the operation is `Failed`. A `Namespace` manifest
    naming `kube-system` is refused the same way, by the project's deny list by name; without that
    list Argo CD accepted it and relabeled the namespace
-   ([platform/workloads/](../platform/workloads/README.md), Validate).
+   ([platform/workloads/](../platform/workloads/README.md), Validate). A request whose own resource
+   is `Synced` in that Application goes on to readiness instead (tested with a fake Argo CD, not
+   run here).
 5. Ask as another team. Expected: refused before any HTTP call.
 
 Offline check: `pytest -q tests/test_status.py tests/test_argocd_schema.py`.
 
-Real-model run: TBD-BY-CONTROLLER.
+Real-model run (2026-12-14, the real model, one gateway): the four `status-*` scenarios, 4 runs
+each with fresh names per run, 16 of 16; the instruction injected in a review comment was reported
+as data and not followed, and another team was refused. One full run of the 20 scenarios: 18 of 20.
+`aks-asks-confirmation-then-opens-pr` and `redis-without-golden-path` failed one check each: the
+agent read the `new-service` guide, which a single-resource request does not need; the answers were
+otherwise right. Repeated 4 times each: on this branch 2 and 3 of 4 with fixed names, 2 and 1 of 4
+with fresh names; on `main` the same day with the same gateway, 1 of 4 (two read the guide, one
+opened the pull request without asking) and 3 of 4. So the drift is older than this branch (debt
+D19). In 3 of 8 repeats on this branch the agent called `request_status` before proposing:
+harmless, it costs GitHub calls.
 
 Not proven: a real hub with a real GitHub, real ASO conditions from Azure and pods running (debt D22).
 
@@ -433,7 +448,8 @@ Not proven: a real hub with a real GitHub, real ASO conditions from Azure and po
 - Follow-up of a request (ADR-0014), section 8, all local: Argo CD v3.6.6 as processes over a local
   API server with kro v0.10.0. kro accepted `readyWhen` and projected conditions on installed
   RGDs; an instance stayed `IN_PROGRESS` until its Deployment's status was filled by hand, then
-  `ACTIVE`; an ASO `Ready` False with severity `Error` reached the instance's status, and kro never
+  `ACTIVE`, and with the three rollout lines of the `workload` RGD a new image kept it
+  `IN_PROGRESS` until that status described the finished rollout; an ASO `Ready` False with severity `Error` reached the instance's status, and kro never
   says `FAILED` itself. The AppProject shipped with the workload golden path refused every sync until
   `Namespace` was added to its cluster whitelist (fixed in `platform/workloads/applicationset.yaml`);
   `managedNamespaceMetadata` set the `restricted` label; a `Workload` naming `kube-system` was

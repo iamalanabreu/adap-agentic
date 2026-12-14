@@ -160,9 +160,9 @@ CHANGES_REQUESTED = status_of(
 # Merged and synced, but ASO gave up: a projected Ready condition false with severity Error.
 FAILED = status_of(
     {
-        "path": "instances/data/kro.run/storageaccount-paylogs.yaml",
+        "path": "instances/data/kro.run/storageaccountrequest-paylogs.yaml",
         "team": "data",
-        "kind": "storageaccount",
+        "kind": "storageaccountrequest",
         "name": "paylogs",
         "stage": "failed",
         "proposal": {
@@ -180,7 +180,6 @@ FAILED = status_of(
             "applied_merge": True,
             "resource_sync": "Synced",
             "operation": "Succeeded",
-            "message": None,
             "error_conditions": [],
             "retries": 0,
         },
@@ -189,7 +188,7 @@ FAILED = status_of(
             "ready": False,
             "failed": True,
             "state": "IN_PROGRESS",
-            "conditions": [],
+            "conditions": [{"type": "ResourcesReady", "status": "False", "reason": "NotReady"}],
             "resources": {
                 "storage": [
                     {
