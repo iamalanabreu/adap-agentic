@@ -20,8 +20,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...6 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
+- ...7 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
 - GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
 - Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
@@ -36,10 +35,9 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0012 (proposed): a repository is ADAP's own kind adap.io/v1alpha1 RepositoryRequest in the same draft PR (requests/repositories/<team>/), template chosen with read-only read_template, created private after the merge by platform/repositories workflow with a GitHub App. [platform/repositories/]
 - Repository automation: an existing repo is ADAP's only with topics adap+team-<ns> AND template_repository == <org>/<prefix><template>; else collision, no write. Install uses --require-hashes. A before commit missing from the clone re-reads every request. [platform/repositories/create.py]
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
+- Follow-up of a request (ADR-0014, proposed): one read-only tool request_status; stage computed in code from three layers (GitHub proposal, hub Argo CD delivery, live object's status read through Argo CD); no cluster credential; team checked before any HTTP call; never returns a spec. [adap/status.py]
 
 ## Notes
-- gotcha: kro v0.10.0 refuses to update an installed RGD's CRD when a field gains minimum/maximum ("breaking changes detected") and keeps the CRD when the RGD is deleted; tightening a golden path field later needs a planned migration (delete instances, RGD and CRD). [plugins/workload/assets/platform/rgd.yaml]
-- gotcha: the eval model gateway keeps memory across requests: identical scenario names repeated in one session made the model claim an earlier draft PR existed and invent a PR URL. Vary names (uuid) when repeating a scenario to measure ADAP alone. [evals/adap_real.py]
 - Merge: Merge remote-tracking branch 'origin/main' into claude/request-follow-up
 - New feature: feat(status): where a request's pull request is [adap/inventory.py]
 - New feature: feat(repositories): the automation records each request's outcome [adap/status.py]
@@ -48,6 +46,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat(plugins): a golden path is active when what it creates is ready [tests/test_guard.py]
 - New feature: feat(agent): request_status, the eleventh tool, read-only [adap/tools.py]
 - New feature: feat(plugins): the follow-up guide [tests/test_guides.py]
+- gotcha: Argo CD AppProject `!` destination rules do not cover cluster-scoped objects. With Namespace in clusterResourceWhitelist (needed by CreateNamespace=true), a hand-merged Namespace can relabel kube-system; deny system namespaces by name in clusterResourceBlacklist (v3.6.6, local proof). [platform/workloads/applicationset.yaml]
+- gotcha: with automated sync, Argo CD v3.6.6 retries a refused sync: operationState.phase stays Running with retryCount>0 for minutes, then Failed after 5 retries with a SyncError condition. A status reader must treat Running+retryCount>0 as a failed sync. [adap/status.py]
 
 ## Key files
 - `adap/tools.py`
@@ -58,15 +58,15 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_agent.py`
 - `adap/gitops.py`
 - `tests/test_guard.py`
+- `adap/status.py`
 - `plugins/new-service/SKILL.md`
 - `AGENTS.md`
 - `tests/test_guides.py`
-- `adap/status.py`
 - `tests/test_status.py`
 - `adap/README.md`
 - `adap/schemas.py`
-- `platform/repositories/README.md`
 - `platform/repositories/create.py`
+- `platform/repositories/README.md`
 - `README.md`
 - `tests/test_gitops.py`
 - `tests/test_inventory.py`
