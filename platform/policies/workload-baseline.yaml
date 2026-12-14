@@ -1,6 +1,7 @@
 # The same rule runs in the ADAP tests (the workload golden path's templates) and in each
 # environment cluster (ValidatingAdmissionPolicy). By characteristic: any type with a pod template,
-# whoever wrote it.
+# whoever wrote it. Containers and init containers alike; a container's own setting wins over the
+# pod's, as it does at runtime.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -17,31 +18,38 @@ spec:
         resources: ["*"]
   validations:
     - expression: >-
-        object.spec.template.spec.containers.all(c,
-        (has(c.securityContext) && has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot == true) ||
-        (has(object.spec.template.spec.securityContext) && has(object.spec.template.spec.securityContext.runAsNonRoot) &&
-        object.spec.template.spec.securityContext.runAsNonRoot == true))
-      message: "every container must run as non-root (runAsNonRoot: true)"
+        (object.spec.template.spec.containers + (has(object.spec.template.spec.initContainers) ? object.spec.template.spec.initContainers : [])).all(c,
+        (has(c.securityContext) && has(c.securityContext.runAsNonRoot)) ? c.securityContext.runAsNonRoot == true :
+        (has(object.spec.template.spec.securityContext) && has(object.spec.template.spec.securityContext.runAsNonRoot) && object.spec.template.spec.securityContext.runAsNonRoot == true))
+      message: "every container must run as non-root (runAsNonRoot: true, set on the container or else on the pod)"
     - expression: >-
-        object.spec.template.spec.containers.all(c, has(c.securityContext) &&
+        (object.spec.template.spec.containers + (has(object.spec.template.spec.initContainers) ? object.spec.template.spec.initContainers : [])).all(c, has(c.securityContext) &&
         has(c.securityContext.readOnlyRootFilesystem) && c.securityContext.readOnlyRootFilesystem == true)
       message: "every container needs a read-only root filesystem"
     - expression: >-
-        object.spec.template.spec.containers.all(c, has(c.securityContext) &&
+        (object.spec.template.spec.containers + (has(object.spec.template.spec.initContainers) ? object.spec.template.spec.initContainers : [])).all(c, has(c.securityContext) &&
         has(c.securityContext.allowPrivilegeEscalation) && c.securityContext.allowPrivilegeEscalation == false)
       message: "every container needs allowPrivilegeEscalation: false"
     - expression: >-
-        object.spec.template.spec.containers.all(c, has(c.securityContext) && has(c.securityContext.capabilities) &&
-        has(c.securityContext.capabilities.drop) && 'ALL' in c.securityContext.capabilities.drop)
-      message: "every container must drop ALL capabilities"
+        (object.spec.template.spec.containers + (has(object.spec.template.spec.initContainers) ? object.spec.template.spec.initContainers : [])).all(c, has(c.securityContext) && has(c.securityContext.capabilities) &&
+        has(c.securityContext.capabilities.drop) && 'ALL' in c.securityContext.capabilities.drop &&
+        (!has(c.securityContext.capabilities.add) || size(c.securityContext.capabilities.add) == 0))
+      message: "every container must drop ALL capabilities and add none back"
     - expression: >-
-        object.spec.template.spec.containers.all(c,
-        (has(c.securityContext) && has(c.securityContext.seccompProfile) && c.securityContext.seccompProfile.type == 'RuntimeDefault') ||
-        (has(object.spec.template.spec.securityContext) && has(object.spec.template.spec.securityContext.seccompProfile) &&
-        object.spec.template.spec.securityContext.seccompProfile.type == 'RuntimeDefault'))
-      message: "the pod or every container needs the RuntimeDefault seccomp profile"
+        (object.spec.template.spec.containers + (has(object.spec.template.spec.initContainers) ? object.spec.template.spec.initContainers : [])).all(c,
+        (has(c.securityContext) && has(c.securityContext.seccompProfile)) ? c.securityContext.seccompProfile.type == 'RuntimeDefault' :
+        (has(object.spec.template.spec.securityContext) && has(object.spec.template.spec.securityContext.seccompProfile) && object.spec.template.spec.securityContext.seccompProfile.type == 'RuntimeDefault'))
+      message: "every container needs the RuntimeDefault seccomp profile (set on the container or else on the pod)"
     - expression: >-
-        object.spec.template.spec.containers.all(c, has(c.resources) && has(c.resources.requests) &&
+        (object.spec.template.spec.containers + (has(object.spec.template.spec.initContainers) ? object.spec.template.spec.initContainers : [])).all(c, has(c.resources) && has(c.resources.requests) &&
         has(c.resources.limits) && 'cpu' in c.resources.requests && 'memory' in c.resources.requests &&
         'cpu' in c.resources.limits && 'memory' in c.resources.limits)
       message: "every container needs cpu and memory requests and limits"
+    - expression: >-
+        !(has(object.spec.template.spec.hostPID) && object.spec.template.spec.hostPID) &&
+        !(has(object.spec.template.spec.hostNetwork) && object.spec.template.spec.hostNetwork) &&
+        !(has(object.spec.template.spec.hostIPC) && object.spec.template.spec.hostIPC)
+      message: "a pod may not share the host's process, network or IPC namespace"
+    - expression: >-
+        !has(object.spec.template.spec.volumes) || object.spec.template.spec.volumes.all(v, !has(v.hostPath))
+      message: "a pod may not mount a host path"

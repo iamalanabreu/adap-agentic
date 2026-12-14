@@ -17,6 +17,7 @@ Download both: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CA
 
 import hashlib
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass
 from functools import cache
@@ -146,7 +147,10 @@ def _simple(field: str) -> dict[str, Any]:
     kind = field.split("|")[0].strip()
     if kind == "map[string]string":
         return {"type": "object", "additionalProperties": {"type": "string"}}
-    return {"type": {"string": "string", "integer": "integer", "boolean": "boolean"}.get(kind, "string")}
+    out: dict[str, Any] = {"type": {"string": "string", "integer": "integer", "boolean": "boolean"}.get(kind, "string")}
+    for marker, value in re.findall(r"\b(minimum|maximum)=(-?\d+)\b", field):
+        out[marker] = int(value)
+    return out
 
 
 def load_rgds(root: Path = ROOT / "plugins") -> dict[tuple[str, str], Kind]:

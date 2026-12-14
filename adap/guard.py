@@ -137,6 +137,9 @@ def check(
         if (api_version.split("/")[0], kind_name) == WORKLOAD and not DNS_LABEL.fullmatch(str(spec.get("environment"))):
             errors.append(f"{where}: spec.environment must be a DNS name (lowercase, -)")
             continue
+        if (api_version.split("/")[0], kind_name) == WORKLOAD and not name[0].isalpha():
+            errors.append(f"{where}: a workload's name must start with a letter (its Service is named after it)")
+            continue
         if set(meta) - {"name", "namespace", "labels", "annotations"} or "status" in obj:
             errors.append(f"{where}: only name, namespace, labels and annotations in metadata, and no status")
         body = {k: v for k, v in obj.items() if k not in ("apiVersion", "kind", "metadata")}

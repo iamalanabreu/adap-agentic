@@ -60,6 +60,7 @@ Golden path for a workload: the agent proposes a kro `Workload` instance (kro.ru
 - The security baseline is fixed in the RGD and checked by the cluster rules: non-root, read-only root filesystem, no privilege escalation, no capabilities, RuntimeDefault seccomp, requests and limits. It is not a choice.
 - Secret values never go in spec.config, a chat or a pull request; they go straight to the secrets vault.
 - The workload has no Azure identity yet (docs/debt.md D21): say so when the service needs one to reach a database or a queue.
+- The image must run as a numeric non-root user (USER 10001 in its Dockerfile, for example) and write only to /tmp: the root filesystem is read-only and a named user cannot be checked as non-root.
 
 ## Ações sujeitas a aprovação
 

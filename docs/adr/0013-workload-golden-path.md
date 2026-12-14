@@ -29,13 +29,17 @@ creates resources only in the cluster it runs in.
    - a Deployment;
    - with a port, a Service and TCP probes.
 2. **The baseline is fixed and checked twice.** The RGD writes it, and the cluster rules require it
-   of every pod template, ADAP's or not:
+   of every apps Deployment, StatefulSet and DaemonSet, ADAP's or not, for its containers and init
+   containers (a container's own setting wins over the pod's, as at runtime):
    - non-root;
-   - read-only root filesystem;
+   - read-only root filesystem (the RGD mounts an `emptyDir` at `/tmp`);
    - no privilege escalation;
-   - no capabilities;
+   - every capability dropped and none added;
    - the RuntimeDefault seccomp profile;
-   - cpu and memory requests and limits.
+   - cpu and memory requests and limits;
+   - no host PID, network or IPC namespace and no host path volume.
+
+   The team namespace is also created with the `restricted` Pod Security level.
 
    A rule by characteristic also requires any `spec.image` to name a version: not `latest`.
 3. **kro runs in each environment cluster (decision A1).** The guard writes a workload to
@@ -64,7 +68,7 @@ creates resources only in the cluster it runs in.
   - automatic image updates, which would be a second writer;
   - autoscaling;
   - ingress;
-  - Jobs and init containers under the baseline;
+  - Jobs and CronJobs under the baseline;
   - Argo CD into a real environment cluster.
 
 ## Alternatives

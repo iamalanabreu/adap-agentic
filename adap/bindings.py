@@ -25,7 +25,9 @@ def bindings(
     kinds: dict[tuple[str, str], Kind] | None = None, policies: list[dict[str, Any]] | None = None
 ) -> list[dict[str, Any]]:
     if kinds is None:
-        kinds = {**schemas.index(), **(schemas.load_kubernetes() if schemas.kubernetes_dir().exists() else {})}
+        if not schemas.kubernetes_dir().exists():
+            raise SystemExit("the pinned Kubernetes schemas are missing: run python -m adap.schemas first")
+        kinds = {**schemas.index(), **schemas.load_kubernetes()}
     policies = guard.load_policies() if policies is None else policies
     out = []
     for policy in policies:
@@ -40,6 +42,9 @@ def bindings(
             for (g, v), plurals in sorted(scope.items())
         ]
         name = policy["metadata"]["name"]
+        if not rules:
+            # An empty resourceRules list does not constrain matching: the binding would reach every object.
+            raise SystemExit(f"policy {name} matches no type: refusing a binding with no scope")
         out.append(
             {
                 "apiVersion": "admissionregistration.k8s.io/v1",

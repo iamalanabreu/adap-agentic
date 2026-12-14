@@ -29,6 +29,19 @@ def test_the_applicationset_makes_one_application_per_team_from_the_path_the_gua
     assert template["project"] == found["AppProject"]["metadata"]["name"]
 
 
+def test_the_namespace_is_created_with_the_restricted_pod_security_level():
+    template = docs("applicationset.yaml")["ApplicationSet"]["spec"]["template"]["spec"]
+    labels = template["syncPolicy"]["managedNamespaceMetadata"]["labels"]
+    assert labels["pod-security.kubernetes.io/enforce"] == "restricted"
+
+
+def test_the_project_never_syncs_into_a_system_namespace():
+    """A manifest names its own metadata.namespace; the project's deny rules keep it out of these."""
+    destinations = docs("applicationset.yaml")["AppProject"]["spec"]["destinations"]
+    denied = {d["namespace"] for d in destinations if d["namespace"].startswith("!")}
+    assert {"!kube-system", "!kube-public", "!kube-node-lease", "!argocd", "!kro-system"} <= denied
+
+
 def test_the_project_syncs_only_workload_instances():
     project = docs("applicationset.yaml")["AppProject"]["spec"]
     assert project["namespaceResourceWhitelist"] == [{"group": "kro.run", "kind": "Workload"}]

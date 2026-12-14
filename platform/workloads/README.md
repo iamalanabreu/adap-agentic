@@ -18,8 +18,12 @@ ServiceAccount, ConfigMap, Deployment and (with a port) Service with the securit
 
 The guard writes each instance to `workloads/<environment>/<team>/<name>.yaml` in the GitOps
 repository. The ApplicationSet makes one Application per team directory: `<team>-<environment>`,
-in the namespace `<team>`, which it creates. The project syncs only `kro.run/Workload`. A raw
-Deployment merged by hand into `workloads/` is refused by Argo CD, not applied.
+in the namespace `<team>`, which it creates with the `restricted` Pod Security level. The project
+syncs only `kro.run/Workload`, and never into a system namespace (`kube-system`, `kube-public`,
+`kube-node-lease`, `argocd`, `kro-system`). A raw Deployment merged by hand into `workloads/` is
+refused by Argo CD, not applied. When a team's last file goes, its directory goes, and the
+ApplicationSet deletes that Application together with what it synced: Argo CD adds the resources
+finalizer to generated Applications unless `preserveResourcesOnDeletion` is set.
 
 ## Install (once per environment cluster)
 

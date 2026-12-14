@@ -36,6 +36,19 @@ def test_characteristic_policy_binds_only_kinds_with_the_field():
     )
 
 
+def test_without_the_kubernetes_schemas_bindings_refuse_instead_of_binding_nothing(monkeypatch, tmp_path):
+    """An empty resourceRules list does not constrain matching: the baseline would reach every object."""
+    monkeypatch.setattr(schemas, "kubernetes_dir", lambda: tmp_path / "missing")
+    with pytest.raises(SystemExit, match="python -m adap.schemas"):
+        bindings.bindings()
+
+
+def test_a_policy_that_matches_no_type_is_refused():
+    policy = next(p for p in guard.load_policies() if p["metadata"]["name"] == "adap-workload-baseline")
+    with pytest.raises(SystemExit, match="adap-workload-baseline"):
+        bindings.bindings(kinds=schemas.index(), policies=[policy])
+
+
 def test_never_binds_core_kubernetes_resources():
     """Only the pod-template rule reaches Kubernetes' own types, and only the workload ones in apps."""
     for binding in bindings.bindings():

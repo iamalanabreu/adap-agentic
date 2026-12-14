@@ -275,6 +275,16 @@ plays one environment cluster.
 4. Apply a Deployment by hand, without the baseline. Expected: denied by `adap-workload-baseline`.
 5. Patch `orders-api` to the image `:latest`. Expected: denied by `adap-pinned-image`. Patch it to
    `1.4.3`. Expected: the Deployment runs `registry.example.com/orders-api:1.4.3`.
+6. Apply a Deployment with `hostPID: true` or a container that adds a capability back. Expected:
+   denied by `adap-workload-baseline`. Apply a `Workload` with `port: -1`. Expected: refused by the
+   API server (`minimum`).
+7. Patch `invoice-worker` to `port: 8081`, then back to `0`. Expected: a Service appears, then is
+   removed; the Deployment keeps its name.
+
+kro keeps a golden path's CRD when its RGD is deleted, and refuses to add a `minimum` or `maximum`
+to an installed one. On a test cluster, delete the instances, the RGD and the CRD
+`workloads.kro.run`, then apply the RGD again. In a real cluster, plan that change with the teams
+first: deleting the CRD deletes every instance.
 
 Not proven here: Argo CD syncing `workloads/<environment>/` from the hub, and pods running (no
 kubelet). See debt D21.

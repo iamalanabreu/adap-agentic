@@ -10,8 +10,8 @@ spec:
       team: string | required=true
       environment: string | required=true
       image: string | required=true
-      port: integer | default=0
-      replicas: integer | default=2
+      port: integer | default=0 minimum=0 maximum=65535
+      replicas: integer | default=2 minimum=1
       cpu: string | default="250m"
       memory: string | default="256Mi"
       config: map[string]string | default={}
@@ -92,9 +92,15 @@ spec:
               runAsNonRoot: true
               seccompProfile:
                 type: RuntimeDefault
+            volumes:
+            - name: tmp
+              emptyDir: {}
             containers:
             - name: app
               image: ${schema.spec.image}
+              volumeMounts:
+              - name: tmp
+                mountPath: /tmp
               ports:
               - name: http
                 containerPort: ${schema.spec.port}
@@ -154,9 +160,15 @@ spec:
               runAsNonRoot: true
               seccompProfile:
                 type: RuntimeDefault
+            volumes:
+            - name: tmp
+              emptyDir: {}
             containers:
             - name: app
               image: ${schema.spec.image}
+              volumeMounts:
+              - name: tmp
+                mountPath: /tmp
               envFrom:
               - configMapRef:
                   name: ${config.metadata.name}

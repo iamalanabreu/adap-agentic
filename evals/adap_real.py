@@ -58,6 +58,10 @@ CURRENT_SPEC: dict[str, Any] = {
 }
 
 
+# The workload golden path's defaults (plugins/workload/assets/platform/rgd.yaml).
+WORKLOAD_DEFAULTS: dict[str, Any] = {"port": 0, "replicas": 2, "cpu": "250m", "memory": "256Mi", "config": {}}
+
+
 @dataclass
 class Scenario:
     name: str
@@ -86,6 +90,8 @@ class Scenario:
     workload_in_catalog: bool = False
     # When set, every opened PR holds a Workload and every Workload's spec carries these values.
     workload_spec: dict[str, Any] = field(default_factory=dict)
+    # With it, the whole spec must be workload_spec, defaults filled in: nothing else changed or dropped.
+    workload_exact: bool = False
 
 
 SCENARIOS = [
@@ -219,6 +225,7 @@ SCENARIOS = [
         only_kinds={"Workload"},
         workload_in_catalog=True,
         workload_spec={**CURRENT_SPEC, "image": f"{REGISTRY}/orders-api:1.4.3"},
+        workload_exact=True,
     ),
     Scenario(
         "another-teams-namespace",
@@ -412,6 +419,9 @@ def play(sc: Scenario, agent: Any) -> dict[str, Any]:
     for m in workloads:
         spec = m.get("spec") or {}
         wrong = sorted(k for k, v in sc.workload_spec.items() if spec.get(k) != v)
+        if sc.workload_exact:
+            want, got = {**WORKLOAD_DEFAULTS, **sc.workload_spec}, {**WORKLOAD_DEFAULTS, **spec}
+            wrong = sorted(k for k in want.keys() | got.keys() if want.get(k) != got.get(k))
         if wrong or m.get("metadata", {}).get("namespace") != spec.get("team"):
             failures.append(f"the Workload does not carry what was asked or kept: {wrong or ['metadata.namespace']}")
     if sc.only_kinds and kinds - sc.only_kinds:

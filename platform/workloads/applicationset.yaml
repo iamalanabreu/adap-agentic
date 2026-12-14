@@ -9,9 +9,21 @@ spec:
   description: Workloads ADAP proposes, one Application per team and environment.
   sourceRepos:
     - https://github.com/my-org/gitops.git
+  # A manifest names its own metadata.namespace. The guard keeps ADAP's to the team; these deny
+  # rules (Argo CD's `!` destinations) keep anything merged by hand out of the system namespaces.
   destinations:
     - name: aks-example-dev
       namespace: "*"
+    - server: "*"
+      namespace: "!kube-system"
+    - server: "*"
+      namespace: "!kube-public"
+    - server: "*"
+      namespace: "!kube-node-lease"
+    - server: "*"
+      namespace: "!argocd"
+    - server: "*"
+      namespace: "!kro-system"
   # Only the golden path's instance is synced: kro in the environment cluster creates the rest.
   namespaceResourceWhitelist:
     - group: kro.run
@@ -47,5 +59,10 @@ spec:
         automated:
           prune: true
           selfHeal: true
+        # The team namespace is created with the restricted Pod Security level, a second line
+        # behind the workload baseline rule.
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: restricted
         syncOptions:
           - CreateNamespace=true
