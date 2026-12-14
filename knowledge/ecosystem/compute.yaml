@@ -30,7 +30,7 @@ components:
     per: application and environment
     needs: [kubernetes-cluster]
     delivery: not-yet
-    why: A plain Kubernetes object, not an Azure Service Operator or kro type, so ADAP cannot propose it yet. For now it is written by hand in the application's GitOps manifests.
+    why: Not proposed by the agent. A workload's namespace is its instance's metadata.namespace, created by the environment's ApplicationSet that whoever operates the platform installs once (platform/workloads/).
   - id: ingress-controller
     what: Internal ingress controller of a cluster.
     per: cluster
@@ -49,7 +49,7 @@ components:
     per: service and environment
     needs: [gitops-controller, namespace]
     delivery: not-yet
-    why: An Argo CD object, not an Azure Service Operator or kro type, so ADAP cannot propose it yet. For now it is added by hand to the GitOps repository.
+    why: Not proposed by the agent. The environment's ApplicationSet, installed once by whoever operates the platform (platform/workloads/), makes one Application per directory under workloads/<environment>/.
   - id: external-secrets
     what: External Secrets Operator, its secret stores and one ExternalSecret per service.
     per: cluster, then one per service

@@ -4,7 +4,9 @@ Inventory
 
 The GitOps repository is the catalog (ADR-0006). Delivered: a manifest under `instances/` on the
 base branch, at the path `adap/guard.py` gives it (`instances/<team>/<group>/<kind>-<name>.yaml`),
-or a repository request under `requests/repositories/<team>/<name>.yaml` (ADR-0012).
+a repository request under `requests/repositories/<team>/<name>.yaml` (ADR-0012), or a workload under
+`workloads/<environment>/<team>/<name>.yaml` (ADR-0013), which is never shared and comes with its
+current `spec`, so a new version can keep every other value.
 Pending: an open ADAP proposal (branch `adap/proposal-*`, opened by `adap/gitops.py`).
 Only reads. Without GITOPS_REPO and GITOPS_TOKEN, it returns an empty inventory (simulation).
 
@@ -27,11 +29,13 @@ from adap.guard import GuardError
 
 PATH = re.compile(r"^instances/([^/]+)/([^/]+)/([a-z0-9]+)-(.+)\.yaml$")
 REQUEST = re.compile(r"^requests/repositories/([^/]+)/([^/]+)\.yaml$")
+WORKLOAD = re.compile(r"^workloads/([^/]+)/([^/]+)/([^/]+)\.yaml$")
 PROPOSAL = "adap/proposal-"
 MAX_PENDING = 30
 AZURE_ID = "adap.io/azure-id"
 ARM_ID = re.compile(r"^/subscriptions/[0-9a-f-]{36}/resourceGroups/[\w.()-]+/providers/[\w.]+(/[\w.-]+){2,}$", re.I)
 MAX_SHARED = 50
+MAX_WORKLOADS = 50
 
 
 def _instance(path: str) -> dict[str, Any] | None:
@@ -39,6 +43,17 @@ def _instance(path: str) -> dict[str, Any] | None:
     if request:
         team, name = request.groups()
         return {"team": team, "group": "adap.io", "kind": "repositoryrequest", "name": name, "path": path}
+    workload = WORKLOAD.match(path)
+    if workload:
+        environment, team, name = workload.groups()
+        return {
+            "team": team,
+            "group": "kro.run",
+            "kind": "workload",
+            "name": name,
+            "environment": environment,
+            "path": path,
+        }
     match = PATH.match(path)
     if match is None:
         return None
@@ -69,6 +84,16 @@ def _azure_id(blob: dict[str, Any]) -> str | None:
     except ValueError, KeyError, TypeError, yaml.YAMLError:
         return None
     return found if isinstance(found, str) and ARM_ID.match(found) else None
+
+
+def _spec(blob: dict[str, Any]) -> dict[str, Any] | None:
+    """The spec of a workload manifest, if the file holds one."""
+    try:
+        manifest = yaml.safe_load(base64.b64decode(blob.get("content", "")))
+        found = manifest["spec"]
+    except ValueError, KeyError, TypeError, yaml.YAMLError:
+        return None
+    return found if isinstance(found, dict) else None
 
 
 def instances(
@@ -109,11 +134,22 @@ def instances(
         tree = get(f"/git/trees/{base}", recursive=1)
         entries = [(i, e.get("sha")) for e in tree["tree"] if e["type"] == "blob" and (i := _instance(e["path"]))]
         delivered: list[dict[str, Any]] = [i for i, _ in entries]
-        marked = [(i, sha) for i, sha in entries if sha and i["team"] in sharing and _matches(i, team, kind)]
+        marked = [
+            (i, sha)
+            for i, sha in entries
+            if sha and i["team"] in sharing and i["kind"] != "workload" and _matches(i, team, kind)
+        ]
         for instance, sha in marked[:MAX_SHARED]:
             azure_id = _azure_id(get(f"/git/blobs/{sha}"))
             if azure_id:
                 instance.update(shared=True, azure_id=azure_id)
+        workloads = [
+            (i, sha) for i, sha in entries if sha and i["kind"] == "workload" and _wanted(i, team, kind, teams)
+        ]
+        for instance, sha in workloads[:MAX_WORKLOADS]:
+            spec = _spec(get(f"/git/blobs/{sha}"))
+            if spec is not None:
+                instance["spec"] = spec
         proposals = [p for p in get("/pulls", state="open", per_page=100) if p["head"]["ref"].startswith(PROPOSAL)]
         pending = []
         for pr in proposals[:MAX_PENDING]:
@@ -132,6 +168,8 @@ def instances(
         warnings.append("the repository tree is too large and came back truncated: the list may be incomplete")
     if len(proposals) > MAX_PENDING:
         warnings.append(f"only the first {MAX_PENDING} of {len(proposals)} open proposals were read")
+    if len(workloads) > MAX_WORKLOADS:
+        warnings.append(f"only the first {MAX_WORKLOADS} of {len(workloads)} workloads came with their spec")
     if len(marked) > MAX_SHARED:
         warnings.append(f"only the first {MAX_SHARED} of {len(marked)} manifests of shared teams were read")
     if warnings:

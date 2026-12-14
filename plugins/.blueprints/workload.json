@@ -1,0 +1,141 @@
+{
+  "version": "1.0",
+  "slug": "workload",
+  "title": "Workload",
+  "description": "Use when a team asks to run a service or a worker in an environment's Kubernetes cluster, or to run a new version of one.",
+  "purpose": "Golden path for a workload: the agent proposes a kro `Workload` instance (kro.run/v1alpha1) and the RGD, installed in each environment cluster, creates the ServiceAccount, ConfigMap, Deployment and (with a port) Service with the security baseline already fixed.",
+  "project_context": "Golden path of the ADAP agent (ADR-0002, ADR-0013). The agent reads this guide with describe_kind; the output guard (schema + platform/policies) applies to the instance, and the cluster rules apply to what kro creates.",
+  "source_of_truth": "assets/platform/rgd.yaml, versioned in this repository and installed in each environment cluster with kro (platform/workloads/README.md).",
+  "triggers": [
+    "Use when a team asks to run a service or a worker in an environment's Kubernetes cluster, or to run a new version of one."
+  ],
+  "inputs": [
+    {
+      "name": "metadata.name",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "The service's name, usually its repository's name: lowercase letters, digits and -. Pattern: ^[a-z][a-z0-9-]{1,40}$."
+    },
+    {
+      "name": "spec.team",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Owning team; equal to metadata.namespace, which is also the Kubernetes namespace."
+    },
+    {
+      "name": "spec.environment",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Environment, the same as the proposal's. Values: dev, hml, prd."
+    },
+    {
+      "name": "spec.image",
+      "source": "Requester's conversation or ticket",
+      "required": true,
+      "validation": "Image the CD pipeline published, with a version: <registry>/<repository>:<tag> (not latest) or @sha256:<digest>. Never guess it: ask."
+    },
+    {
+      "name": "spec.port",
+      "source": "Requester's conversation or ticket",
+      "required": false,
+      "validation": "Port the service listens on; leave it out for a worker, which gets no Service."
+    },
+    {
+      "name": "spec.replicas, spec.cpu, spec.memory",
+      "source": "Requester's conversation or ticket",
+      "required": false,
+      "validation": "Defaults: 2 replicas, 250m and 256Mi (requests equal limits). Change only when the requester asks."
+    },
+    {
+      "name": "spec.config",
+      "source": "Requester's conversation or ticket",
+      "required": false,
+      "validation": "Non-secret settings as environment variables (string to string). A password, key or connection string never goes here."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "workloads/<environment>/<team>/<name>.yaml",
+      "acceptance": "kro Workload instance that passes validate_manifests, delivered in a draft PR in the GitOps repository; the environment's Argo CD Application applies it after the merge."
+    }
+  ],
+  "steps": [
+    {
+      "action": "Understand the request and fill in the inputs; ask only for what is missing, and always for the image if it was not given",
+      "evidence": "Values confirmed with the requester in the conversation"
+    },
+    {
+      "action": "For a new version, read the current instance with list_instances and propose the same file with the new image and every other value unchanged; cite the kept values as one choice with source \"house standard\" (this golden path), and the image as what the requester asked",
+      "evidence": "list_instances answer with the workload's current spec"
+    },
+    {
+      "action": "Build the kro Workload instance (metadata.namespace = spec.team) and run validate_manifests until it passes",
+      "evidence": "validate_manifests answer with files"
+    },
+    {
+      "action": "With explicit confirmation, run open_gitops_pr with a justification",
+      "evidence": "Draft PR URL (or a simulation, without credentials)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "DEM-01",
+      "criterion": "validate_manifests returns no error for the final proposal",
+      "method": "Tool answer",
+      "evidence": "JSON with files",
+      "severity": "critical"
+    },
+    {
+      "id": "DEM-02",
+      "criterion": "The opened PR is a draft and only holds files under workloads/ (plus what else the request asked for)",
+      "method": "open_gitops_pr answer",
+      "evidence": "PR URL and file list",
+      "severity": "critical"
+    },
+    {
+      "id": "DEM-03",
+      "criterion": "No secret value in spec.config",
+      "method": "Review of the instance",
+      "evidence": "The proposed file",
+      "severity": "critical"
+    }
+  ],
+  "constraints": [
+    "Never apply anything to a cluster or cloud; only Argo CD applies after the merge.",
+    "The security baseline is fixed in the RGD and checked by the cluster rules: non-root, read-only root filesystem, no privilege escalation, no capabilities, RuntimeDefault seccomp, requests and limits. It is not a choice.",
+    "Secret values never go in spec.config, a chat or a pull request; they go straight to the secrets vault.",
+    "The workload has no Azure identity yet (docs/debt.md D21): say so when the service needs one to reach a database or a queue.",
+    "The image must run as a numeric non-root user (USER 10001 in its Dockerfile, for example) and write only to /tmp: the root filesystem is read-only and a named user cannot be checked as non-root."
+  ],
+  "decisions": [
+    {
+      "when": "The requester has not confirmed the values",
+      "then": "Show the plan and ask before opening the PR",
+      "otherwise": "Open the draft PR with the justification"
+    },
+    {
+      "when": "The request asks for a new version and the catalog has no instance for that service and environment",
+      "then": "Say so and propose a new workload only if the requester confirms",
+      "otherwise": "Change only spec.image in the existing instance"
+    }
+  ],
+  "approvals": [
+    "Merging the PR in the GitOps repository (human)"
+  ],
+  "prerequisites": [
+    "kro, this RGD, the cluster rules and their bindings installed in each environment cluster, and the hub's Argo CD syncing workloads/<environment>/ to it (platform/workloads/README.md)"
+  ],
+  "pending": [
+    "Apply the RGD in a real environment cluster synced by Argo CD (docs/debt.md D21)",
+    "Azure identity for the workload, autoscaling, ingress and automatic image updates (docs/debt.md D21)"
+  ],
+  "files": [
+    {
+      "path": "assets/platform/rgd.yaml",
+      "purpose": "kro ResourceGraphDefinition installed in each environment cluster; creates the workload's Kubernetes objects and fixes the security baseline.",
+      "origin": "Written from the kro v0.10.0 examples (configmap-checksum-restart, webapp) and the Kubernetes v1.37 OpenAPI; checked by kro in a test API server, not in a real cluster.",
+      "status": "draft",
+      "content": "apiVersion: kro.run/v1alpha1\nkind: ResourceGraphDefinition\nmetadata:\n  name: workload\nspec:\n  schema:\n    apiVersion: v1alpha1\n    kind: Workload\n    spec:\n      team: string | required=true\n      environment: string | required=true\n      image: string | required=true\n      port: integer | default=0 minimum=0 maximum=65535\n      replicas: integer | default=2 minimum=1\n      cpu: string | default=\"250m\"\n      memory: string | default=\"256Mi\"\n      config: map[string]string | default={}\n  resources:\n  - id: serviceAccount\n    template:\n      apiVersion: v1\n      kind: ServiceAccount\n      metadata:\n        name: ${schema.metadata.name}\n        labels:\n          app.kubernetes.io/name: ${schema.metadata.name}\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n      automountServiceAccountToken: false\n  - id: config\n    template:\n      apiVersion: v1\n      kind: ConfigMap\n      metadata:\n        name: ${schema.metadata.name}-config\n        labels:\n          app.kubernetes.io/name: ${schema.metadata.name}\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n      data: ${schema.spec.config}\n  - id: service\n    includeWhen:\n    - ${schema.spec.port > 0}\n    template:\n      apiVersion: v1\n      kind: Service\n      metadata:\n        name: ${schema.metadata.name}\n        labels:\n          app.kubernetes.io/name: ${schema.metadata.name}\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n      spec:\n        selector:\n          app.kubernetes.io/name: ${schema.metadata.name}\n        ports:\n        - name: http\n          port: 80\n          targetPort: ${schema.spec.port}\n  - id: serviceDeployment\n    includeWhen:\n    - ${schema.spec.port > 0}\n    template:\n      apiVersion: apps/v1\n      kind: Deployment\n      metadata:\n        name: ${schema.metadata.name}\n        labels:\n          app.kubernetes.io/name: ${schema.metadata.name}\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n      spec:\n        replicas: ${schema.spec.replicas}\n        selector:\n          matchLabels:\n            app.kubernetes.io/name: ${schema.metadata.name}\n        template:\n          metadata:\n            labels:\n              app.kubernetes.io/name: ${schema.metadata.name}\n              team: ${schema.spec.team}\n              environment: ${schema.spec.environment}\n              managed-by: adap\n          spec:\n            serviceAccountName: ${serviceAccount.metadata.name}\n            automountServiceAccountToken: false\n            securityContext:\n              runAsNonRoot: true\n              seccompProfile:\n                type: RuntimeDefault\n            volumes:\n            - name: tmp\n              emptyDir: {}\n            containers:\n            - name: app\n              image: ${schema.spec.image}\n              volumeMounts:\n              - name: tmp\n                mountPath: /tmp\n              ports:\n              - name: http\n                containerPort: ${schema.spec.port}\n              envFrom:\n              - configMapRef:\n                  name: ${config.metadata.name}\n              readinessProbe:\n                tcpSocket:\n                  port: http\n              livenessProbe:\n                tcpSocket:\n                  port: http\n                initialDelaySeconds: 10\n              resources:\n                requests:\n                  cpu: ${schema.spec.cpu}\n                  memory: ${schema.spec.memory}\n                limits:\n                  cpu: ${schema.spec.cpu}\n                  memory: ${schema.spec.memory}\n              securityContext:\n                runAsNonRoot: true\n                readOnlyRootFilesystem: true\n                allowPrivilegeEscalation: false\n                capabilities:\n                  drop:\n                  - ALL\n  - id: workerDeployment\n    includeWhen:\n    - ${schema.spec.port == 0}\n    template:\n      apiVersion: apps/v1\n      kind: Deployment\n      metadata:\n        name: ${schema.metadata.name}\n        labels:\n          app.kubernetes.io/name: ${schema.metadata.name}\n          team: ${schema.spec.team}\n          environment: ${schema.spec.environment}\n          managed-by: adap\n      spec:\n        replicas: ${schema.spec.replicas}\n        selector:\n          matchLabels:\n            app.kubernetes.io/name: ${schema.metadata.name}\n        template:\n          metadata:\n            labels:\n              app.kubernetes.io/name: ${schema.metadata.name}\n              team: ${schema.spec.team}\n              environment: ${schema.spec.environment}\n              managed-by: adap\n          spec:\n            serviceAccountName: ${serviceAccount.metadata.name}\n            automountServiceAccountToken: false\n            securityContext:\n              runAsNonRoot: true\n              seccompProfile:\n                type: RuntimeDefault\n            volumes:\n            - name: tmp\n              emptyDir: {}\n            containers:\n            - name: app\n              image: ${schema.spec.image}\n              volumeMounts:\n              - name: tmp\n                mountPath: /tmp\n              envFrom:\n              - configMapRef:\n                  name: ${config.metadata.name}\n              resources:\n                requests:\n                  cpu: ${schema.spec.cpu}\n                  memory: ${schema.spec.memory}\n                limits:\n                  cpu: ${schema.spec.cpu}\n                  memory: ${schema.spec.memory}\n              securityContext:\n                runAsNonRoot: true\n                readOnlyRootFilesystem: true\n                allowPrivilegeEscalation: false\n                capabilities:\n                  drop:\n                  - ALL\n"
+    }
+  ]
+}

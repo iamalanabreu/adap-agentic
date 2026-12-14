@@ -10,6 +10,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
   - Partial attempt: Repeated redis-without-golden-path 4x on the branch and 4x on main's text: main read the guide 1/4 (same failure), branch 3/4 with the other run failing on a 4th write attempt after source refusals — model variation, not this branch; left open as baseline, noted in debt D01
 - [OPEN] #0006 After read_guide, 3 of 16 first answers to English requests came in Portuguese (main: about 1 in 30); guide scaffolding is Portuguese [adap/tools.py] (open)
   - Partial attempt: Added "keep answering in the requester's language" to the read_guide description: guide scenarios 2 of 16 first answers in Portuguese (3 of 16 before). Scenarios that read no guide: 2 of 8. The drift is not the guide's; it is baseline variation of this model. [adap/tools.py]
+- [DONE] #0010 Workload evals 3/4 each: "run <app> from <image>" read as a new service (RepositoryRequest added); new-version needed a 4th write for choice sources [plugins/new-service/SKILL.md] (fixed)
 - [DONE] #0008 Guide said list_instances by team shows what is shared; a team filter hides other teams' shared instances, so the agent asked for the gateway id (1 of 10 runs) [plugins/.blueprints/new-service.json] (fixed)
 - [DONE] #0007 A private storage request (account + private endpoint) read the new-service guide in its second turn; answer not affected [plugins/.blueprints/new-service.json] (fixed)
 - [DONE] #0005 Eval id made of zeros came back from the model as [CARD_REDACTED]; guard accepted the corrupted armId (ASO pattern allows any text) [evals/adap_real.py] (fixed)
@@ -19,8 +20,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...5 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
+- ...6 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
 - ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
 - GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
@@ -35,40 +35,41 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
 - ADR-0012 (proposed): a repository is ADAP's own kind adap.io/v1alpha1 RepositoryRequest in the same draft PR (requests/repositories/<team>/), template chosen with read-only read_template, created private after the merge by platform/repositories workflow with a GitHub App. [platform/repositories/]
 - Repository automation: an existing repo is ADAP's only with topics adap+team-<ns> AND template_repository == <org>/<prefix><template>; else collision, no write. Install uses --require-hashes. A before commit missing from the clone re-reads every request. [platform/repositories/create.py]
+- Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
-- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
-- New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
-- Merge: Merge pull request #20 from iamalanabreu/claude/adr-0011-one-agent-capability-guides
-- New feature: feat(guard): a repository request is one of ADAP's own kinds [adap/guard.py]
-- New feature: feat(gitops): a pull request can carry a repository request [adap/gitops.py]
-- New feature: feat(inventory): the catalog lists repository requests [adap/inventory.py]
-- New feature: feat(tools): read the organization's template repositories [adap/templates.py]
-- New feature: feat(platform): the automation that creates a requested repository [platform/repositories/create.py]
-- New feature: feat(agent): a new service brings its repository in the same proposal [adap/tools.py]
+- New feature: feat(plugins): the workload golden path, a kro Workload with a fixed security baseline [adap/schemas.py]
+- New feature: feat(guard): a workload goes to workloads/<environment>/<team>/, for its own team and environment [adap/gitops.py]
+- New feature: feat(inventory): the catalog lists a team's workloads per environment [adap/inventory.py]
+- New feature: feat(platform): install files for workloads and ADR-0013 (proposed) [tests/test_workloads_install.py]
+- gotcha: kro v0.10.0 cannot resolve ${schema.spec.x} when the instance omits an optional field with no default (instance stays IN_PROGRESS, 'no such key'). Give every optional RGD field a default, e.g. map[string]string | default={}. [plugins/workload/assets/platform/rgd.yaml]
+- New feature: feat(ecosystem): services and workers are delivered as a kro Workload [tests/test_ecosystem.py]
+- New feature: feat(plugins): a new service's workload is a Workload in the same pull request [tests/test_guides.py]
+- New feature: feat(inventory): a workload comes with its current spec [adap/inventory.py]
+- gotcha: kro v0.10.0 refuses to update an installed RGD's CRD when a field gains minimum/maximum ("breaking changes detected") and keeps the CRD when the RGD is deleted; tightening a golden path field later needs a planned migration (delete instances, RGD and CRD). [plugins/workload/assets/platform/rgd.yaml]
+- gotcha: the eval model gateway keeps memory across requests: identical scenario names repeated in one session made the model claim an earlier draft PR existed and invent a PR URL. Vary names (uuid) when repeating a scenario to measure ADAP alone. [evals/adap_real.py]
 
 ## Key files
 - `adap/tools.py`
 - `agents/adap/instructions.md`
+- `plugins/.blueprints/new-service.json`
 - `adap/inventory.py`
 - `evals/adap_real.py`
-- `plugins/.blueprints/new-service.json`
 - `tests/test_agent.py`
-- `AGENTS.md`
 - `adap/gitops.py`
-- `adap/README.md`
-- `README.md`
-- `platform/repositories/README.md`
-- `platform/repositories/create.py`
-- `tests/test_gitops.py`
-- `contracts/proposal.schema.json`
-- `knowledge/ecosystem/application.yaml`
-- `tests/test_guides.py`
 - `tests/test_guard.py`
 - `plugins/new-service/SKILL.md`
-- `tests/test_repositories_automation.py`
-- `docs/context/adap/context.json`
+- `AGENTS.md`
+- `tests/test_guides.py`
+- `adap/README.md`
+- `README.md`
+- `tests/test_gitops.py`
+- `tests/test_inventory.py`
+- `knowledge/ecosystem/application.yaml`
+- `adap/schemas.py`
+- `platform/repositories/create.py`
+- `platform/repositories/README.md`
+- `contracts/proposal.schema.json`
 
 ## Open questions
 - None logged yet.

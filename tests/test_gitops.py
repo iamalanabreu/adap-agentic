@@ -353,3 +353,9 @@ def test_the_pr_says_who_applies(monkeypatch):
     body = gitops.propose([REPO_REQUEST], repo_request(), REPO_CHOICES)["body"]
     assert "a repository request is carried out by the platform's automation" in body
     assert "environment `None`" not in body and "Team `sales`, via chat" in body
+
+
+def test_an_instance_for_another_environment_is_refused():
+    """The workload's path and cluster come from spec.environment: it must be the proposal's."""
+    with pytest.raises(GuardError, match="environment"):
+        gitops.propose(aks(environment="prd"), req(), CHOICES)

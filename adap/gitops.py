@@ -78,6 +78,14 @@ def _check(
         raise GuardError("proposal breaks the contract: " + "; ".join(problems))
     if any(m["metadata"]["namespace"] != request["team"] for m in manifests):
         raise GuardError("every manifest's metadata.namespace must be the request's team")
+    for m in manifests:
+        spec: dict[str, Any] = m["spec"] if isinstance(m.get("spec"), dict) else {}
+        if (
+            m["apiVersion"].startswith("kro.run/")
+            and "environment" in spec
+            and spec["environment"] != request.get("environment")
+        ):
+            raise GuardError(f"{m['kind']} {m['metadata']['name']}: spec.environment must be the request's environment")
     has_standard = all(_has_standard(m) for m in manifests)
     rows = []
     policies = {p["metadata"]["name"] for p in guard.load_policies()}

@@ -1,6 +1,7 @@
 """The GitOps repository is the catalog (ADR-0006): read-only inventory of delivered and pending resources."""
 
 import base64
+import sys
 from collections.abc import Iterator
 from typing import Any
 
@@ -253,3 +254,80 @@ def test_repository_requests_are_in_the_catalog():
             "path": "requests/repositories/payments/orders-api.yaml",
         }
     ]
+
+
+WORKLOADS = [
+    {"path": "workloads/dev/sales/orders-api.yaml", "type": "blob"},
+    {"path": "workloads/prd/sales/orders-api.yaml", "type": "blob"},
+    {"path": "workloads/dev/search/indexer.yaml", "type": "blob"},
+    {"path": "workloads/dev/sales/notes.txt", "type": "blob"},
+]
+
+
+def test_workloads_are_listed_per_environment_for_their_team_only(monkeypatch):
+    monkeypatch.setattr(sys.modules[__name__], "TREE", TREE + WORKLOADS)
+    found = read([], requester={"sub": "u1", "teams": ["sales"]})["instances"]
+    assert found == [
+        {
+            "team": "sales",
+            "group": "kro.run",
+            "kind": "workload",
+            "name": "orders-api",
+            "environment": "dev",
+            "path": "workloads/dev/sales/orders-api.yaml",
+        },
+        {
+            "team": "sales",
+            "group": "kro.run",
+            "kind": "workload",
+            "name": "orders-api",
+            "environment": "prd",
+            "path": "workloads/prd/sales/orders-api.yaml",
+        },
+    ]
+    assert [i["name"] for i in read([], kind="workload")["instances"]] == ["orders-api", "orders-api", "indexer"]
+
+
+def test_a_workload_of_a_shared_team_is_never_read_as_shared(platform, monkeypatch):
+    """ADR-0010 covers resources other teams point at; a workload is not one, so its file is not even read."""
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "TREE",
+        TREE + [{"path": "workloads/dev/platform/gateway.yaml", "type": "blob", "sha": "gateway"}],
+    )
+    calls: list[str] = []
+    found = read(calls, requester=SEARCH)["instances"]
+    assert "workloads/dev/platform/gateway.yaml" not in [i["path"] for i in found]
+    assert sum("/git/blobs/gateway" in c for c in calls) == 1  # the gateway manifest under instances/ only
+
+
+def test_a_workload_comes_with_its_current_spec_so_a_new_version_keeps_the_rest(monkeypatch):
+    """ADR-0013: a new version is the same file with another image; the agent can only keep what it can read."""
+    spec = {"team": "sales", "environment": "dev", "image": "registry.example.com/orders-api:1.4.2", "port": 8080}
+    manifest = {"apiVersion": "kro.run/v1alpha1", "kind": "Workload", "metadata": {"name": "orders-api"}, "spec": spec}
+    monkeypatch.setitem(BLOBS, "orders", manifest)
+    monkeypatch.setitem(BLOBS, "indexer", {**manifest, "spec": {**spec, "team": "search"}})
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "TREE",
+        TREE
+        + [
+            {"path": "workloads/dev/sales/orders-api.yaml", "type": "blob", "sha": "orders"},
+            {"path": "workloads/dev/search/indexer.yaml", "type": "blob", "sha": "indexer"},
+        ],
+    )
+    calls: list[str] = []
+    found = read(calls, requester={"sub": "u1", "teams": ["sales"]})["instances"]
+    assert [i.get("spec") for i in found if i["kind"] == "workload"] == [spec]
+    assert not any("/git/blobs/indexer" in c for c in calls)  # another team's workload is never read
+
+
+def test_a_workload_file_that_is_not_a_mapping_gives_no_spec(monkeypatch):
+    monkeypatch.setitem(BLOBS, "broken", ["not", "a", "manifest"])
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "TREE",
+        TREE + [{"path": "workloads/dev/sales/orders-api.yaml", "type": "blob", "sha": "broken"}],
+    )
+    found = read([], requester={"sub": "u1", "teams": ["sales"]})["instances"]
+    assert [i for i in found if i["kind"] == "workload"][0].get("spec") is None

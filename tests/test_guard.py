@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 import yaml
+from jsonschema import Draft4Validator
 
 from adap import guard, schemas
 from adap.guard import GuardError
@@ -179,6 +180,12 @@ SAMPLES = {
     "${schema.spec.vmSize}": "Standard_D4s_v5",
     "${schema.spec.sku}": "BasicV2",
     "${schema.spec.publisherEmail}": "apis@example.com",
+    "${schema.spec.image}": "registry.example.com/orders-api:1.4.2",
+    "${schema.spec.port}": 8080,
+    "${schema.spec.replicas}": 2,
+    "${schema.spec.cpu}": "250m",
+    "${schema.spec.memory}": "256Mi",
+    "${schema.spec.config}": {"LOG_LEVEL": "info"},
 }
 
 
@@ -199,6 +206,8 @@ def test_rgd_templates_match_the_real_aso_crds():
     checked = 0
     for rgd in sorted((schemas.ROOT / "plugins").glob("*/assets/platform/rgd.yaml")):
         for resource in yaml.safe_load(rgd.read_text())["spec"]["resources"]:
+            if not resource["template"]["apiVersion"].split("/")[0].endswith(".azure.com"):
+                continue  # the workload golden path creates Kubernetes types, checked below
             obj = _fill(resource["template"])
             obj["metadata"]["namespace"] = "example"
             guard.check([obj], kinds)
@@ -280,3 +289,250 @@ def test_a_name_with_a_trailing_newline_is_refused():
     """Python's $ matches before a final newline: the file would land at a path the automation never reads."""
     with pytest.raises(GuardError, match="DNS names"):
         guard.check([{**REPO, "metadata": {"name": "orders-api\n", "namespace": "sales"}}])
+
+
+KUBERNETES_DOWNLOADED = schemas.kubernetes_dir().exists()
+
+
+def deployment(container: dict[str, Any] | None = None, pod: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A Deployment that meets the workload baseline; `container` and `pod` override its parts."""
+    base = {
+        "name": "app",
+        "image": "registry.example.com/orders-api:1.4.2",
+        "securityContext": {
+            "runAsNonRoot": True,
+            "readOnlyRootFilesystem": True,
+            "allowPrivilegeEscalation": False,
+            "capabilities": {"drop": ["ALL"]},
+        },
+        "resources": {"requests": {"cpu": "100m", "memory": "128Mi"}, "limits": {"cpu": "500m", "memory": "128Mi"}},
+    }
+    spec = {
+        "securityContext": {"seccompProfile": {"type": "RuntimeDefault"}},
+        "containers": [{**base, **(container or {})}],
+    }
+    return {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "metadata": {"name": "orders-api", "namespace": "sales"},
+        "spec": {
+            "selector": {"matchLabels": {"app": "orders-api"}},
+            "template": {"metadata": {"labels": {"app": "orders-api"}}, "spec": {**spec, **(pod or {})}},
+        },
+    }
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_a_deployment_with_the_workload_baseline_passes_the_cluster_rules():
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    assert guard._policy_errors(deployment(), kind, guard.load_policies()) == []
+
+
+WEAK = {
+    "root allowed": {
+        "securityContext": {
+            **deployment()["spec"]["template"]["spec"]["containers"][0]["securityContext"],
+            "runAsNonRoot": False,
+        }
+    },
+    "writable root": {
+        "securityContext": {"runAsNonRoot": True, "allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
+    },
+    "escalation": {
+        "securityContext": {"runAsNonRoot": True, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}}
+    },
+    "capabilities kept": {
+        "securityContext": {"runAsNonRoot": True, "readOnlyRootFilesystem": True, "allowPrivilegeEscalation": False}
+    },
+    "no limits": {"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}}},
+    "capability added back": {
+        "securityContext": {
+            **deployment()["spec"]["template"]["spec"]["containers"][0]["securityContext"],
+            "capabilities": {"drop": ["ALL"], "add": ["SYS_ADMIN"]},
+        }
+    },
+    "container seccomp unconfined": {
+        "securityContext": {
+            **deployment()["spec"]["template"]["spec"]["containers"][0]["securityContext"],
+            "seccompProfile": {"type": "Unconfined"},
+        }
+    },
+}
+# Pod-level ways around the container rules (the code review found each passing).
+WEAK_POD: dict[str, dict[str, Any]] = {
+    "host pid": {"hostPID": True},
+    "host network": {"hostNetwork": True},
+    "host ipc": {"hostIPC": True},
+    "host path": {"volumes": [{"name": "root", "hostPath": {"path": "/"}}]},
+    "root init container": {"initContainers": [{"name": "init", "image": "registry.example.com/init:1.0.0"}]},
+}
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+@pytest.mark.parametrize("weak", list(WEAK))
+def test_a_container_below_the_workload_baseline_is_denied(weak):
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    errors = guard._policy_errors(deployment(WEAK[weak]), kind, guard.load_policies())
+    assert errors and all("adap-workload-baseline" in e for e in errors)
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+@pytest.mark.parametrize("weak", list(WEAK_POD))
+def test_a_pod_around_the_workload_baseline_is_denied(weak):
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    errors = guard._policy_errors(deployment(pod=WEAK_POD[weak]), kind, guard.load_policies())
+    assert errors and all("adap-workload-baseline" in e for e in errors)
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_a_container_setting_wins_over_the_pod_one():
+    """At runtime the container's securityContext overrides the pod's: root in the container is root."""
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    root = {"securityContext": {**WEAK["root allowed"]["securityContext"]}}
+    assert guard._policy_errors(
+        deployment(root, pod={"securityContext": {"runAsNonRoot": True}}), kind, guard.load_policies()
+    )
+    pod_level = {"securityContext": {k: v for k, v in root["securityContext"].items() if k != "runAsNonRoot"}}
+    pod = {"securityContext": {"runAsNonRoot": True, "seccompProfile": {"type": "RuntimeDefault"}}}
+    assert guard._policy_errors(deployment(pod_level, pod=pod), kind, guard.load_policies()) == []
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_a_pod_without_the_default_seccomp_profile_is_denied():
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    assert guard._policy_errors(deployment(pod={"securityContext": {}}), kind, guard.load_policies())
+    seccomp = {
+        "securityContext": {
+            **WEAK["root allowed"]["securityContext"],
+            "runAsNonRoot": True,
+            "seccompProfile": {"type": "RuntimeDefault"},
+        }
+    }
+    assert guard._policy_errors(deployment(seccomp, pod={"securityContext": {}}), kind, guard.load_policies()) == []
+
+
+IMAGE_KIND = schemas.Kind(
+    "example.kro.run/v1",
+    "App",
+    "apps",
+    True,
+    {"type": "object", "properties": {"spec": {"type": "object", "properties": {"image": {"type": "string"}}}}},
+    "",
+)
+
+
+@pytest.mark.parametrize(
+    ("image", "ok"),
+    [
+        ("registry.example.com/orders-api:1.4.2", True),
+        ("registry.example.com/orders-api@sha256:" + "a" * 64, True),
+        ("registry.example.com:5000/orders-api:1.4.2", True),
+        ("registry.example.com/orders-api:latest", False),
+        ("registry.example.com/orders-api", False),
+        ("registry.example.com:5000/orders-api", False),
+    ],
+)
+def test_an_image_names_a_version(image, ok):
+    app = {"apiVersion": "example.kro.run/v1", "kind": "App", "metadata": {"name": "a", "namespace": "sales"}}
+    errors = guard._policy_errors({**app, "spec": {"image": image}}, IMAGE_KIND, guard.load_policies())
+    assert (errors == []) is ok
+    assert ok or "adap-pinned-image" in errors[0]
+
+
+WORKLOAD_RGD = schemas.ROOT / "plugins" / "workload" / "assets" / "platform" / "rgd.yaml"
+
+
+def workload(**spec: Any) -> dict[str, Any]:
+    base = {"team": "sales", "environment": "dev", "image": "registry.example.com/orders-api:1.4.2"}
+    return {
+        "apiVersion": "kro.run/v1alpha1",
+        "kind": "Workload",
+        "metadata": {"name": "orders-api", "namespace": "sales"},
+        "spec": {**base, **spec},
+    }
+
+
+def test_the_workload_golden_path_is_a_closed_kro_type():
+    kinds = schemas.load_rgds()
+    spec = kinds[("kro.run/v1alpha1", "Workload")].schema["properties"]["spec"]
+    assert spec["required"] == ["team", "environment", "image"]
+    assert spec["properties"]["config"] == {"type": "object", "additionalProperties": {"type": "string"}}
+    assert spec["properties"]["port"] == {"type": "integer", "minimum": 0, "maximum": 65535}
+    assert spec["properties"]["replicas"] == {"type": "integer", "minimum": 1}
+    assert guard.check([workload(port=8080, config={"LOG_LEVEL": "info"})], kinds)
+    for bad, error in [
+        (workload(config={"RETRIES": 3}), "config"),
+        (workload(debug=True), "unknown field"),
+        (workload(image="registry.example.com/orders-api:latest"), "adap-pinned-image"),
+    ]:
+        with pytest.raises(GuardError, match=error):
+            guard.check([bad], kinds)
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_the_workload_templates_match_kubernetes_and_the_baseline():
+    """Every object the golden path creates is valid for the API server and passes the cluster rules."""
+    kubernetes, policies = schemas.load_kubernetes(), guard.load_policies()
+    created = []
+    for resource in yaml.safe_load(WORKLOAD_RGD.read_text())["spec"]["resources"]:
+        obj = _fill(resource["template"])
+        kind = kubernetes[(obj["apiVersion"], obj["kind"])]
+        errors = [f"{'/'.join(map(str, e.path))}: {e.message}" for e in Draft4Validator(kind.schema).iter_errors(obj)]
+        errors += guard.unknown_fields(obj, kind.schema) + guard._policy_errors(obj, kind, policies)
+        assert errors == [], (resource["id"], errors)
+        created.append(obj["kind"])
+    assert sorted(created) == ["ConfigMap", "Deployment", "Deployment", "Service", "ServiceAccount"]
+
+
+def test_a_workload_goes_to_its_environment_and_team_outside_instances():
+    files = guard.check([workload()], schemas.load_rgds())
+    assert list(files) == ["workloads/dev/sales/orders-api.yaml"]
+    newer = guard.check([workload(image="registry.example.com/orders-api:1.4.3")], schemas.load_rgds())
+    assert list(newer) == list(files) and "1.4.3" in newer["workloads/dev/sales/orders-api.yaml"]
+
+
+@pytest.mark.parametrize("environment", ["../prd", "Dev", "dev/x", ""])
+def test_a_workload_environment_must_be_a_name(environment):
+    with pytest.raises(GuardError, match="environment"):
+        guard.check([workload(environment=environment)], schemas.load_rgds())
+
+
+def test_a_golden_path_instance_must_belong_to_its_namespace():
+    with pytest.raises(GuardError, match="spec.team"):
+        guard.check([workload(team="checkout")], schemas.load_rgds())
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"port": -1}, {"port": 70000}, {"replicas": 0}, {"replicas": -3}],
+)
+def test_workload_numbers_stay_in_range(bad):
+    """port -1 matched neither the service nor the worker branch: kro created no Deployment and said nothing."""
+    with pytest.raises(GuardError, match="minimum|maximum"):
+        guard.check([workload(**bad)], schemas.load_rgds())
+
+
+def test_a_workload_name_starts_with_a_letter():
+    """Its Service is named after it, and a Service name is a DNS-1035 label."""
+    late = workload()
+    late["metadata"]["name"] = "1orders"
+    with pytest.raises(GuardError, match="letter"):
+        guard.check([late], schemas.load_rgds())
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_every_workload_deployment_has_a_writable_tmp():
+    """The root filesystem is read-only, so most runtimes need an emptyDir at /tmp."""
+    for resource in yaml.safe_load(WORKLOAD_RGD.read_text())["spec"]["resources"]:
+        if resource["template"]["kind"] != "Deployment":
+            continue
+        pod = resource["template"]["spec"]["template"]["spec"]
+        assert {"name": "tmp", "emptyDir": {}} in pod["volumes"], resource["id"]
+        assert {"name": "tmp", "mountPath": "/tmp"} in pod["containers"][0]["volumeMounts"], resource["id"]
+
+
+def test_every_optional_workload_field_has_a_default():
+    """kro cannot resolve ${schema.spec.x} for a field the instance left out and that has no default:
+    a worker without config stayed IN_PROGRESS in a real kro v0.10.0 (docs/e2e.md section 7)."""
+    fields = yaml.safe_load(WORKLOAD_RGD.read_text())["spec"]["schema"]["spec"]
+    assert all("required=true" in str(v) or "default=" in str(v) for v in fields.values()), fields

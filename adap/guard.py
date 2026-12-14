@@ -87,10 +87,16 @@ def _policy_errors(obj: dict[str, Any], kind: Kind, policies: Iterable[dict[str,
     return errors
 
 
-def _path(api_version: str, kind: str, namespace: str, name: str) -> str:
-    """Where a manifest goes in the GitOps repo. A repository request stays outside what Argo CD applies."""
+WORKLOAD = ("kro.run", "Workload")
+
+
+def _path(api_version: str, kind: str, namespace: str, name: str, spec: dict[str, Any] | None = None) -> str:
+    """Where a manifest goes in the GitOps repo. A repository request stays outside what Argo CD applies;
+    a workload goes where its environment cluster's Argo CD Application reads (ADR-0013)."""
     if (api_version.split("/")[0], kind) == ("adap.io", "RepositoryRequest"):
         return f"requests/repositories/{namespace}/{name}.yaml"
+    if (api_version.split("/")[0], kind) == WORKLOAD:
+        return f"workloads/{(spec or {})['environment']}/{namespace}/{name}.yaml"
     return f"instances/{namespace}/{api_version.split('/')[0]}/{kind.lower()}-{name}.yaml"
 
 
@@ -125,6 +131,15 @@ def check(
         if not DNS_LABEL.fullmatch(name) or not DNS_LABEL.fullmatch(namespace):
             errors.append(f"{where}: metadata.name and metadata.namespace must be DNS names (lowercase, -)")
             continue
+        spec = obj["spec"] if isinstance(obj.get("spec"), dict) else {}
+        if api_version.startswith("kro.run/") and "team" in spec and spec["team"] != namespace:
+            errors.append(f"{where}: spec.team must be metadata.namespace, the team the instance belongs to")
+        if (api_version.split("/")[0], kind_name) == WORKLOAD and not DNS_LABEL.fullmatch(str(spec.get("environment"))):
+            errors.append(f"{where}: spec.environment must be a DNS name (lowercase, -)")
+            continue
+        if (api_version.split("/")[0], kind_name) == WORKLOAD and not name[0].isalpha():
+            errors.append(f"{where}: a workload's name must start with a letter (its Service is named after it)")
+            continue
         if set(meta) - {"name", "namespace", "labels", "annotations"} or "status" in obj:
             errors.append(f"{where}: only name, namespace, labels and annotations in metadata, and no status")
         body = {k: v for k, v in obj.items() if k not in ("apiVersion", "kind", "metadata")}
@@ -137,7 +152,7 @@ def check(
         ]
         errors += [f"{where}: unknown field {f}" for f in unknown_fields(body, schema)]
         errors += [f"{where}: {e}" for e in _policy_errors(obj, kind, policies)]
-        path = _path(api_version, kind_name, namespace, name)
+        path = _path(api_version, kind_name, namespace, name, spec)
         if path in files:
             errors.append(f"{where}: duplicate manifest")
         files[path] = yaml.safe_dump(obj, sort_keys=False, allow_unicode=True)

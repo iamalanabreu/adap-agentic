@@ -4,7 +4,7 @@ How to run the whole ADAP flow on one machine, from a chat request to resources 
 Kubernetes API server: AgentOS with Postgres, a real model, a real GitOps repository, the write
 gate, the inventory, the cluster policies and the kro golden paths.
 
-Last run: 2026-12-11 (see "Evidence" at the end).
+Last run: 2026-12-11, and section 7 on 2026-12-14 (see "Evidence" at the end).
 
 ## What it proves and what it does not
 
@@ -17,6 +17,7 @@ Last run: 2026-12-11 (see "Evidence" at the end).
 | Authorization per team (ADR-0007): token verified, another team refused, who asked recorded | Yes, test tokens signed with a local key |
 | Policies block at apply (`ValidatingAdmissionPolicy` + bindings) | Yes, real `kube-apiserver` |
 | Golden path RGDs active in kro and expanded into ASO resources | Yes, real kro controller and ASO CRDs |
+| A `Workload` expanded into its Kubernetes objects; baseline and pinned-image rules deny at apply | Yes, real kro controller and `kube-apiserver`, no kubelet (section 7) |
 | Argo CD sync | **No**: replaced by `kubectl apply -R -f instances/` (Argo CD needs pods; see Limits) |
 | ASO creating resources in Azure | **No**: needs real Azure credentials, out of scope |
 
@@ -157,12 +158,14 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 14 of 14 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Expected: 16 of 16 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
 for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
 publishes an API in a gateway the platform shares and must point at the id the catalog gives
 (ADR-0010). One asks for a repository alone and must propose only a `RepositoryRequest` from a
-template it read (ADR-0012). The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
+template it read (ADR-0012). Two run a workload (ADR-0013): one from an image, which must propose only a
+`Workload`, and a new version of one the catalog holds, which must keep every value but the image.
+The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 
 ## 5. Cluster: policies and golden paths
@@ -238,6 +241,54 @@ repository `my-org/template-worker` marked as template, and a team `sales`.
 
 Offline check: `pytest -q tests/test_repositories_automation.py tests/test_templates.py`.
 
+## 7. Workloads (ADR-0013)
+
+Same API server and kro as section 5. kro creates resources only in its own cluster, so this
+plays one environment cluster.
+
+1. Download the pinned Kubernetes schemas the bindings read, then install the rules and their
+   bindings again (the baseline now binds `apps` Deployments, StatefulSets and DaemonSets):
+
+   ```bash
+   .venv/bin/python -m adap.schemas
+   ```
+
+   ```bash
+   kubectl apply -f platform/policies/ && .venv/bin/python -m adap.bindings | kubectl apply --server-side -f -
+   ```
+
+2. Apply the golden path and grant kro its types (with the Helm chart in aggregation mode, the
+   ClusterRole in `platform/workloads/` does this; with a controller run by hand on an admin
+   kubeconfig it is not needed):
+
+   ```bash
+   kubectl apply -f plugins/workload/assets/platform/rgd.yaml && kubectl get resourcegraphdefinition workload
+   ```
+
+   Expected: `Active`, with `GraphAccepted`, `KindReady` and `ControllerReady`.
+3. Create the namespace `sales` (the ApplicationSet does it with `CreateNamespace=true`) and apply
+   two instances, as Argo CD would from `workloads/dev/sales/`: `orders-api` with `port: 8080`
+   and a `config`, and `invoice-worker` with no port and no config.
+
+   Expected: both `ACTIVE`. `orders-api` has a Deployment, a Service, a ServiceAccount and a
+   ConfigMap; `invoice-worker` has no Service. The Deployment's security context is the baseline.
+4. Apply a Deployment by hand, without the baseline. Expected: denied by `adap-workload-baseline`.
+5. Patch `orders-api` to the image `:latest`. Expected: denied by `adap-pinned-image`. Patch it to
+   `1.4.3`. Expected: the Deployment runs `registry.example.com/orders-api:1.4.3`.
+6. Apply a Deployment with `hostPID: true` or a container that adds a capability back. Expected:
+   denied by `adap-workload-baseline`. Apply a `Workload` with `port: -1`. Expected: refused by the
+   API server (`minimum`).
+7. Patch `invoice-worker` to `port: 8081`, then back to `0`. Expected: a Service appears, then is
+   removed; the Deployment keeps its name.
+
+kro keeps a golden path's CRD when its RGD is deleted, and refuses to add a `minimum` or `maximum`
+to an installed one. On a test cluster, delete the instances, the RGD and the CRD
+`workloads.kro.run`, then apply the RGD again. In a real cluster, plan that change with the teams
+first: deleting the CRD deletes every instance.
+
+Not proven here: Argo CD syncing `workloads/<environment>/` from the hub, and pods running (no
+kubelet). See debt D21.
+
 ## Limits found
 
 - **kind and k3s do not start in sandboxes** that refuse `oom_score_adj` to nested containers, so
@@ -303,6 +354,17 @@ Offline check: `pytest -q tests/test_repositories_automation.py tests/test_templ
   and the repository named as delivered from its template. Full run: 13 of 14; the Redis request
   read the new-service guide once, which the previous text also did in 1 of 4 repeats (debt D01).
   Not run: the automation in a real organization (section 6, debt D20).
+- The application in the cluster (ADR-0013), 16 scenarios, write simulated. Full run: 16 of 16.
+  On the final text, a new version 4 of 4: the pull request held only
+  `workloads/dev/sales/orders-api.yaml`, the image changed and every other value kept (replayed
+  through `gitops.propose`); a workload from an image 4 of 4, a `Workload` alone. The first text
+  gave 3 of 4 each: a new version needed a fourth write attempt to cite what it kept, and one
+  request came back as a whole new service; both guides were fixed. Repeating the same service
+  name, the model gateway's own memory made the model claim an earlier draft PR; the repeats use
+  fresh names. Cluster (section 7): the RGD `Active`, a service and a worker `ACTIVE`, the
+  baseline and pinned-image rules denied a raw Deployment, a capability added back, `hostPID` and
+  `:latest`, the API server refused `port: -1`, and a port switch added and removed the Service.
+  Not run: Argo CD and pods (debt D21).
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`
