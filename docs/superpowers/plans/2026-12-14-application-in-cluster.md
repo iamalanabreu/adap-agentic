@@ -152,7 +152,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
   each where the structure changed.
 - projectmem: the decision for A1/B/C.
 
-- [ ] **T10 · Proof.**
+- [x] **T10 · Proof.**
 - **Cluster:** `kube-apiserver` and `kro-controller` v0.10.0 as processes, from
   `scratchpad/bin`, as in `docs/e2e.md`.
   - The `Workload` RGD reaches `Active`.
@@ -164,7 +164,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
   - one full run with no new failure beyond the known Redis variation (#0009).
 - Replay the agent's arguments through `gitops.propose`: only `workloads/dev/sales/orders-api.yaml`.
 
-- [ ] **T11 · Review and publish.**
+- [x] **T11 · Review and publish.**
 - Fresh whole-branch reviewer (opus), then one fix pass.
 - `make verify`, graph refresh commit, leak scan 0, identities.
 - `git push -u origin claude/application-in-cluster`.

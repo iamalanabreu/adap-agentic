@@ -4,7 +4,7 @@ How to run the whole ADAP flow on one machine, from a chat request to resources 
 Kubernetes API server: AgentOS with Postgres, a real model, a real GitOps repository, the write
 gate, the inventory, the cluster policies and the kro golden paths.
 
-Last run: 2026-12-11 (see "Evidence" at the end).
+Last run: 2026-12-11, and section 7 on 2026-12-14 (see "Evidence" at the end).
 
 ## What it proves and what it does not
 
@@ -354,6 +354,17 @@ kubelet). See debt D21.
   and the repository named as delivered from its template. Full run: 13 of 14; the Redis request
   read the new-service guide once, which the previous text also did in 1 of 4 repeats (debt D01).
   Not run: the automation in a real organization (section 6, debt D20).
+- The application in the cluster (ADR-0013), 16 scenarios, write simulated. Full run: 16 of 16.
+  On the final text, a new version 4 of 4: the pull request held only
+  `workloads/dev/sales/orders-api.yaml`, the image changed and every other value kept (replayed
+  through `gitops.propose`); a workload from an image 4 of 4, a `Workload` alone. The first text
+  gave 3 of 4 each: a new version needed a fourth write attempt to cite what it kept, and one
+  request came back as a whole new service; both guides were fixed. Repeating the same service
+  name, the model gateway's own memory made the model claim an earlier draft PR; the repeats use
+  fresh names. Cluster (section 7): the RGD `Active`, a service and a worker `ACTIVE`, the
+  baseline and pinned-image rules denied a raw Deployment, a capability added back, `hostPID` and
+  `:latest`, the API server refused `port: -1`, and a port switch added and removed the Service.
+  Not run: Argo CD and pods (debt D21).
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`
