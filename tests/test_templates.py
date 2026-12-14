@@ -91,3 +91,49 @@ def test_describe_kind_points_a_repository_request_at_the_templates():
     found = json.loads(tools.describe_kind("adap.io/v1alpha1", "RepositoryRequest"))
     assert "read_template" in found["standard"] and "house_standard" not in found
     assert found["spec"]["required"] == ["template", "description"]
+
+
+def test_an_empty_prefix_means_the_default(org, monkeypatch):
+    """The automation reads an empty ADAP_TEMPLATE_PREFIX as the default; the agent must agree."""
+    monkeypatch.setenv("ADAP_TEMPLATE_PREFIX", "")
+    assert [t["name"] for t in templates.listing(client=github([]))["templates"]] == ["worker"]
+
+
+def test_more_than_1000_repositories_warns(org):
+    """After the last page it reads, a full page means templates may be missing from the list."""
+    full = [{"name": f"repo-{i}", "is_template": False} for i in range(100)]
+    pages: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        pages.append(request.url.params["page"])
+        return httpx.Response(200, json=full)
+
+    client = httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
+    found = templates.listing(client=client)
+    assert len(pages) == templates.MAX_PAGES and "1000" in found["warning"]
+
+
+def test_a_full_listing_without_more_pages_does_not_warn(org):
+    assert "warning" not in templates.listing(client=github([]))
+
+
+def test_a_template_without_readme_warns(org):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/orgs/my-org/repos":
+            return httpx.Response(200, json=REPOS if request.url.params.get("page") == "1" else [])
+        if request.url.path == "/repos/my-org/template-worker/git/trees/main":
+            return httpx.Response(200, json={"tree": TREE, "truncated": True})
+        return httpx.Response(404)
+
+    client = httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
+    found = templates.read("worker", client=client)
+    assert found["readme"] == "" and "README" in found["warning"] and "truncated" in found["warning"]
+
+
+def test_a_name_missing_from_a_partial_listing_says_the_listing_was_partial(org):
+    full = [{"name": f"repo-{i}", "is_template": False} for i in range(100)]
+    client = httpx.Client(
+        base_url="https://api.github.com", transport=httpx.MockTransport(lambda r: httpx.Response(200, json=full))
+    )
+    with pytest.raises(TemplateError, match="1000"):
+        templates.read("worker", client=client)

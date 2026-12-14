@@ -52,7 +52,8 @@ with a new name asks for a new repository; the old one is never renamed or delet
    **variables**:
    - `ADAP_APP_CLIENT_ID`: the App's client id;
    - `ADAP_REF`: the full ADAP commit SHA to run (update it to update the automation);
-   - `ADAP_TEMPLATE_PREFIX` (optional, default `template-`) and `ADAP_TEAM_PREFIX` (optional,
+   - `ADAP_TEMPLATE_PREFIX` (optional, default `template-`, also when set but empty; the agent's
+     `read_template` reads it the same way) and `ADAP_TEAM_PREFIX` (optional,
      default empty, so the GitHub team slug is the team name in the identity token, ADR-0007);
    - `ADAP_REPOSITORY` (optional): your fork of ADAP, if you run one.
 5. **Copy `workflow.yaml`** to `.github/workflows/adap-repositories.yaml` in the GitOps repository.

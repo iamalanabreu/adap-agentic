@@ -32,7 +32,7 @@ def _config() -> tuple[str, str, str]:
     return (
         getenv("ADAP_TEMPLATE_ORG", ""),
         getenv("ADAP_TEMPLATE_TOKEN", ""),
-        getenv("ADAP_TEMPLATE_PREFIX", "template-"),
+        getenv("ADAP_TEMPLATE_PREFIX") or "template-",
     )
 
 
@@ -55,8 +55,9 @@ def _client(client: httpx.Client | None, token: str) -> httpx.Client:
     return gh
 
 
-def _org_templates(gh: httpx.Client, org: str, prefix: str) -> dict[str, dict[str, Any]]:
-    """Kind -> repository, for the organization's repositories marked as template with the prefix."""
+def _org_templates(gh: httpx.Client, org: str, prefix: str) -> tuple[dict[str, dict[str, Any]], bool]:
+    """Kind -> repository, for the organization's repositories marked as template with the prefix,
+    and whether the listing stopped at MAX_PAGES with more pages left."""
     found: dict[str, dict[str, Any]] = {}
     for page in range(1, MAX_PAGES + 1):
         response = gh.get(
@@ -70,8 +71,13 @@ def _org_templates(gh: httpx.Client, org: str, prefix: str) -> dict[str, dict[st
             if repo.get("is_template") and repo["name"].startswith(prefix) and len(repo["name"]) > len(prefix):
                 found[repo["name"][len(prefix) :]] = repo
         if len(repos) < 100:
-            break
-    return found
+            return found, False
+    return found, True
+
+
+PARTIAL_LISTING = (
+    f"the organization has more than {MAX_PAGES * 100} repositories; only the first {MAX_PAGES * 100} were read"
+)
 
 
 def listing(*, client: httpx.Client | None = None) -> dict[str, Any]:
@@ -86,11 +92,14 @@ def listing(*, client: httpx.Client | None = None) -> dict[str, Any]:
             ],
         }
     with _client(client, token) as gh:
-        found = _org_templates(gh, org, prefix)
-    return {
+        found, partial = _org_templates(gh, org, prefix)
+    result: dict[str, Any] = {
         "simulated": False,
         "templates": [{"name": n, "description": r.get("description") or ""} for n, r in sorted(found.items())],
     }
+    if partial:
+        result["warning"] = PARTIAL_LISTING
+    return result
 
 
 def _unknown(name: str, valid: list[str]) -> TemplateError:
@@ -118,9 +127,10 @@ def read(name: str, *, client: httpx.Client | None = None) -> dict[str, Any]:
         files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
         return {"simulated": True, "name": name, "readme": (root / "README.md").read_text(), **_cut(files)}
     with _client(client, token) as gh:
-        found = _org_templates(gh, org, prefix)
+        found, partial = _org_templates(gh, org, prefix)
         if name not in found:
-            raise _unknown(name, sorted(found))
+            error = _unknown(name, sorted(found))
+            raise TemplateError(f"{error}; {PARTIAL_LISTING}") if partial else error
         repo = found[name]
         readme = gh.get(f"/repos/{org}/{repo['name']}/readme", headers={"Accept": "application/vnd.github.raw+json"})
         tree = gh.get(
@@ -131,6 +141,11 @@ def read(name: str, *, client: httpx.Client | None = None) -> dict[str, Any]:
         tree.raise_for_status()
     files = [e["path"] for e in tree.json()["tree"] if e["type"] == "blob"]
     result = {"simulated": False, "name": name, "readme": readme.text if readme.is_success else "", **_cut(files)}
+    warnings = [result.pop("warning")] if "warning" in result else []
+    if not readme.is_success:
+        warnings.append(f"the README could not be read (HTTP {readme.status_code}); judge the template by its files")
     if tree.json().get("truncated"):
-        result["warning"] = "GitHub truncated the file tree; the list is partial"
+        warnings.append("GitHub truncated the file tree; the list is partial")
+    if warnings:
+        result["warning"] = "; ".join(warnings)
     return result
