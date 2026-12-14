@@ -67,6 +67,9 @@ Prerequisites:
 
 - **Before step 3:** list what the baseline would deny. Start with `Warn` instead of `Deny` in
   the bindings if anything existing fails, and fix it before switching to `Deny`.
+- **Namespace not created:** if the first sync fails because the team's namespace is missing, add
+  `{group: "", kind: Namespace}` to the project's `clusterResourceWhitelist`. Not checked in a real
+  Argo CD: its docs do not say whether `CreateNamespace` needs it.
 - **After a merge:** the Application `<team>-<environment>` is `Synced`, and
   `kubectl get workload -n <team>` is `ACTIVE`. Then run
   `kubectl get deploy,svc,sa,cm -n <team> -l managed-by=adap` and check that the objects are there.
