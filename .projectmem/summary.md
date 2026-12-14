@@ -20,9 +20,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...7 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
-- GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
+- ...9 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - Cluster bindings are generated, not hand-written: python -m adap.bindings emits one Deny ValidatingAdmissionPolicyBinding per policy, scoped with guard._matches (characteristic policies only on type versions with the field). Proven on kube-apiserver v1.37.4. [adap/bindings.py]
 - ADR-0007 (proposed): the requester's teams come from a claim of the token AgentOS verified (run authorization context, ADAP_TEAMS_CLAIM, default `teams`); open_gitops_pr and list_instances only serve those teams; create_adap fails closed without an identity unless authorization=False. [agents/adap/__init__.py]
 - ADR-0008 (proposed): the platform ecosystem is knowledge, not templates: knowledge/ecosystem/ maps components by domain (types, name pattern, needs, delivery adap|outside), read by list_components and citable as source `platform ecosystem`; organization-specific components live in a private... [knowledge/ecosystem/]
@@ -36,6 +34,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Repository automation: an existing repo is ADAP's only with topics adap+team-<ns> AND template_repository == <org>/<prefix><template>; else collision, no write. Install uses --require-hashes. A before commit missing from the clone re-reads every request. [platform/repositories/create.py]
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 - Follow-up of a request (ADR-0014, proposed): one read-only tool request_status; stage computed in code from three layers (GitHub proposal, hub Argo CD delivery, live object's status read through Argo CD); no cluster credential; team checked before any HTTP call; never returns a spec. [adap/status.py]
+- request_status: a request whose merge is in the compared revision and whose own resource is Synced goes on to readiness even if the Application's sync failed or retries; sync-failed is only for a request not delivered. Every cluster text is bounded (10 conditions, 10 lists, 63 chars but message). [adap/status.py]
+- Workload golden path: each Deployment is ready only with observedGeneration == metadata.generation, updatedReplicas == spec.replicas and availableReplicas == spec.replicas, so a new version is not ready while old pods serve. Proven on kro v0.10.0 locally (no kubelet); change via the blueprint. [plugins/.blueprints/workload.json]
 
 ## Notes
 - Merge: Merge remote-tracking branch 'origin/main' into claude/request-follow-up
@@ -63,11 +63,11 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `plugins/new-service/SKILL.md`
 - `AGENTS.md`
 - `tests/test_guides.py`
+- `plugins/.blueprints/workload.json`
 - `adap/README.md`
 - `adap/schemas.py`
 - `platform/repositories/create.py`
 - `platform/repositories/README.md`
-- `plugins/.blueprints/workload.json`
 - `README.md`
 - `tests/test_gitops.py`
 
