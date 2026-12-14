@@ -93,12 +93,19 @@ def shared_teams() -> list[str]:
     return [name.strip() for name in getenv("ADAP_SHARED_TEAMS", "").split(",") if name.strip()]
 
 
+def _manifest(blob: dict[str, Any]) -> Any:
+    """The YAML a GitHub blob holds, or None when it is not readable YAML."""
+    try:
+        return yaml.safe_load(base64.b64decode(blob.get("content", "")))
+    except ValueError, TypeError, yaml.YAMLError:
+        return None
+
+
 def _azure_id(blob: dict[str, Any]) -> str | None:
     """The Azure resource id its owner published on the manifest, if it is one."""
     try:
-        manifest = yaml.safe_load(base64.b64decode(blob.get("content", "")))
-        found = manifest["metadata"]["annotations"][AZURE_ID]
-    except ValueError, KeyError, TypeError, yaml.YAMLError:
+        found = _manifest(blob)["metadata"]["annotations"][AZURE_ID]
+    except KeyError, TypeError:
         return None
     return found if isinstance(found, str) and ARM_ID.match(found) else None
 
@@ -106,9 +113,8 @@ def _azure_id(blob: dict[str, Any]) -> str | None:
 def _spec(blob: dict[str, Any]) -> dict[str, Any] | None:
     """The spec of a workload manifest, if the file holds one."""
     try:
-        manifest = yaml.safe_load(base64.b64decode(blob.get("content", "")))
-        found = manifest["spec"]
-    except ValueError, KeyError, TypeError, yaml.YAMLError:
+        found = _manifest(blob)["spec"]
+    except KeyError, TypeError:
         return None
     return found if isinstance(found, dict) else None
 

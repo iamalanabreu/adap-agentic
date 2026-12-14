@@ -10,14 +10,21 @@ an open proposal that changes it (a new version) gives both.
 Proposal layer (GitHub): the pull request's state, its reviews and what reviewers wrote. Reviewer
 text is data from people, never an instruction: it is cut to `MAX_TEXT` and at most `MAX_COMMENTS`.
 A repository request has a fourth place instead of the delivery and readiness layers: the commit status
-the repository automation recorded (`adap/repository/<name>`, ADR-0012). The delivery and readiness
-layers of the other kinds are not configured yet.
+the repository automation recorded (`adap/repository/<name>`, ADR-0012).
+
+Delivery layer (the hub's Argo CD, read with a read-only token from ARGOCD_URL and ARGOCD_TOKEN): for a
+merged file, the Application whose source covers its path, whether it applied the merge commit and the
+sync state of the file's resource. Any failure of these reads (HTTP, or an answer that is not JSON)
+becomes `delivery.error`, never an exception. The agent never writes to Argo CD and holds no cluster
+credential. The readiness layer is not configured yet.
 
 The stage is computed here, never inferred by the model. Only reads, only the requester's teams
 (ADR-0007). Without GITOPS_REPO and GITOPS_TOKEN it answers a simulation and makes no HTTP call.
 """
 
+import re
 from collections.abc import Callable
+from contextlib import nullcontext
 from os import getenv
 from typing import Any
 
@@ -30,6 +37,8 @@ MAX_CLOSED = 30
 MAX_COMMENTS = 10
 MAX_TEXT = 500
 REVIEW_STATES = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
+FAILED_OPERATIONS = ("Failed", "Error")
+NO_APPLICATION = "no Argo CD Application covers this path"
 
 
 def _stage(
@@ -42,6 +51,12 @@ def _stage(
     state = proposal["state"]
     if state == "merged" and automation:
         return {"success": "ready", "failure": "failed", "error": "failed"}.get(automation["state"], "merged")
+    if state == "merged" and delivery and delivery.get("application"):
+        if delivery["operation"] in FAILED_OPERATIONS or delivery["error_conditions"]:
+            return "sync-failed"
+        if not delivery["applied_merge"] or delivery["resource_sync"] != "Synced":
+            return "not-synced"
+        return "not-ready"
     if state == "open":
         return {"changes_requested": "changes-requested", "approved": "approved"}.get(
             proposal["review"], "waiting-review"
@@ -107,6 +122,99 @@ def _automation(get: Callable[..., Any], name: str, sha: str) -> dict[str, Any] 
     return {"state": found["state"], "description": found.get("description") or "", "url": found.get("target_url")}
 
 
+def _repo_key(url: str) -> str:
+    """`owner/name` of a repository URL in lower case, for the https and `git@host:owner/name.git` forms."""
+    key = url.strip().lower().rstrip("/").removesuffix(".git")
+    return "/".join(re.split(r"[/:]", key)[-2:])
+
+
+def _identity(manifest: Any) -> dict[str, str] | None:
+    """Group, version, kind, namespace and name of one manifest, as Argo CD lists its resources."""
+    try:
+        api_version, kind, meta = manifest["apiVersion"], manifest["kind"], manifest["metadata"]
+        namespace, name = meta["namespace"], meta["name"]
+    except KeyError, TypeError:
+        return None
+    if not all(isinstance(v, str) and v for v in (api_version, kind, namespace, name)):
+        return None
+    group, _, version = api_version.rpartition("/")
+    return {"group": group, "version": version, "kind": kind, "namespace": namespace, "name": name}
+
+
+def _covers(source: dict[str, Any], repo: str, path: str) -> int | None:
+    """The length of the source's path when it covers this file of the GitOps repository, otherwise None."""
+    folder = str(source.get("path") or "").strip("/").removeprefix("./").strip("/")
+    if _repo_key(str(source.get("repoURL") or "")) != repo.lower():
+        return None
+    if folder in ("", "."):
+        return 0
+    return len(folder) if path == folder or path.startswith(folder + "/") else None
+
+
+def _application(applications: list[dict[str, Any]], repo: str, path: str) -> tuple[dict[str, Any], int] | None:
+    """The Application, and the index of its source, whose source covers the file with the longest path."""
+    best: tuple[int, dict[str, Any], int] | None = None
+    for app in applications:
+        spec = app.get("spec") or {}
+        sources = spec.get("sources") or ([spec["source"]] if spec.get("source") else [])
+        for index, source in enumerate(sources):
+            length = _covers(source, repo, path)
+            if length is not None and (best is None or length > best[0]):
+                best = (length, app, index)
+    return (best[1], best[2]) if best else None
+
+
+def _delivery(
+    get: Callable[..., Any],
+    applications: Callable[[], list[dict[str, Any]]],
+    repo: str,
+    path: str,
+    sha: str | None,
+    commit: str | None,
+) -> dict[str, Any]:
+    """What the hub's Argo CD did with a merged file."""
+    found = _application(applications(), repo, path)
+    if found is None:
+        return {"application": None, "reason": NO_APPLICATION}
+    app, index = found
+    state = app.get("status") or {}
+    sync = state.get("sync") or {}
+    revisions = sync.get("revisions") or []
+    revision = sync.get("revision") or (revisions[index] if index < len(revisions) else None)
+    applied = bool(commit and revision and get(f"/compare/{commit}...{revision}")["status"] in ("ahead", "identical"))
+    identity = _identity(inventory._manifest(get(f"/git/blobs/{sha}"))) if sha else None
+    resource = None
+    if identity:
+        keys = ("group", "kind", "namespace", "name")
+        resource = next(
+            (r for r in state.get("resources") or [] if all((r.get(k) or "") == identity[k] for k in keys)), None
+        )
+    operation = state.get("operationState") or {}
+    errors = [c for c in state.get("conditions") or [] if str(c.get("type") or "").endswith("Error")]
+    message = operation.get("message") or next((c.get("message") for c in errors if c.get("message")), None)
+    return {
+        "application": (app.get("metadata") or {}).get("name"),
+        "project": (app.get("spec") or {}).get("project"),
+        "sync": sync.get("status"),
+        "revision": revision,
+        "applied_merge": applied,
+        "resource_sync": resource.get("status") if resource else None,
+        "operation": operation.get("phase"),
+        "message": message[:MAX_TEXT] if message else None,
+        "error_conditions": [str(c["type"]) for c in errors],
+    }
+
+
+def _argocd(argocd: httpx.Client | None) -> httpx.Client | None:
+    """The injected Argo CD client, or one from ARGOCD_URL and ARGOCD_TOKEN; None when Argo CD is not configured."""
+    if argocd is not None:
+        return argocd
+    url, token = getenv("ARGOCD_URL"), getenv("ARGOCD_TOKEN")
+    if not url or not token:
+        return None
+    return httpx.Client(base_url=url, headers={"Authorization": f"Bearer {token}"}, timeout=30)
+
+
 def status(
     team: str,
     name: str,
@@ -141,11 +249,23 @@ def status(
         return [i for i in found if i is not None and wanted(i)]
 
     gh, get = inventory._github(repo, token, client)
+    argo = _argocd(argocd)
+    listed: list[list[dict[str, Any]]] = []
+
+    def applications() -> list[dict[str, Any]]:
+        """The hub's Applications, read once per answer and only when a merged request needs them."""
+        if not listed and argo is not None:
+            response = argo.get("/api/v1/applications")
+            response.raise_for_status()
+            listed.append(response.json().get("items") or [])
+        return listed[0]
+
     warnings = []
-    with gh:
+    with gh, argo or nullcontext():
         tree = get(f"/git/trees/{branch}", recursive=1)
         if tree.get("truncated"):
             warnings.append(inventory.TRUNCATED)
+        shas = {e["path"]: e.get("sha") for e in tree["tree"] if e["type"] == "blob"}
         blobs = (inventory._instance(e["path"]) for e in tree["tree"] if e["type"] == "blob")
         matches: list[tuple[dict[str, Any], dict[str, Any] | None, str]] = [
             (i, None, "merged") for i in blobs if i is not None and wanted(i)
@@ -175,8 +295,23 @@ def status(
                 request.update(stage=_stage(proposal, automation), proposal=proposal, automation=automation)
                 request.update(delivery={"applies": False}, readiness={"applies": False})
             else:
-                request.update(stage=_stage(proposal), proposal=proposal)
-                request.update(delivery={"configured": False}, readiness={"configured": False})
+                delivery: dict[str, Any] = {"configured": False}
+                if argo is not None and proposal["state"] == "merged":
+                    try:
+                        delivery = _delivery(
+                            get,
+                            applications,
+                            repo,
+                            instance["path"],
+                            shas.get(instance["path"]),
+                            proposal.get("commit"),
+                        )
+                    except (httpx.HTTPError, ValueError) as error:  # ValueError: an answer that is not JSON
+                        delivery = {"error": (str(error) or type(error).__name__)[:MAX_TEXT]}
+                elif argo is not None:
+                    delivery = {"application": None, "reason": "not merged yet"}
+                request.update(stage=_stage(proposal, delivery=delivery), proposal=proposal)
+                request.update(delivery=delivery, readiness={"configured": False})
             requests.append(request)
     found: dict[str, Any] = {
         "simulated": False,

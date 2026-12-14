@@ -1,5 +1,6 @@
-"""Where a request is: the proposal layer (GitHub pull request) and the stage computed from it."""
+"""Where a request is: the proposal layer (GitHub pull request), the delivery layer (Argo CD) and the stage."""
 
+import base64
 import copy
 from typing import Any
 
@@ -30,7 +31,7 @@ BASE: dict[str, Any] = {
     "tree": [
         {"path": "README.md", "type": "blob"},
         {"path": CARTS, "type": "blob"},
-        {"path": BILLING, "type": "blob"},
+        {"path": BILLING, "type": "blob", "sha": "blob-billing"},
         {"path": REPO_REQUEST, "type": "blob"},
         {"path": "instances/payments/storage.azure.com/storageaccount-paylogs.yaml", "type": "blob"},
     ],
@@ -60,14 +61,46 @@ BASE: dict[str, Any] = {
     "commits": {CARTS: "abc123", BILLING: "abc123", REPO_REQUEST: "def456"},
     "pulls_of": {"abc123": [pull(31, "adap/proposal-carts", merged_at="2026-12-14T12:00:00Z")]},
     "statuses": {},
+    "blobs": {
+        "blob-billing": "apiVersion: kro.run/v1alpha1\nkind: Workload\nmetadata:\n  name: billing\n  namespace: sales\n"
+        "spec:\n  image: example.com/billing:1.0.0\n"
+    },
+    "compare": {},
 }
 STATE: dict[str, Any] = {}
+APPLICATION: dict[str, Any] = {
+    "metadata": {"name": "sales-dev", "namespace": "argocd"},
+    "spec": {
+        "project": "sales",
+        "source": {"repoURL": "https://github.com/my-org/gitops.git", "path": "workloads/dev/sales"},
+        "destination": {"server": "https://kubernetes.default.svc", "namespace": "sales"},
+    },
+    "status": {
+        "sync": {"status": "Synced", "revision": "abc123"},
+        "operationState": {"phase": "Succeeded", "message": "successfully synced (all tasks run)"},
+        "resources": [
+            {
+                "group": "kro.run",
+                "version": "v1alpha1",
+                "kind": "Workload",
+                "namespace": "sales",
+                "name": "billing",
+                "status": "Synced",
+            }
+        ],
+        "conditions": [],
+    },
+}
+APPLICATIONS: list[dict[str, Any]] = []
 
 
 @pytest.fixture(autouse=True)
-def repository() -> None:
+def repository(monkeypatch) -> None:
     STATE.clear()
     STATE.update(copy.deepcopy(BASE))
+    APPLICATIONS[:] = [copy.deepcopy(APPLICATION)]
+    monkeypatch.delenv("ARGOCD_URL", raising=False)
+    monkeypatch.delenv("ARGOCD_TOKEN", raising=False)
 
 
 def github_fake(calls: list[str]) -> httpx.Client:
@@ -98,12 +131,40 @@ def github_fake(calls: list[str]) -> httpx.Client:
             return httpx.Response(200, json=found)
         if parts[0] == "commits" and len(parts) == 3 and parts[2] == "statuses":
             return httpx.Response(200, json=STATE["statuses"].get(parts[1], []))
+        if parts[:2] == ["git", "blobs"] and parts[2] in STATE["blobs"]:
+            content = base64.b64encode(STATE["blobs"][parts[2]].encode()).decode()
+            return httpx.Response(200, json={"content": content, "encoding": "base64"})
+        if parts[0] == "compare" and len(parts) == 2:
+            commit, revision = parts[1].split("...")
+            found = "identical" if commit == revision else STATE["compare"].get(parts[1], "ahead")
+            return httpx.Response(200, json={"status": found})
         return httpx.Response(404)
 
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
 
 
 SALES: authz.Requester = {"sub": "u1", "teams": ["sales"]}
+
+
+def argocd_fake(calls: list[str], answer: Any = None) -> httpx.Client:
+    """The hub's Argo CD: the Applications in APPLICATIONS, or `answer` (a response or an error) for every call."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(f"{request.method} {request.url.path}")
+        assert request.headers["Authorization"] == "Bearer argo-token"
+        if isinstance(answer, Exception):
+            raise answer
+        if answer is not None:
+            return answer
+        if request.url.path == "/api/v1/applications":
+            return httpx.Response(200, json={"items": APPLICATIONS})
+        return httpx.Response(404)
+
+    return httpx.Client(
+        base_url="https://argocd.example.com",
+        transport=httpx.MockTransport(handler),
+        headers={"Authorization": "Bearer argo-token"},
+    )
 
 
 def read(calls, **kw):
@@ -352,3 +413,116 @@ def test_only_a_repository_request_reads_commit_statuses():
     calls: list[str] = []
     found = read(calls, team="sales", name="carts", requester=SALES)["requests"][0]
     assert "automation" not in found and not any(c.endswith("/statuses") for c in calls)
+
+
+def delivered(argo: list[str] | None = None, answer: Any = None, name: str = "billing") -> dict[str, Any]:
+    """The merged request of this name, read with the fake Argo CD."""
+    found = read([], team="sales", name=name, argocd=argocd_fake([] if argo is None else argo, answer), requester=SALES)
+    return next(r for r in found["requests"] if r["proposal"]["state"] == "merged")
+
+
+def test_without_argocd_the_stage_stops_at_merged(monkeypatch):
+    found = read([], team="sales", name="billing", requester=SALES)["requests"]
+    assert found[0]["stage"] == "merged" and found[0]["delivery"] == {"configured": False}
+    monkeypatch.setenv("ARGOCD_URL", "https://argocd.example.com")  # a URL without a token is not configured
+    found = read([], team="sales", name="billing", requester=SALES)["requests"]
+    assert found[0]["stage"] == "merged" and found[0]["delivery"] == {"configured": False}
+
+
+def test_the_application_with_the_longest_path_covers_the_file():
+    wide = copy.deepcopy(APPLICATION)
+    wide["metadata"]["name"] = "everything"
+    wide["spec"]["source"]["path"] = "workloads"
+    near = copy.deepcopy(APPLICATION)
+    near["metadata"]["name"] = "not-a-parent"
+    near["spec"]["source"]["path"] = "workloads/dev/sal"
+    APPLICATIONS[:] = [wide, near, copy.deepcopy(APPLICATION)]
+    found = delivered()
+    assert found["stage"] == "not-ready"
+    assert found["delivery"] == {
+        "application": "sales-dev",
+        "project": "sales",
+        "sync": "Synced",
+        "revision": "abc123",
+        "applied_merge": True,
+        "resource_sync": "Synced",
+        "operation": "Succeeded",
+        "message": "successfully synced (all tasks run)",
+        "error_conditions": [],
+    }
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://github.com/my-org/gitops.git", "git@github.com:My-Org/gitops.git", "https://github.com/my-org/gitops"],
+)
+def test_the_repository_url_matches_in_any_form(url):
+    APPLICATIONS[0]["spec"]["source"]["repoURL"] = url
+    assert delivered()["delivery"]["application"] == "sales-dev"
+    assert status._repo_key(url) == "my-org/gitops"
+
+
+def test_an_application_with_several_sources_is_matched_by_any():
+    source = APPLICATIONS[0]["spec"].pop("source")
+    APPLICATIONS[0]["spec"]["sources"] = [{"repoURL": "https://github.com/my-org/charts.git", "path": "."}, source]
+    found = delivered()
+    assert found["delivery"]["application"] == "sales-dev" and found["stage"] == "not-ready"
+
+
+def test_no_application_covers_the_path():
+    APPLICATIONS[0]["spec"]["source"]["repoURL"] = "https://github.com/my-org/other.git"
+    found = delivered()
+    assert found["stage"] == "merged" and found["delivery"]["application"] is None
+    assert found["delivery"]["reason"] == "no Argo CD Application covers this path"
+
+
+def test_a_merge_argocd_has_not_applied_is_not_synced(monkeypatch):
+    APPLICATIONS[0]["status"]["sync"]["revision"] = "old999"
+    monkeypatch.setitem(STATE["compare"], "abc123...old999", "behind")
+    found = delivered()
+    assert found["stage"] == "not-synced" and found["delivery"]["applied_merge"] is False
+
+
+def test_a_resource_argocd_does_not_hold_is_not_synced():
+    APPLICATIONS[0]["status"]["resources"] = []
+    found = delivered()
+    assert found["stage"] == "not-synced" and found["delivery"]["resource_sync"] is None
+
+
+def test_a_failed_sync_carries_its_message_cut():
+    APPLICATIONS[0]["status"]["operationState"] = {"phase": "Failed", "message": "x" * 2000}
+    found = delivered()
+    assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Failed"
+    assert found["delivery"]["message"] == "x" * status.MAX_TEXT
+
+
+def test_an_error_condition_is_a_failed_sync():
+    del APPLICATIONS[0]["status"]["operationState"]
+    APPLICATIONS[0]["status"]["conditions"] = [
+        {"type": "SyncWarning", "message": "not this one"},
+        {"type": "ComparisonError", "message": "rpc error: path does not exist"},
+    ]
+    found = delivered()
+    assert found["stage"] == "sync-failed" and found["delivery"]["message"] == "rpc error: path does not exist"
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(401), httpx.Response(503), httpx.ConnectTimeout("t")])
+def test_argocd_down_still_answers_the_proposal(answer):
+    found = delivered(answer=answer)
+    assert found["stage"] == "merged" and "error" in found["delivery"]
+    assert len(found["delivery"]["error"]) <= status.MAX_TEXT
+    assert found["proposal"]["commit"] == "abc123" and found["proposal"]["pr"] == 31
+
+
+def test_an_argocd_answer_that_is_not_json_is_an_error():
+    found = delivered(answer=httpx.Response(200, text="<html>sign in</html>"))
+    assert found["stage"] == "merged" and "error" in found["delivery"]
+
+
+def test_only_a_merged_request_other_than_a_repository_request_calls_argocd():
+    argo: list[str] = []
+    read([], team="sales", name="orders-api", argocd=argocd_fake(argo), requester=SALES)
+    read([], team="sales", name="orders-web", argocd=argocd_fake(argo), requester=SALES)
+    assert argo == []
+    delivered(argo)
+    assert argo == ["GET /api/v1/applications"]

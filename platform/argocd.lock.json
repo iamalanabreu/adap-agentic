@@ -1,0 +1,5 @@
+{
+  "argocd_version": "v3.6.6",
+  "url": "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/assets/swagger.json",
+  "sha256": "d01bf427d86fb84b26be18c1d82d5dd908ac1d85c85bc9c95b09b18e2432ad82"
+}
