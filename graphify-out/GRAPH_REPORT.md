@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-14)
 
 ## Corpus Check
-- 273 files · ~153,543 words
+- 273 files · ~153,707 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d3023e1a`
+- Built from commit: `a27aaa56`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -256,8 +256,8 @@
   .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
 - `Decision` --references--> `describe_kind()`  [INFERRED]
   docs/adr/0004-versioned-contracts.md → adap/tools.py
-- `4. The first guide: `new-service`` --references--> `list_components()`  [INFERRED]
-  docs/superpowers/specs/2026-12-12-one-agent-capability-guides-design.md → adap/tools.py
+- `3.2 Guard and contract` --references--> `_path()`  [INFERRED]
+  docs/superpowers/specs/2026-12-14-application-in-cluster-design.md → adap/guard.py
 
 ## Import Cycles
 - None detected.
@@ -1048,17 +1048,17 @@ Nodes (5): ADR-0012: a repository is a request in the GitOps repository, carried
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Create a New Agent` connect `Create a New Agent` to `default_model`, `agno-template-readme.md`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `read_template()` connect `read_template` to `tools.py`, `ADR-0012: a repository is a request in the GitOps repository, carried out after the merge`, `listing`, `Review Focus`, `Runbook: ADAP end to end`, `ADAP: entry point for coding agents`, `templates.py`, `Task 6: The guide, the map, the core sentence and the scenarios`, `Repository and pipeline: ADAP delivers the repository a service starts from`, `test_templates.py`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `propose()` (e.g. with `Evidence (2026-12-11)` and `Reused code`) actually correct?**
   _`propose()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `tools.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13675213675213677 - nodes in this community are weakly interconnected._
-- **Why does `read_template()` connect `read_template` to `tools.py`, `ADR-0012: a repository is a request in the GitOps repository, carried out after the merge`, `listing`, `Review Focus`, `Runbook: ADAP end to end`, `ADAP: entry point for coding agents`, `templates.py`, `Task 6: The guide, the map, the core sentence and the scenarios`, `Repository and pipeline: ADAP delivers the repository a service starts from`, `test_templates.py`?**
+- **Why does `GuardError` connect `propose` to `guard.py`, `tools.py`, `test_inventory.py`, `instances`, `_tools`, `test_status.py`, `test_guard.py`, `File Structure`?**
   _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.062146892655367235 - nodes in this community are weakly interconnected._
-- **Why does `propose()` connect `propose` to `tools.py`, `guard.py`, `schemas.py`, `scaffold.py`, `Runbook: ADAP end to end`, `test_guard.py`, `test_templates.py`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `ADAP — Agentic Developer Autonomy Platform` connect `ADAP — Agentic Developer Autonomy Platform` to `README.md`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
