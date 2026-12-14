@@ -280,3 +280,110 @@ def test_a_name_with_a_trailing_newline_is_refused():
     """Python's $ matches before a final newline: the file would land at a path the automation never reads."""
     with pytest.raises(GuardError, match="DNS names"):
         guard.check([{**REPO, "metadata": {"name": "orders-api\n", "namespace": "sales"}}])
+
+
+KUBERNETES_DOWNLOADED = schemas.kubernetes_dir().exists()
+
+
+def deployment(container: dict[str, Any] | None = None, pod: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A Deployment that meets the workload baseline; `container` and `pod` override its parts."""
+    base = {
+        "name": "app",
+        "image": "registry.example.com/orders-api:1.4.2",
+        "securityContext": {
+            "runAsNonRoot": True,
+            "readOnlyRootFilesystem": True,
+            "allowPrivilegeEscalation": False,
+            "capabilities": {"drop": ["ALL"]},
+        },
+        "resources": {"requests": {"cpu": "100m", "memory": "128Mi"}, "limits": {"cpu": "500m", "memory": "128Mi"}},
+    }
+    spec = {
+        "securityContext": {"seccompProfile": {"type": "RuntimeDefault"}},
+        "containers": [{**base, **(container or {})}],
+    }
+    return {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "metadata": {"name": "orders-api", "namespace": "sales"},
+        "spec": {
+            "selector": {"matchLabels": {"app": "orders-api"}},
+            "template": {"metadata": {"labels": {"app": "orders-api"}}, "spec": {**spec, **(pod or {})}},
+        },
+    }
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_a_deployment_with_the_workload_baseline_passes_the_cluster_rules():
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    assert guard._policy_errors(deployment(), kind, guard.load_policies()) == []
+
+
+WEAK = {
+    "root allowed": {
+        "securityContext": {
+            **deployment()["spec"]["template"]["spec"]["containers"][0]["securityContext"],
+            "runAsNonRoot": False,
+        }
+    },
+    "writable root": {
+        "securityContext": {"runAsNonRoot": True, "allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
+    },
+    "escalation": {
+        "securityContext": {"runAsNonRoot": True, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}}
+    },
+    "capabilities kept": {
+        "securityContext": {"runAsNonRoot": True, "readOnlyRootFilesystem": True, "allowPrivilegeEscalation": False}
+    },
+    "no limits": {"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}}},
+}
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+@pytest.mark.parametrize("weak", list(WEAK))
+def test_a_container_below_the_workload_baseline_is_denied(weak):
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    errors = guard._policy_errors(deployment(WEAK[weak]), kind, guard.load_policies())
+    assert errors and all("adap-workload-baseline" in e for e in errors)
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_a_pod_without_the_default_seccomp_profile_is_denied():
+    kind = schemas.load_kubernetes()[("apps/v1", "Deployment")]
+    assert guard._policy_errors(deployment(pod={"securityContext": {}}), kind, guard.load_policies())
+    seccomp = {
+        "securityContext": {
+            **WEAK["root allowed"]["securityContext"],
+            "runAsNonRoot": True,
+            "seccompProfile": {"type": "RuntimeDefault"},
+        }
+    }
+    assert guard._policy_errors(deployment(seccomp, pod={"securityContext": {}}), kind, guard.load_policies()) == []
+
+
+IMAGE_KIND = schemas.Kind(
+    "example.kro.run/v1",
+    "App",
+    "apps",
+    True,
+    {"type": "object", "properties": {"spec": {"type": "object", "properties": {"image": {"type": "string"}}}}},
+    "",
+)
+
+
+@pytest.mark.parametrize(
+    ("image", "ok"),
+    [
+        ("registry.example.com/orders-api:1.4.2", True),
+        ("registry.example.com/orders-api@sha256:" + "a" * 64, True),
+        ("registry.example.com:5000/orders-api:1.4.2", True),
+        ("registry.example.com/orders-api:latest", False),
+        ("registry.example.com/orders-api", False),
+        ("registry.example.com:5000/orders-api", False),
+    ],
+)
+def test_an_image_names_a_version(image, ok):
+    app = {"apiVersion": "example.kro.run/v1", "kind": "App", "metadata": {"name": "a", "namespace": "sales"}}
+    errors = guard._policy_errors({**app, "spec": {"image": image}}, IMAGE_KIND, guard.load_policies())
+    assert (errors == []) is ok
+    assert ok or "adap-pinned-image" in errors[0]

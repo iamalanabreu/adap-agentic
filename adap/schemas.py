@@ -7,7 +7,8 @@ Single source: the official Azure Service Operator CRDs at a pinned version
 `plugins/*/assets/platform/rgd.yaml` create, plus ADAP's own kinds: the contracts in
 `contracts/` that carry `x-adap-kind`. No hand-written schema per resource.
 
-The Kubernetes types the `workload` golden path creates (ServiceAccount, Service, Deployment) come
+The Kubernetes types the `workload` golden path creates (ServiceAccount, Service, Deployment), and the
+other pod-template types the cluster rules cover (StatefulSet, DaemonSet), come
 from Kubernetes' own OpenAPI at a pinned version (`platform/kubernetes.lock.json`). They are only
 used to check that golden path's templates and the cluster rules: the agent cannot propose them.
 
@@ -34,6 +35,8 @@ KUBERNETES_TYPES = [
     ("v1", "ServiceAccount", "serviceaccounts", "api__v1_openapi.json", "io.k8s.api.core.v1.ServiceAccount"),
     ("v1", "Service", "services", "api__v1_openapi.json", "io.k8s.api.core.v1.Service"),
     ("apps/v1", "Deployment", "deployments", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.Deployment"),
+    ("apps/v1", "StatefulSet", "statefulsets", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.StatefulSet"),
+    ("apps/v1", "DaemonSet", "daemonsets", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.DaemonSet"),
 ]
 
 

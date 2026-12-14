@@ -38,7 +38,13 @@ def test_the_lock_pins_each_document_by_url_and_sha256():
 @pytest.mark.skipif(not DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
 def test_the_workload_types_load_with_their_references_inlined():
     kinds = schemas.load_kubernetes()
-    assert set(kinds) == {("v1", "ServiceAccount"), ("v1", "Service"), ("apps/v1", "Deployment")}
+    assert set(kinds) == {
+        ("v1", "ServiceAccount"),
+        ("v1", "Service"),
+        ("apps/v1", "Deployment"),
+        ("apps/v1", "StatefulSet"),
+        ("apps/v1", "DaemonSet"),
+    }
     deployment = kinds[("apps/v1", "Deployment")]
     assert deployment.plural == "deployments" and deployment.namespaced
     pod = deployment.schema["properties"]["spec"]["properties"]["template"]["properties"]["spec"]

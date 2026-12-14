@@ -1,0 +1,21 @@
+# The same rule runs in the ADAP write tool and in the cluster (ValidatingAdmissionPolicy).
+# By characteristic: any type with spec.image, such as the workload golden path's instance.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adap-pinned-image
+  annotations:
+    adap.io/when-schema-has: spec.image
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["*"]
+  validations:
+    - expression: >-
+        !has(object.spec.image) || (object.spec.image.matches('^[^\\s@]+(@sha256:[a-f0-9]{64}|:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$') &&
+        !object.spec.image.endsWith(':latest'))
+      message: "the image must name a version: a tag other than latest, or a digest (@sha256:...)"

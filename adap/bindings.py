@@ -4,7 +4,8 @@ Cluster bindings
 
 One `ValidatingAdmissionPolicyBinding` per policy in `platform/policies/`, scoped exactly as the
 guard scopes it (`adap/guard.py`): the ADAP types the policy matches, and for a policy marked
-`adap.io/when-schema-has` only the type versions whose schema has the field. So the cluster
+`adap.io/when-schema-has` only the type versions whose schema has the field. The Kubernetes types
+with a pod template (`schemas.load_kubernetes`) count too, for the rules about workloads. So the cluster
 blocks at apply what the guard blocks at proposal time (docs/debt.md D10).
 
     python -m adap.bindings > bindings.yaml   # applied in the cluster with the policies
@@ -23,7 +24,8 @@ from adap.schemas import Kind
 def bindings(
     kinds: dict[tuple[str, str], Kind] | None = None, policies: list[dict[str, Any]] | None = None
 ) -> list[dict[str, Any]]:
-    kinds = schemas.index() if kinds is None else kinds
+    if kinds is None:
+        kinds = {**schemas.index(), **(schemas.load_kubernetes() if schemas.kubernetes_dir().exists() else {})}
     policies = guard.load_policies() if policies is None else policies
     out = []
     for policy in policies:
