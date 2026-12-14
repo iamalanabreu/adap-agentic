@@ -57,7 +57,10 @@ being created.
    - **A golden path's `ACTIVE` means ready.** Each ASO resource and each Deployment of the four
      RGDs has a `readyWhen`, and the three Azure paths project the conditions of what they
      create into the instance's status, so one object says whether the whole request is ready
-     and why not.
+     and why not. A Deployment is ready only when the Deployment controller has seen its current
+     generation and every replica runs that template and is available, so a new version of a
+     workload is not `ready` while the old pods still serve. A Deployment that never progresses
+     stays `IN_PROGRESS` (`not-ready`): kro does not say `FAILED`.
 7. **A capability guide, `follow-up`,** says how to answer each stage and never to offer to
    merge, sync, retry or apply. The core prompt holds no rule about follow-up.
 

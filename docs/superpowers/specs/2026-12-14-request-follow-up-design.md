@@ -228,7 +228,12 @@ Through agent-folder-architect, in the four blueprints (`storage-account`, `aks-
 - **`readyWhen`** on each resource that reports readiness (a ServiceAccount, a ConfigMap and a
   Service have nothing to wait for):
   - an ASO resource: its `Ready` condition is true;
-  - a Deployment: `status.availableReplicas == spec.replicas` (kro's own example uses this).
+  - a Deployment: three lines, all true: `status.observedGeneration == metadata.generation`,
+    `status.updatedReplicas == spec.replicas` and `status.availableReplicas == spec.replicas`. The
+    last alone (kro's own example) stays true during a rolling update while the old pods serve and
+    the new image never starts; with the three, a new version is ready only when the Deployment
+    controller has seen it, every replica runs the new template and all are available (shown on a
+    local kro v0.10.0 with statuses filled by hand, no kubelet; a real rollout was not run).
 - **The reason, projected:** in the three Azure golden paths, one status field per created
   resource with its `conditions`, the form of kro's own web stack example. What a golden path
   creates is not in the GitOps repository, so the instance itself carries why it is not ready and

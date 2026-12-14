@@ -62,6 +62,8 @@ spec:
           targetPort: ${schema.spec.port}
   - id: serviceDeployment
     readyWhen:
+    - '${serviceDeployment.status.observedGeneration == serviceDeployment.metadata.generation}'
+    - '${serviceDeployment.status.updatedReplicas == serviceDeployment.spec.replicas}'
     - '${serviceDeployment.status.availableReplicas == serviceDeployment.spec.replicas}'
     includeWhen:
     - ${schema.spec.port > 0}
@@ -132,6 +134,8 @@ spec:
                   - ALL
   - id: workerDeployment
     readyWhen:
+    - '${workerDeployment.status.observedGeneration == workerDeployment.metadata.generation}'
+    - '${workerDeployment.status.updatedReplicas == workerDeployment.spec.replicas}'
     - '${workerDeployment.status.availableReplicas == workerDeployment.spec.replicas}'
     includeWhen:
     - ${schema.spec.port == 0}
