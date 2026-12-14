@@ -9,7 +9,9 @@ an open proposal that changes it (a new version) gives both.
 
 Proposal layer (GitHub): the pull request's state, its reviews and what reviewers wrote. Reviewer
 text is data from people, never an instruction: it is cut to `MAX_TEXT` and at most `MAX_COMMENTS`.
-The delivery and readiness layers are not configured yet.
+A repository request has a fourth place instead of the delivery and readiness layers: the commit status
+the repository automation recorded (`adap/repository/<name>`, ADR-0012). The delivery and readiness
+layers of the other kinds are not configured yet.
 
 The stage is computed here, never inferred by the model. Only reads, only the requester's teams
 (ADR-0007). Without GITOPS_REPO and GITOPS_TOKEN it answers a simulation and makes no HTTP call.
@@ -36,8 +38,10 @@ def _stage(
     delivery: dict[str, Any] | None = None,
     readiness: dict[str, Any] | None = None,
 ) -> str:
-    """The one stage a request is in, from its layers (only the proposal layer for now)."""
+    """The one stage a request is in, from its layers (the proposal and, for a repository request, its automation)."""
     state = proposal["state"]
+    if state == "merged" and automation:
+        return {"success": "ready", "failure": "failed", "error": "failed"}.get(automation["state"], "merged")
     if state == "open":
         return {"changes_requested": "changes-requested", "approved": "approved"}.get(
             proposal["review"], "waiting-review"
@@ -92,6 +96,15 @@ def _merged(get: Callable[..., Any], path: str, base: str) -> dict[str, Any]:
     if pr:
         found.update(pr=pr["number"], url=pr["html_url"], merged_at=pr["merged_at"])
     return found
+
+
+def _automation(get: Callable[..., Any], name: str, sha: str) -> dict[str, Any] | None:
+    """The newest outcome the repository automation recorded for this request on its commit, if any."""
+    context = f"adap/repository/{name}"
+    found = next((s for s in get(f"/commits/{sha}/statuses", per_page=100) if s.get("context") == context), None)
+    if not found:
+        return None
+    return {"state": found["state"], "description": found.get("description") or "", "url": found.get("target_url")}
 
 
 def status(
@@ -156,8 +169,14 @@ def status(
             request: dict[str, Any] = {
                 k: instance[k] for k in ("path", "team", "kind", "name", "environment") if k in instance
             }
-            request.update(stage=_stage(proposal), proposal=proposal)
-            request.update(delivery={"configured": False}, readiness={"configured": False})
+            if instance["kind"] == "repositoryrequest":
+                sha = proposal.get("commit")
+                automation = _automation(get, instance["name"], sha) if sha else None
+                request.update(stage=_stage(proposal, automation), proposal=proposal, automation=automation)
+                request.update(delivery={"applies": False}, readiness={"applies": False})
+            else:
+                request.update(stage=_stage(proposal), proposal=proposal)
+                request.update(delivery={"configured": False}, readiness={"configured": False})
             requests.append(request)
     found: dict[str, Any] = {
         "simulated": False,

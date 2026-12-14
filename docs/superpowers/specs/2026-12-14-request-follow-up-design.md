@@ -66,7 +66,7 @@ itself?**
 
 | Option | Risk | Effort | Cost and maintenance | Time to value |
 | --- | --- | --- | --- | --- |
-| **The automation records a commit status per request, on the commit that last changed the request file (recommended)** | Low: one more permission for the GitHub App (commit statuses, write) and for the agent's token (read) | Medium | Low | Short: outcome and reason per request, also visible on GitHub |
+| **The automation records a commit status per request, on the commit that last changed the request file (recommended)** | Low: the workflow's own token gains `statuses: write` (the App gains nothing) and the agent's token gains commit statuses read | Medium | Low | Short: outcome and reason per request, also visible on GitHub |
 | Read only the workflow run's conclusion | Low | Low | Low | Partial: one run covers several requests and its summary is not in the REST API, so there is no reason per request |
 | Check that the repository exists | Medium: the agent's token would need to read every repository of the organization | Medium | Medium | Partial: "exists" does not say the team got access |
 
@@ -240,8 +240,8 @@ Through agent-folder-architect, in the four blueprints (`storage-account`, `aks-
   changed that request file, with the context `adap/repository/<name>`, the state `success`
   (created or completed) or `failure`, the reason as the description, and the new repository as
   the target URL. A re-run writes to the same commit, so the tool reads one place.
-- `platform/repositories/workflow.yaml` and its README: the App gains "Commit statuses: write"
-  on the GitOps repository.
+- `platform/repositories/workflow.yaml` and its README: the workflow's own token gains
+  `statuses: write` (the App gains nothing: its token is organization-wide).
 - A status that cannot be written fails the run, as any other step does.
 
 ### 3.7 Install (whoever operates the platform)
@@ -252,7 +252,7 @@ A new folder, `platform/follow-up/`, with a README (install, validate, rollback)
   `applications, get` on the projects that hold ADAP's Applications, and nothing else: no `sync`,
   `update`, `delete`, `override` or `action`.
 - **AgentOS:** `ARGOCD_URL` and `ARGOCD_TOKEN`, names only in `example.env`.
-- **GitHub:** commit statuses read for `GITOPS_TOKEN`; commit statuses write for the App.
+- **GitHub:** commit statuses read for `GITOPS_TOKEN`; the workflow's own token writes them (the App gains nothing).
 - **Rollback:** unset the two variables. The tool answers the proposal layer only.
 
 ### 3.8 Guide, map, core, evals

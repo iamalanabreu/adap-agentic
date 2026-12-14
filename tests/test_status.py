@@ -13,6 +13,7 @@ CARTS = "instances/sales/storage.azure.com/storageaccount-carts.yaml"
 BILLING = "workloads/dev/sales/billing.yaml"
 ORDERS = "workloads/dev/sales/orders-api.yaml"
 SESSIONS = "instances/sales/cache.azure.com/redis-sessions.yaml"
+REPO_REQUEST = "requests/repositories/sales/orders-web.yaml"
 
 
 def pull(number: int, head: str, merged_at: str | None = None) -> dict[str, Any]:
@@ -30,6 +31,7 @@ BASE: dict[str, Any] = {
         {"path": "README.md", "type": "blob"},
         {"path": CARTS, "type": "blob"},
         {"path": BILLING, "type": "blob"},
+        {"path": REPO_REQUEST, "type": "blob"},
         {"path": "instances/payments/storage.azure.com/storageaccount-paylogs.yaml", "type": "blob"},
     ],
     "truncated": False,
@@ -55,8 +57,9 @@ BASE: dict[str, Any] = {
     },
     "reviews": {},
     "comments": {},
-    "commits": {CARTS: "abc123", BILLING: "abc123"},
+    "commits": {CARTS: "abc123", BILLING: "abc123", REPO_REQUEST: "def456"},
     "pulls_of": {"abc123": [pull(31, "adap/proposal-carts", merged_at="2026-12-14T12:00:00Z")]},
+    "statuses": {},
 }
 STATE: dict[str, Any] = {}
 
@@ -93,6 +96,8 @@ def github_fake(calls: list[str]) -> httpx.Client:
             if isinstance(found, int):
                 return httpx.Response(found, json={"message": "Resource not accessible by integration"})
             return httpx.Response(200, json=found)
+        if parts[0] == "commits" and len(parts) == 3 and parts[2] == "statuses":
+            return httpx.Response(200, json=STATE["statuses"].get(parts[1], []))
         return httpx.Response(404)
 
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
@@ -290,3 +295,60 @@ def test_only_reads():
     calls: list[str] = []
     read(calls, team="sales", name="billing", requester=SALES)
     assert calls and all(c.startswith("GET ") for c in calls)
+
+
+def outcome(state: str, description: str, at: str = "2026-12-14T13:00:00Z", name: str = "orders-web") -> dict[str, Any]:
+    return {
+        "context": f"adap/repository/{name}",
+        "state": state,
+        "description": description,
+        "target_url": f"https://github.com/my-org/{name}" if state == "success" else None,
+        "created_at": at,
+    }
+
+
+def repository_request() -> dict[str, Any]:
+    (found,) = read([], team="sales", name="orders-web", requester=SALES)["requests"]
+    return found
+
+
+def test_a_repository_request_is_ready_when_the_automation_says_created(monkeypatch):
+    monkeypatch.setitem(STATE["statuses"], "def456", [outcome("success", "created")])
+    found = repository_request()
+    assert found["kind"] == "repositoryrequest" and found["stage"] == "ready"
+    assert found["automation"] == {
+        "state": "success",
+        "description": "created",
+        "url": "https://github.com/my-org/orders-web",
+    }
+    assert found["delivery"] == {"applies": False} and found["readiness"] == {"applies": False}
+
+
+def test_a_repository_request_failed_with_the_automations_reason(monkeypatch):
+    statuses = [outcome("failure", "collision: my-org/orders-web exists"), outcome("success", "created", "2026-12-01")]
+    monkeypatch.setitem(STATE["statuses"], "def456", statuses)  # newest first, as GitHub sends them
+    found = repository_request()
+    assert found["stage"] == "failed" and found["automation"]["description"] == "collision: my-org/orders-web exists"
+    assert found["automation"]["url"] is None
+
+
+def test_the_error_state_of_a_status_is_a_failure(monkeypatch):
+    monkeypatch.setitem(STATE["statuses"], "def456", [outcome("error", "the run broke")])
+    assert repository_request()["stage"] == "failed"
+
+
+def test_a_merged_repository_request_not_carried_out_yet_is_merged(monkeypatch):
+    other = [outcome("success", "created", name="another-repo")]  # another request's status on the same commit
+    monkeypatch.setitem(STATE["statuses"], "def456", other)
+    found = repository_request()
+    assert found["stage"] == "merged" and found["automation"] is None
+    monkeypatch.setitem(STATE["statuses"], "def456", [outcome("pending", "running")])
+    found = repository_request()
+    assert found["stage"] == "merged" and found["automation"]["state"] == "pending"
+    assert found["delivery"] == {"applies": False}
+
+
+def test_only_a_repository_request_reads_commit_statuses():
+    calls: list[str] = []
+    found = read(calls, team="sales", name="carts", requester=SALES)["requests"][0]
+    assert "automation" not in found and not any(c.endswith("/statuses") for c in calls)
