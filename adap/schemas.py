@@ -7,9 +7,9 @@ Single source: the official Azure Service Operator CRDs at a pinned version
 `plugins/*/assets/platform/rgd.yaml` create, plus ADAP's own kinds: the contracts in
 `contracts/` that carry `x-adap-kind`. No hand-written schema per resource.
 
-The Kubernetes types the `workload` golden path creates (ServiceAccount, Service, Deployment), and the
-other pod-template types the cluster rules cover (StatefulSet, DaemonSet), come
-from Kubernetes' own OpenAPI at a pinned version (`platform/kubernetes.lock.json`). They are only
+The Kubernetes types the `workload` golden path creates (ServiceAccount, ConfigMap, Service,
+Deployment), and the other pod-template types the cluster rules cover (StatefulSet, DaemonSet),
+come from Kubernetes' own OpenAPI at a pinned version (`platform/kubernetes.lock.json`). They are only
 used to check that golden path's templates and the cluster rules: the agent cannot propose them.
 
 Download both: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
@@ -34,6 +34,7 @@ KUBERNETES_LOCK = json.loads((ROOT / "platform" / "kubernetes.lock.json").read_t
 KUBERNETES_TYPES = [
     ("v1", "ServiceAccount", "serviceaccounts", "api__v1_openapi.json", "io.k8s.api.core.v1.ServiceAccount"),
     ("v1", "Service", "services", "api__v1_openapi.json", "io.k8s.api.core.v1.Service"),
+    ("v1", "ConfigMap", "configmaps", "api__v1_openapi.json", "io.k8s.api.core.v1.ConfigMap"),
     ("apps/v1", "Deployment", "deployments", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.Deployment"),
     ("apps/v1", "StatefulSet", "statefulsets", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.StatefulSet"),
     ("apps/v1", "DaemonSet", "daemonsets", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.DaemonSet"),
@@ -143,6 +144,8 @@ def load_crds(path: Path) -> dict[tuple[str, str], Kind]:
 
 def _simple(field: str) -> dict[str, Any]:
     kind = field.split("|")[0].strip()
+    if kind == "map[string]string":
+        return {"type": "object", "additionalProperties": {"type": "string"}}
     return {"type": {"string": "string", "integer": "integer", "boolean": "boolean"}.get(kind, "string")}
 
 

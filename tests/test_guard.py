@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 import yaml
+from jsonschema import Draft4Validator
 
 from adap import guard, schemas
 from adap.guard import GuardError
@@ -179,6 +180,12 @@ SAMPLES = {
     "${schema.spec.vmSize}": "Standard_D4s_v5",
     "${schema.spec.sku}": "BasicV2",
     "${schema.spec.publisherEmail}": "apis@example.com",
+    "${schema.spec.image}": "registry.example.com/orders-api:1.4.2",
+    "${schema.spec.port}": 8080,
+    "${schema.spec.replicas}": 2,
+    "${schema.spec.cpu}": "250m",
+    "${schema.spec.memory}": "256Mi",
+    "${schema.spec.config}": {"LOG_LEVEL": "info"},
 }
 
 
@@ -199,6 +206,8 @@ def test_rgd_templates_match_the_real_aso_crds():
     checked = 0
     for rgd in sorted((schemas.ROOT / "plugins").glob("*/assets/platform/rgd.yaml")):
         for resource in yaml.safe_load(rgd.read_text())["spec"]["resources"]:
+            if not resource["template"]["apiVersion"].split("/")[0].endswith(".azure.com"):
+                continue  # the workload golden path creates Kubernetes types, checked below
             obj = _fill(resource["template"])
             obj["metadata"]["namespace"] = "example"
             guard.check([obj], kinds)
@@ -387,3 +396,47 @@ def test_an_image_names_a_version(image, ok):
     errors = guard._policy_errors({**app, "spec": {"image": image}}, IMAGE_KIND, guard.load_policies())
     assert (errors == []) is ok
     assert ok or "adap-pinned-image" in errors[0]
+
+
+WORKLOAD_RGD = schemas.ROOT / "plugins" / "workload" / "assets" / "platform" / "rgd.yaml"
+
+
+def workload(**spec: Any) -> dict[str, Any]:
+    base = {"team": "sales", "environment": "dev", "image": "registry.example.com/orders-api:1.4.2"}
+    return {
+        "apiVersion": "kro.run/v1alpha1",
+        "kind": "Workload",
+        "metadata": {"name": "orders-api", "namespace": "sales"},
+        "spec": {**base, **spec},
+    }
+
+
+def test_the_workload_golden_path_is_a_closed_kro_type():
+    kinds = schemas.load_rgds()
+    spec = kinds[("kro.run/v1alpha1", "Workload")].schema["properties"]["spec"]
+    assert spec["required"] == ["team", "environment", "image"]
+    assert spec["properties"]["config"] == {"type": "object", "additionalProperties": {"type": "string"}}
+    assert spec["properties"]["port"] == {"type": "integer"} and spec["properties"]["replicas"] == {"type": "integer"}
+    assert guard.check([workload(port=8080, config={"LOG_LEVEL": "info"})], kinds)
+    for bad, error in [
+        (workload(config={"RETRIES": 3}), "config"),
+        (workload(debug=True), "unknown field"),
+        (workload(image="registry.example.com/orders-api:latest"), "adap-pinned-image"),
+    ]:
+        with pytest.raises(GuardError, match=error):
+            guard.check([bad], kinds)
+
+
+@pytest.mark.skipif(not KUBERNETES_DOWNLOADED, reason="Kubernetes OpenAPI not downloaded (python -m adap.schemas)")
+def test_the_workload_templates_match_kubernetes_and_the_baseline():
+    """Every object the golden path creates is valid for the API server and passes the cluster rules."""
+    kubernetes, policies = schemas.load_kubernetes(), guard.load_policies()
+    created = []
+    for resource in yaml.safe_load(WORKLOAD_RGD.read_text())["spec"]["resources"]:
+        obj = _fill(resource["template"])
+        kind = kubernetes[(obj["apiVersion"], obj["kind"])]
+        errors = [f"{'/'.join(map(str, e.path))}: {e.message}" for e in Draft4Validator(kind.schema).iter_errors(obj)]
+        errors += guard.unknown_fields(obj, kind.schema) + guard._policy_errors(obj, kind, policies)
+        assert errors == [], (resource["id"], errors)
+        created.append(obj["kind"])
+    assert sorted(created) == ["ConfigMap", "Deployment", "Deployment", "Service", "ServiceAccount"]

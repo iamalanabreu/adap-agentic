@@ -1,0 +1,176 @@
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: workload
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: Workload
+    spec:
+      team: string | required=true
+      environment: string | required=true
+      image: string | required=true
+      port: integer | default=0
+      replicas: integer | default=2
+      cpu: string | default="250m"
+      memory: string | default="256Mi"
+      config: "map[string]string"
+  resources:
+  - id: serviceAccount
+    template:
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: ${schema.metadata.name}
+        labels:
+          app.kubernetes.io/name: ${schema.metadata.name}
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap
+      automountServiceAccountToken: false
+  - id: config
+    template:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: ${schema.metadata.name}-config
+        labels:
+          app.kubernetes.io/name: ${schema.metadata.name}
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap
+      data: ${schema.spec.config}
+  - id: service
+    includeWhen:
+    - ${schema.spec.port > 0}
+    template:
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: ${schema.metadata.name}
+        labels:
+          app.kubernetes.io/name: ${schema.metadata.name}
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap
+      spec:
+        selector:
+          app.kubernetes.io/name: ${schema.metadata.name}
+        ports:
+        - name: http
+          port: 80
+          targetPort: ${schema.spec.port}
+  - id: serviceDeployment
+    includeWhen:
+    - ${schema.spec.port > 0}
+    template:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ${schema.metadata.name}
+        labels:
+          app.kubernetes.io/name: ${schema.metadata.name}
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap
+      spec:
+        replicas: ${schema.spec.replicas}
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+        template:
+          metadata:
+            labels:
+              app.kubernetes.io/name: ${schema.metadata.name}
+              team: ${schema.spec.team}
+              environment: ${schema.spec.environment}
+              managed-by: adap
+          spec:
+            serviceAccountName: ${serviceAccount.metadata.name}
+            automountServiceAccountToken: false
+            securityContext:
+              runAsNonRoot: true
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+            - name: app
+              image: ${schema.spec.image}
+              ports:
+              - name: http
+                containerPort: ${schema.spec.port}
+              envFrom:
+              - configMapRef:
+                  name: ${config.metadata.name}
+              readinessProbe:
+                tcpSocket:
+                  port: http
+              livenessProbe:
+                tcpSocket:
+                  port: http
+                initialDelaySeconds: 10
+              resources:
+                requests:
+                  cpu: ${schema.spec.cpu}
+                  memory: ${schema.spec.memory}
+                limits:
+                  cpu: ${schema.spec.cpu}
+                  memory: ${schema.spec.memory}
+              securityContext:
+                runAsNonRoot: true
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                  - ALL
+  - id: workerDeployment
+    includeWhen:
+    - ${schema.spec.port == 0}
+    template:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ${schema.metadata.name}
+        labels:
+          app.kubernetes.io/name: ${schema.metadata.name}
+          team: ${schema.spec.team}
+          environment: ${schema.spec.environment}
+          managed-by: adap
+      spec:
+        replicas: ${schema.spec.replicas}
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+        template:
+          metadata:
+            labels:
+              app.kubernetes.io/name: ${schema.metadata.name}
+              team: ${schema.spec.team}
+              environment: ${schema.spec.environment}
+              managed-by: adap
+          spec:
+            serviceAccountName: ${serviceAccount.metadata.name}
+            automountServiceAccountToken: false
+            securityContext:
+              runAsNonRoot: true
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+            - name: app
+              image: ${schema.spec.image}
+              envFrom:
+              - configMapRef:
+                  name: ${config.metadata.name}
+              resources:
+                requests:
+                  cpu: ${schema.spec.cpu}
+                  memory: ${schema.spec.memory}
+                limits:
+                  cpu: ${schema.spec.cpu}
+                  memory: ${schema.spec.memory}
+              securityContext:
+                runAsNonRoot: true
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                  - ALL

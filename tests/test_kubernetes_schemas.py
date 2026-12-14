@@ -41,6 +41,7 @@ def test_the_workload_types_load_with_their_references_inlined():
     assert set(kinds) == {
         ("v1", "ServiceAccount"),
         ("v1", "Service"),
+        ("v1", "ConfigMap"),
         ("apps/v1", "Deployment"),
         ("apps/v1", "StatefulSet"),
         ("apps/v1", "DaemonSet"),
