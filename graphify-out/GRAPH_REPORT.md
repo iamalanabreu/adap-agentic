@@ -1,7 +1,7 @@
 # Graph Report - adap-agentic  (2026-12-14)
 
 ## Corpus Check
-- 264 files · ~147,201 words
+- 264 files · ~147,260 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f75e51a4`
+- Built from commit: `5a54db7c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -244,10 +244,10 @@
   AGENTS.md → agents/adap/__init__.py
 - `Structure` --references--> `create_adap()`  [INFERRED]
   .projectmem/PROJECT_MAP.md → agents/adap/__init__.py
+- `Decision` --references--> `describe_kind()`  [INFERRED]
+  docs/adr/0004-versioned-contracts.md → adap/tools.py
 - `3.1 The tool` --references--> `_instance()`  [INFERRED]
   docs/superpowers/specs/2026-12-14-request-follow-up-design.md → adap/inventory.py
-- `6. Repository requests (ADR-0012)` --references--> `read_template()`  [INFERRED]
-  docs/e2e.md → adap/tools.py
 
 ## Import Cycles
 - None detected.
@@ -994,16 +994,16 @@ Nodes (3): concurrency, cancel-in-progress, group
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `read_template()` connect `read_template` to `tools.py`, `list_kinds`, `test_more_than_1000_repositories_warns`, `Review Focus`, `ADAP: entry point for coding agents`, `templates.py`, `Runbook: ADAP end to end`, `Repository and pipeline: ADAP delivers the repository a service starts from`, `test_templates.py`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `manifest` connect `manifest` to `agno-template-readme.md`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Are the 35 inferred relationships involving `GuardError` (e.g. with `list_instances()` and `open_gitops_pr()`) actually correct?**
   _`GuardError` has 35 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.062146892655367235 - nodes in this community are weakly interconnected._
-- **Why does `GuardError` connect `test_guard.py` to `tools.py`, `test_inventory.py`, `gitops.py`, `File Structure`, `instances`, `_requester`, `test_status.py`, `validate_manifests`, `guard.py`, `GuardError`, `File Structure`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Why does `describe_kind()` connect `list_kinds` to `tools.py`, `Repository and pipeline: ADAP delivers the repository a service starts from`, `gitops.py`, `ADAP: entry point for coding agents`, `test_guides.py`, `schemas.py`, `ADR-0004: versioned contracts for what crosses ADAP's boundaries`, `_trim`, `read_template`, `validate_manifests`, `test_guard.py`, `list_components`, `test_templates.py`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `propose()` (e.g. with `Evidence (2026-12-11)` and `Reused code`) actually correct?**
   _`propose()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**

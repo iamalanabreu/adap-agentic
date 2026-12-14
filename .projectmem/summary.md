@@ -64,12 +64,12 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `adap/schemas.py`
 - `platform/repositories/README.md`
 - `platform/repositories/create.py`
+- `tests/test_status.py`
+- `adap/status.py`
 - `adap/README.md`
 - `README.md`
 - `tests/test_gitops.py`
 - `tests/test_inventory.py`
-- `knowledge/ecosystem/application.yaml`
-- `tests/test_repositories_automation.py`
 
 ## Open questions
 - None logged yet.
