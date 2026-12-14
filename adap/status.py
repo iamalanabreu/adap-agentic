@@ -50,6 +50,7 @@ REVIEW_STATES = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 FAILED_OPERATIONS = ("Failed", "Error")
 FAILED_STATES = ("FAILED", "ERROR")
 NO_APPLICATION = "no Argo CD Application covers this path"
+NOT_REACHED = {"applies": False, "reason": "not applied yet"}  # Argo CD configured; `delivery` says why not yet
 CONDITION_FIELDS = ("type", "status", "reason", "severity", "lastTransitionTime", "message")
 # How a third-party answer of the wrong shape fails while it is read: never out of `status()`.
 MALFORMED = (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError)
@@ -386,7 +387,7 @@ def status(
                 request.update(delivery={"applies": False}, readiness={"applies": False})
             else:
                 delivery: dict[str, Any] = {"configured": False}
-                readiness: dict[str, Any] = {"configured": False}
+                readiness: dict[str, Any] = {"configured": False} if argo is None else dict(NOT_REACHED)
                 if argo is not None and proposal["state"] == "merged":
                     sha, identity = shas.get(instance["path"]), None
                     try:

@@ -102,6 +102,7 @@ APPLICATION: dict[str, Any] = {
     },
 }
 APPLICATIONS: list[dict[str, Any]] = []
+NOT_REACHED = {"applies": False, "reason": "not applied yet"}  # Argo CD configured, readiness not reached
 
 
 @pytest.fixture(autouse=True)
@@ -442,6 +443,7 @@ def delivered(argo: list[str] | None = None, answer: Any = None, name: str = "bi
 def test_without_argocd_the_stage_stops_at_merged(monkeypatch):
     found = read([], team="sales", name="billing", requester=SALES)["requests"]
     assert found[0]["stage"] == "merged" and found[0]["delivery"] == {"configured": False}
+    assert found[0]["readiness"] == {"configured": False}
     monkeypatch.setenv("ARGOCD_URL", "https://argocd.example.com")  # a URL without a token is not configured
     found = read([], team="sales", name="billing", requester=SALES)["requests"]
     assert found[0]["stage"] == "merged" and found[0]["delivery"] == {"configured": False}
@@ -492,6 +494,7 @@ def test_no_application_covers_the_path():
     found = delivered()
     assert found["stage"] == "merged" and found["delivery"]["application"] is None
     assert found["delivery"]["reason"] == "no Argo CD Application covers this path"
+    assert found["readiness"] == NOT_REACHED
 
 
 def test_a_merge_argocd_has_not_applied_is_not_synced(monkeypatch):
@@ -512,6 +515,7 @@ def test_a_failed_sync_carries_its_message_cut():
     found = delivered()
     assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Failed"
     assert found["delivery"]["message"] == "x" * status.MAX_TEXT
+    assert found["readiness"] == NOT_REACHED
 
 
 def test_an_error_condition_is_a_failed_sync():
@@ -546,7 +550,8 @@ def test_an_argocd_answer_that_is_not_json_is_an_error():
 
 def test_only_a_merged_request_other_than_a_repository_request_calls_argocd():
     argo: list[str] = []
-    read([], team="sales", name="orders-api", argocd=argocd_fake(argo), requester=SALES)
+    (opened,) = read([], team="sales", name="orders-api", argocd=argocd_fake(argo), requester=SALES)["requests"]
+    assert opened["stage"] == "waiting-review" and opened["readiness"] == NOT_REACHED
     read([], team="sales", name="orders-web", argocd=argocd_fake(argo), requester=SALES)
     assert argo == []
     delivered(argo)
@@ -573,7 +578,7 @@ def test_an_argocd_or_github_answer_of_another_shape_is_an_error(monkeypatch, br
         monkeypatch.setitem(STATE["compare"], "abc123...old999", {"message": "Not Found"})
     found = delivered(answer=answer)
     assert found["stage"] == "merged" and set(found["delivery"]) == {"error"}
-    assert found["readiness"] == {"configured": False}
+    assert found["readiness"] == NOT_REACHED
 
 
 READY = {
@@ -728,5 +733,5 @@ def test_readiness_is_read_only_once_the_resource_is_synced():
     APPLICATIONS[0]["status"]["resources"] = []
     argo: list[str] = []
     found = delivered(argo)
-    assert found["stage"] == "not-synced" and found["readiness"] == {"configured": False}
+    assert found["stage"] == "not-synced" and found["readiness"] == NOT_REACHED
     assert argo == ["GET /api/v1/applications"]
