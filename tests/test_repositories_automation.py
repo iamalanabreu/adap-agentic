@@ -235,9 +235,13 @@ def test_the_workflow_runs_only_after_a_merge_with_the_key_in_its_environment():
 def test_the_automation_installs_only_pinned_packages_the_platform_also_pins():
     lines = (ROOT / "requirements.txt").read_text().splitlines()
     pinned = {line.split("==", 1)[0]: line.split("==", 1)[1] for line in lines if "==" in line}
-    own = [line for line in (HERE / "requirements.txt").read_text().splitlines() if line and not line.startswith("#")]
-    assert own and all("==" in line for line in own)
-    assert all(pinned.get(line.split("==", 1)[0]) == line.split("==", 1)[1] for line in own)
+    # One requirement per entry: "name==version" followed by its "--hash=sha256:" continuation lines.
+    text = (HERE / "requirements.txt").read_text().replace("\\\n", " ")
+    own = [line.split() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    assert own and all("==" in entry[0] for entry in own)
+    assert all(pinned.get(entry[0].split("==", 1)[0]) == entry[0].split("==", 1)[1] for entry in own)
+    assert all(any(h.startswith("--hash=sha256:") for h in entry[1:]) for entry in own)
+    assert "--require-hashes" in (HERE / "workflow.yaml").read_text()
 
 
 def test_a_team_too_long_for_a_github_topic_fails_before_anything_is_created(tmp_path):
