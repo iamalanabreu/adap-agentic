@@ -26,7 +26,9 @@ every request and each capability has a guide read on demand
 ([ADR-0011](docs/adr/0011-one-agent-delivers-every-part.md)). A new repository travels in the
 same pull request as a `RepositoryRequest`, from a template the agent read, and an automation
 ADAP ships creates it after the merge ([ADR-0012](docs/adr/0012-repository-request-and-automation.md),
-proposed). What was not validated is in
+proposed). A service or worker runs in the cluster as a kro `Workload` in the same pull request,
+with the security baseline fixed in the golden path; a new version is the same file with another
+image ([ADR-0013](docs/adr/0013-workload-golden-path.md), proposed). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 
@@ -47,7 +49,7 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `docs/superpowers/specs/` | Designs, each with its status (draft until the owner approves it). |
 | `docs/superpowers/plans/` | Approved implementation plans. |
 | `adap/` | Core: type index (ASO CRDs), output guard, draft GitOps PR and the agent's tools. |
-| `platform/` | Pinned ASO CRD version, CEL policies (`ValidatingAdmissionPolicy`) that apply to everything, and `repositories/`: the workflow that carries out a merged repository request. |
+| `platform/` | Pinned ASO CRD and Kubernetes OpenAPI versions, CEL policies (`ValidatingAdmissionPolicy`) that apply to everything, `repositories/`: the workflow that carries out a merged repository request, and `workloads/`: what the operator installs once per environment cluster so a `Workload` runs there. |
 | `contracts/` | Versioned JSON Schemas for the proposal and house standard notes ([ADR-0004](docs/adr/0004-versioned-contracts.md)). |
 | `knowledge/standards/` | House standard notes, one per kind, written only after a reviewed PR. |
 | `knowledge/ecosystem/` | The platform's components by domain and the naming conventions: knowledge, not templates ([ADR-0008](docs/adr/0008-platform-ecosystem-as-knowledge.md)). |

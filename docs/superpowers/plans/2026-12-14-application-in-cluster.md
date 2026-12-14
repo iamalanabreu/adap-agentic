@@ -26,13 +26,13 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
 
 ## Tasks (each: failing test → code → `pytest -q tests` → `./scripts/validate.sh` → commit → ledger)
 
-- [ ] **T0 · Plan and spec.**
+- [x] **T0 · Plan and spec.**
 - Save this plan as `docs/superpowers/plans/2026-12-14-application-in-cluster.md`, with tasks as
   checkboxes.
 - Spec: status becomes `approved (2026-12-14, owner)`. The "Decisions still open" section moves into
   "Decisions taken".
 
-- [ ] **T1 · Pinned Kubernetes schemas.**
+- [x] **T1 · Pinned Kubernetes schemas.**
 - `platform/kubernetes.lock.json` pins two documents by URL on raw.githubusercontent.com and
   sha256, at one Kubernetes minor:
   - `api/openapi-spec/v3/api__v1_openapi.json`
@@ -46,7 +46,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
   - the loaded Deployment schema has `spec.template.spec.containers`;
   - skipped with a reason when the files are missing, as the ASO tests are.
 
-- [ ] **T2 · Cluster rules by characteristic** (`platform/policies/`).
+- [x] **T2 · Cluster rules by characteristic** (`platform/policies/`).
 - `workload-baseline.yaml` (`adap.io/when-schema-has: spec.template.spec`) checks every
   container:
   - `runAsNonRoot`;
@@ -64,7 +64,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
 - `adap/bindings.py`: the baseline binds to the pod-template types (apps and batch). Adjust its
   existing test if the scope changes.
 
-- [ ] **T3 · The `workload` golden path.**
+- [x] **T3 · The `workload` golden path.**
 - Blueprint `plugins/.blueprints/workload.json`, then `architect.py create … --apply` and
   `validate`. This produces `plugins/workload/SKILL.md` and `assets/platform/rgd.yaml`.
 - The RGD fields:
@@ -83,7 +83,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
   - `test_rgd_templates_match_the_real_aso_crds` checks only the ASO groups and still counts 6;
   - the blueprint test covers the new folder.
 
-- [ ] **T4 · Path and refusals.**
+- [x] **T4 · Path and refusals.**
 - In `adap/guard.py`, `_path` receives the object. For `kro.run Workload` it returns
   `workloads/<spec.environment>/<namespace>/<name>.yaml`.
 - `check` refuses `spec.team != metadata.namespace` for a Workload.
@@ -92,14 +92,14 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
 - Tests in `test_guard.py` and `test_gitops.py`: the path, both refusals, and an image change that
   overwrites the same path.
 
-- [ ] **T5 · Catalog.**
+- [x] **T5 · Catalog.**
 - `adap/inventory.py` gets a pattern for `^workloads/([^/]+)/([^/]+)/([^/]+)\.yaml$`. The instance
   gives `kind: workload`, `team`, `name`, `environment` and `path`.
 - The team filter is unchanged. Workloads are never shared (ADR-0010 reads only `instances/`).
 - Tests in `test_inventory.py`: the team sees its own workloads, another team's are hidden, and the
   environment is shown.
 
-- [ ] **T6 · Install files** (`platform/workloads/`).
+- [x] **T6 · Install files** (`platform/workloads/`).
 - `README.md`, once per environment cluster:
   - kro with `rbac.mode=aggregation` and the ClusterRole for deployments, services and
     serviceaccounts;
@@ -114,7 +114,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
 - Test (new `tests/test_workloads_install.py`): the files parse, the generator path matches
   `guard._path`, and the destination namespace is the directory name.
 
-- [ ] **T7 · Map, guide, scope.**
+- [x] **T7 · Map, guide, scope.**
 - `knowledge/ecosystem/application.yaml`: `service` and `worker` become `delivery: adap` with
   `{group: kro.run, kind: Workload}`.
 - `compute.yaml`: `namespace` and `gitops-application` get a `why` saying the operator's
@@ -127,7 +127,7 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
   `adopt-plan` → (approved by this plan) → `adopt-apply`.
 - Core prompt (`agents/adap/instructions.md`): unchanged.
 
-- [ ] **T8 · Evals** (`evals/adap_real.py`).
+- [x] **T8 · Evals** (`evals/adap_real.py`).
 - `workload-alone`: "Run orders-api from <registry>/orders-api:1.4.2 in dev for the sales team" plus
   a confirmation.
   - Must call `describe_kind` and `validate_manifests`.
@@ -136,8 +136,12 @@ ADR-0012/0013 and Argo CD in a real cluster stay with the owner.
   must produce only that path, with the new image.
 - `new-service` adds `Workload` to its expected kinds.
 - Tests in `test_agent.py`: scenario count and names.
+- **As built:** `new-service` does not require a `Workload`: a new service has no published image
+  yet, so the guide leaves the Workload for a later request. No test counts the scenarios, so
+  `test_agent.py` did not change. For `new-version` to keep every other value, `list_instances`
+  now returns each of the team's workloads with its current `spec` (T5 extended).
 
-- [ ] **T9 · Records.**
+- [x] **T9 · Records.**
 - `docs/adr/0013-workload-golden-path.md` (proposed): A1, B, C, the path, and the baseline.
 - `docs/debt.md`:
   - D21: workload identity, automatic image bumps, Argo CD into a real environment cluster,

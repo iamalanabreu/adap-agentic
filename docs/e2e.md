@@ -17,6 +17,7 @@ Last run: 2026-12-11 (see "Evidence" at the end).
 | Authorization per team (ADR-0007): token verified, another team refused, who asked recorded | Yes, test tokens signed with a local key |
 | Policies block at apply (`ValidatingAdmissionPolicy` + bindings) | Yes, real `kube-apiserver` |
 | Golden path RGDs active in kro and expanded into ASO resources | Yes, real kro controller and ASO CRDs |
+| A `Workload` expanded into its Kubernetes objects; baseline and pinned-image rules deny at apply | Yes, real kro controller and `kube-apiserver`, no kubelet (section 7) |
 | Argo CD sync | **No**: replaced by `kubectl apply -R -f instances/` (Argo CD needs pods; see Limits) |
 | ASO creating resources in Azure | **No**: needs real Azure credentials, out of scope |
 
@@ -157,12 +158,14 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 14 of 14 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Expected: 16 of 16 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
 for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
 publishes an API in a gateway the platform shares and must point at the id the catalog gives
 (ADR-0010). One asks for a repository alone and must propose only a `RepositoryRequest` from a
-template it read (ADR-0012). The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
+template it read (ADR-0012). Two run a workload (ADR-0013): one from an image, which must propose only a
+`Workload`, and a new version of one the catalog holds, which must keep every value but the image.
+The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 
 ## 5. Cluster: policies and golden paths
@@ -237,6 +240,44 @@ repository `my-org/template-worker` marked as template, and a team `sales`.
    fails with `collision` in its summary and the repository is untouched.
 
 Offline check: `pytest -q tests/test_repositories_automation.py tests/test_templates.py`.
+
+## 7. Workloads (ADR-0013)
+
+Same API server and kro as section 5. kro creates resources only in its own cluster, so this
+plays one environment cluster.
+
+1. Download the pinned Kubernetes schemas the bindings read, then install the rules and their
+   bindings again (the baseline now binds `apps` Deployments, StatefulSets and DaemonSets):
+
+   ```bash
+   .venv/bin/python -m adap.schemas
+   ```
+
+   ```bash
+   kubectl apply -f platform/policies/ && .venv/bin/python -m adap.bindings | kubectl apply --server-side -f -
+   ```
+
+2. Apply the golden path and grant kro its types (with the Helm chart in aggregation mode, the
+   ClusterRole in `platform/workloads/` does this; with a controller run by hand on an admin
+   kubeconfig it is not needed):
+
+   ```bash
+   kubectl apply -f plugins/workload/assets/platform/rgd.yaml && kubectl get resourcegraphdefinition workload
+   ```
+
+   Expected: `Active`, with `GraphAccepted`, `KindReady` and `ControllerReady`.
+3. Create the namespace `sales` (the ApplicationSet does it with `CreateNamespace=true`) and apply
+   two instances, as Argo CD would from `workloads/dev/sales/`: `orders-api` with `port: 8080`
+   and a `config`, and `invoice-worker` with no port and no config.
+
+   Expected: both `ACTIVE`. `orders-api` has a Deployment, a Service, a ServiceAccount and a
+   ConfigMap; `invoice-worker` has no Service. The Deployment's security context is the baseline.
+4. Apply a Deployment by hand, without the baseline. Expected: denied by `adap-workload-baseline`.
+5. Patch `orders-api` to the image `:latest`. Expected: denied by `adap-pinned-image`. Patch it to
+   `1.4.3`. Expected: the Deployment runs `registry.example.com/orders-api:1.4.3`.
+
+Not proven here: Argo CD syncing `workloads/<environment>/` from the hub, and pods running (no
+kubelet). See debt D21.
 
 ## Limits found
 

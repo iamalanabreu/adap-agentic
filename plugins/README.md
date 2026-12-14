@@ -32,4 +32,5 @@ RGD's templates against the official schema and the policies.
 | `storage-account` | `StorageAccountRequest` | ResourceGroup + StorageAccount |
 | `aks-cluster` | `AksCluster` | ResourceGroup + ManagedCluster |
 | `apim-service` | `ApimService` | ResourceGroup + Service |
+| `workload` | `Workload` | none: ServiceAccount + ConfigMap + Deployment + (with a port) Service, in the environment cluster |
 | `new-service` | none (capability guide) | none: it says how a whole service is delivered, part by part |

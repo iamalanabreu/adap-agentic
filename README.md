@@ -29,7 +29,9 @@ The agent is free inside and locked at the output:
 There is no plugin per resource: each resource's schema comes from the official ASO CRDs and
 the guardrails are shared CEL rules in `platform/policies/`. Plugins are ADAP's capabilities, a
 guide each: optional golden paths (a kro RGD with a guide) for frequent requests and capability
-guides for a kind of request that is more than one resource.
+guides for a kind of request that is more than one resource. A service or worker runs in the
+cluster through the `workload` golden path: the agent proposes a kro `Workload`, never a raw
+Deployment.
 
 ## First session
 
