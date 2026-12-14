@@ -10,6 +10,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
   - Partial attempt: Repeated redis-without-golden-path 4x on the branch and 4x on main's text: main read the guide 1/4 (same failure), branch 3/4 with the other run failing on a 4th write attempt after source refusals — model variation, not this branch; left open as baseline, noted in debt D01
 - [OPEN] #0006 After read_guide, 3 of 16 first answers to English requests came in Portuguese (main: about 1 in 30); guide scaffolding is Portuguese [adap/tools.py] (open)
   - Partial attempt: Added "keep answering in the requester's language" to the read_guide description: guide scenarios 2 of 16 first answers in Portuguese (3 of 16 before). Scenarios that read no guide: 2 of 8. The drift is not the guide's; it is baseline variation of this model. [adap/tools.py]
+- [DONE] #0010 Workload evals 3/4 each: "run <app> from <image>" read as a new service (RepositoryRequest added); new-version needed a 4th write for choice sources [plugins/new-service/SKILL.md] (fixed)
 - [DONE] #0008 Guide said list_instances by team shows what is shared; a team filter hides other teams' shared instances, so the agent asked for the gateway id (1 of 10 runs) [plugins/.blueprints/new-service.json] (fixed)
 - [DONE] #0007 A private storage request (account + private endpoint) read the new-service guide in its second turn; answer not affected [plugins/.blueprints/new-service.json] (fixed)
 - [DONE] #0005 Eval id made of zeros came back from the model as [CARD_REDACTED]; guard accepted the corrupted armId (ASO pattern allows any text) [evals/adap_real.py] (fixed)
@@ -37,7 +38,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(agent): a new service brings its repository in the same proposal [adap/tools.py]
 - New feature: feat(schemas): pin the Kubernetes OpenAPI the workload golden path is checked against [adap/schemas.py]
 - New feature: feat(policies): a workload baseline for every pod template and a pinned image [adap/bindings.py]
 - New feature: feat(plugins): the workload golden path, a kro Workload with a fixed security baseline [adap/schemas.py]
@@ -47,26 +47,27 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - gotcha: kro v0.10.0 cannot resolve ${schema.spec.x} when the instance omits an optional field with no default (instance stays IN_PROGRESS, 'no such key'). Give every optional RGD field a default, e.g. map[string]string | default={}. [plugins/workload/assets/platform/rgd.yaml]
 - New feature: feat(ecosystem): services and workers are delivered as a kro Workload [tests/test_ecosystem.py]
 - New feature: feat(plugins): a new service's workload is a Workload in the same pull request [tests/test_guides.py]
+- New feature: feat(inventory): a workload comes with its current spec [adap/inventory.py]
 
 ## Key files
 - `adap/tools.py`
 - `agents/adap/instructions.md`
-- `adap/inventory.py`
 - `plugins/.blueprints/new-service.json`
+- `adap/inventory.py`
 - `evals/adap_real.py`
 - `tests/test_agent.py`
 - `adap/gitops.py`
 - `tests/test_guard.py`
+- `plugins/new-service/SKILL.md`
 - `AGENTS.md`
+- `tests/test_guides.py`
 - `adap/README.md`
 - `README.md`
 - `tests/test_gitops.py`
-- `knowledge/ecosystem/application.yaml`
-- `tests/test_guides.py`
-- `plugins/new-service/SKILL.md`
-- `platform/repositories/README.md`
-- `platform/repositories/create.py`
 - `tests/test_inventory.py`
+- `knowledge/ecosystem/application.yaml`
+- `platform/repositories/create.py`
+- `platform/repositories/README.md`
 - `contracts/proposal.schema.json`
 - `adap/schemas.py`
 
