@@ -135,10 +135,14 @@ def test_what_the_platform_shares_is_referenced_not_created_again():
     assert "Azure resource id" in gateway["what"] and "platform team" not in gateway["what"]
 
 
-def test_the_workload_is_not_delivered_yet_and_never_improvised():
-    """From a real answer: the agent offered to put the Deployment in its pull request, which the guard refuses."""
-    service = next(c for c in ecosystem.load()["components"] if c["id"] == "service")
-    assert service["delivery"] == "not-yet" and "by hand" in service["why"]
+def test_the_workload_is_the_golden_path_never_a_raw_deployment():
+    """ADR-0013: a service or worker runs as a kro Workload; the agent never improvises a Deployment."""
+    components = {c["id"]: c for c in ecosystem.load()["components"]}
+    for part in ("service", "worker"):
+        assert components[part]["delivery"] == "adap", part
+        assert components[part]["kinds"] == [{"group": "kro.run", "kind": "Workload"}], part
+    for part in ("namespace", "gitops-application"):
+        assert components[part]["delivery"] == "not-yet" and "ApplicationSet" in components[part]["why"], part
 
 
 def test_delivery_says_whether_adap_delivers_it_today():
