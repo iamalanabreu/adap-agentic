@@ -95,13 +95,18 @@ def apply(
             return _result(path, repository, "failed", f"team {slug} does not exist in {org}")
         current = client.get(f"/repos/{org}/{name}")
         if _exists(current):
-            # Topics are a claim any repository admin can make; the template it came from is not.
-            source = (current.json().get("template_repository") or {}).get("full_name", "")
-            ours = set(topics) <= set(current.json().get("topics") or [])
-            if not ours or source.lower() != f"{org}/{template}".lower():
+            # Topics are a claim any repository admin can make; the template it came from narrows it.
+            source = (current.json().get("template_repository") or {}).get("full_name") or "no template"
+            if not set(topics) <= set(current.json().get("topics") or []):
                 return _result(
                     path, repository, "failed", f"collision: {repository} exists and ADAP did not create it for {team}"
                 )
+            if source.lower() != f"{org}/{template}".lower():
+                reason = (
+                    f"{repository} has the topics for {team} but was generated from {source}, not {org}/{template}; "
+                    "changing a repository's template is not a request"
+                )
+                return _result(path, repository, "failed", reason)
             outcome = "completed"
         else:
             client.post(

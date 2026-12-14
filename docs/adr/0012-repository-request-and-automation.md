@@ -43,8 +43,10 @@ write outside that repository.
    repository from the template, private, with the topics `adap` and `team-<team>`, giving the team
    `push`. It never deletes, renames or changes a repository it did not create: a name that exists
    without those topics, or that was not generated from the requested template, fails the run as a
-   collision. Topics alone are a claim any repository admin can make; the template a repository was
-   generated from is not. It installs its packages with `--require-hashes`.
+   collision. Topics alone are a claim any repository admin can make; the template narrows the claim
+   but does not close it: a member who can create repositories could still generate the same name
+   from the same template and copy the topics before the merge (D20). It installs its packages with
+   `--require-hashes`.
 5. **The credential is a GitHub App** of the organization, with Repository creation and
    Administration write and Contents, Members and Metadata read. Its key lives in the GitOps
    repository's environment `adap-repositories`, limited to the base branch, so only a merged

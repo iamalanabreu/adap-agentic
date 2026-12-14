@@ -110,7 +110,17 @@ def test_topics_alone_do_not_make_a_repository_adaps(tmp_path, source):
     result = create.apply(
         write(tmp_path), tmp_path, "my-org", github(calls, existing=["adap", "team-sales"], source=source)
     )
-    assert result["outcome"] == "failed" and "collision" in result["reason"]
+    assert result["outcome"] == "failed" and "not my-org/template-domain-api" in result["reason"]
+    assert writes(calls) == []
+
+
+def test_a_request_whose_template_changed_says_so_instead_of_a_collision(tmp_path):
+    """ADAP created it from another template and the request was edited later: say what differs."""
+    calls: list = []
+    client = github(calls, existing=["adap", "team-sales"], source="my-org/template-worker")
+    result = create.apply(write(tmp_path), tmp_path, "my-org", client)
+    assert result["outcome"] == "failed" and "collision" not in result["reason"]
+    assert "my-org/template-worker" in result["reason"] and "my-org/template-domain-api" in result["reason"]
     assert writes(calls) == []
 
 
