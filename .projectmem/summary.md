@@ -38,7 +38,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(plugins): the workload golden path, a kro Workload with a fixed security baseline [adap/schemas.py]
 - New feature: feat(guard): a workload goes to workloads/<environment>/<team>/, for its own team and environment [adap/gitops.py]
 - New feature: feat(inventory): the catalog lists a team's workloads per environment [adap/inventory.py]
 - New feature: feat(platform): install files for workloads and ADR-0013 (proposed) [tests/test_workloads_install.py]
@@ -48,6 +47,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat(inventory): a workload comes with its current spec [adap/inventory.py]
 - gotcha: kro v0.10.0 refuses to update an installed RGD's CRD when a field gains minimum/maximum ("breaking changes detected") and keeps the CRD when the RGD is deleted; tightening a golden path field later needs a planned migration (delete instances, RGD and CRD). [plugins/workload/assets/platform/rgd.yaml]
 - gotcha: the eval model gateway keeps memory across requests: identical scenario names repeated in one session made the model claim an earlier draft PR existed and invent a PR URL. Vary names (uuid) when repeating a scenario to measure ADAP alone. [evals/adap_real.py]
+- Merge: Merge remote-tracking branch 'origin/main' into claude/request-follow-up
 
 ## Key files
 - `adap/tools.py`
@@ -67,8 +67,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_inventory.py`
 - `knowledge/ecosystem/application.yaml`
 - `adap/schemas.py`
-- `platform/repositories/create.py`
 - `platform/repositories/README.md`
+- `platform/repositories/create.py`
 - `contracts/proposal.schema.json`
 
 ## Open questions
