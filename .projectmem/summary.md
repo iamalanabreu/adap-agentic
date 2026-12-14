@@ -38,7 +38,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(plugins): a new service's workload is a Workload in the same pull request [tests/test_guides.py]
 - New feature: feat(inventory): a workload comes with its current spec [adap/inventory.py]
 - gotcha: kro v0.10.0 refuses to update an installed RGD's CRD when a field gains minimum/maximum ("breaking changes detected") and keeps the CRD when the RGD is deleted; tightening a golden path field later needs a planned migration (delete instances, RGD and CRD). [plugins/workload/assets/platform/rgd.yaml]
 - gotcha: the eval model gateway keeps memory across requests: identical scenario names repeated in one session made the model claim an earlier draft PR existed and invent a PR URL. Vary names (uuid) when repeating a scenario to measure ADAP alone. [evals/adap_real.py]
@@ -48,6 +47,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - New feature: feat(status): what Argo CD did with a merged request [adap/inventory.py]
 - New feature: feat(status): whether the resource is ready, and why not [adap/status.py]
 - New feature: feat(plugins): a golden path is active when what it creates is ready [tests/test_guard.py]
+- New feature: feat(agent): request_status, the eleventh tool, read-only [adap/tools.py]
 
 ## Key files
 - `adap/tools.py`
@@ -60,13 +60,13 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_guard.py`
 - `plugins/new-service/SKILL.md`
 - `AGENTS.md`
+- `adap/README.md`
 - `tests/test_guides.py`
 - `adap/schemas.py`
 - `platform/repositories/create.py`
 - `platform/repositories/README.md`
-- `adap/status.py`
 - `tests/test_status.py`
-- `adap/README.md`
+- `adap/status.py`
 - `README.md`
 - `tests/test_gitops.py`
 - `tests/test_inventory.py`
