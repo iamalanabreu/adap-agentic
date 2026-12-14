@@ -22,9 +22,10 @@ live object says, and the Application's message (about another file) is not show
 Readiness layer (the same Argo CD): once the resource is synced, the live object as Argo CD reads it
 from the cluster, and from its `status` only the state and the conditions (`CONDITION_FIELDS`, the
 message cut to `MAX_TEXT`), its own and those a golden path projects: at most `MAX_CONDITIONS` per
-list and `MAX_KEYS` projected lists, key names cut to `MAX_KEY`, with a `warning` when a limit cut
-something. A kro instance is ready when it
-is `ACTIVE` with no `Ready` condition false; any other object when its own `Ready` condition is true.
+list and `MAX_KEYS` projected lists, key names and every condition field but the message cut to
+`MAX_KEY`, with a `warning` when a limit dropped a condition, a list or part of a key name.
+A kro instance is ready when it is `ACTIVE` with no `Ready` condition false; any other object when
+its own `Ready` condition is true.
 A `Ready` condition false with severity `Error` is final (ASO: the operator gave up until someone
 changes the request), so the request has failed.
 
@@ -52,9 +53,9 @@ MAX_MATCHES = 5
 MAX_CLOSED = 30  # the last 30 closed pull requests of any kind; an ADAP proposal closed before them is not seen
 MAX_COMMENTS = 10
 MAX_TEXT = 500
-MAX_CONDITIONS = 20  # conditions per list the cluster wrote
-MAX_KEYS = 20  # projected condition lists of one live object
-MAX_KEY = 63  # characters of a projected key name
+MAX_CONDITIONS = 10  # conditions per list the cluster wrote
+MAX_KEYS = 10  # projected condition lists of one live object
+MAX_KEY = 63  # characters of a projected key name, and of every condition field but the message
 REVIEW_STATES = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 FAILED_OPERATIONS = ("Failed", "Error")
 FAILED_STATES = ("FAILED", "ERROR")
@@ -267,11 +268,15 @@ def _text(value: Any) -> str | None:
 
 
 def _conditions(value: Any) -> list[dict[str, str]]:
-    """The well-formed conditions of a list, only their `CONDITION_FIELDS` and cut; empty when it is not one."""
+    """The well-formed conditions of a list, only their `CONDITION_FIELDS` and cut; empty when it is not one.
+
+    The message keeps `MAX_TEXT` characters and every other field `MAX_KEY`, so the worst live object
+    still gives a small answer.
+    """
     if not isinstance(value, list):
         return []
     return [
-        {k: c[k][:MAX_TEXT] for k in CONDITION_FIELDS if isinstance(c.get(k), str)}
+        {k: c[k][: MAX_TEXT if k == "message" else MAX_KEY] for k in CONDITION_FIELDS if isinstance(c.get(k), str)}
         for c in value
         if isinstance(c, dict) and all(isinstance(c.get(k), str) for k in ("type", "status"))
     ]

@@ -64,7 +64,8 @@ being created.
      and why not. A Deployment is ready only when the Deployment controller has seen its current
      generation and every replica runs that template and is available, so a new version of a
      workload is not `ready` while the old pods still serve. A Deployment that never progresses
-     stays `IN_PROGRESS` (`not-ready`): kro does not say `FAILED`.
+     is expected to stay `IN_PROGRESS` (`not-ready`), since kro does not say `FAILED` (expected from
+     how kro reports, not run).
 7. **A capability guide, `follow-up`,** says how to answer each stage and never to offer to
    merge, sync, retry or apply. The core prompt holds no rule about follow-up.
 

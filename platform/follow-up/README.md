@@ -80,8 +80,8 @@ in a real hub.
   `status` (its conditions), which is all Argo CD serves for it.
 
 In your hub, repeat the three sides: a `GET` of an Application answers 200, a `POST` to its
-`/sync` answers 403, and `GET /api/v1/projects` lists no project (with a `policy.default` that is
-not empty it lists some: the token reads more than step 1 grants). Then ask the agent for the
+`/sync` answers 403, and `GET /api/v1/projects` lists no project (if it lists any, your
+`policy.default` gives the token more than step 1 grants). Then ask the agent for the
 status of a merged request.
 
 ## Rollback

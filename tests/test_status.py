@@ -827,6 +827,17 @@ def test_conditions_and_projected_keys_are_capped_and_cut(monkeypatch):
     assert len(json.dumps(readiness)) < 100_000
 
 
+def test_the_worst_live_object_still_gives_a_small_answer(monkeypatch):
+    long = {k: "x" * 5000 for k in status.CONDITION_FIELDS} | {"type": "Ready" + "x" * 5000, "status": "False"}
+    projected = {f"k{i}": [long] * 50 for i in range(50)}
+    monkeypatch.setitem(STATE, "live", live("IN_PROGRESS", [long] * 50, **projected))
+    readiness = delivered()["readiness"]
+    shown = readiness["conditions"][0]
+    assert len(shown["message"]) == status.MAX_TEXT
+    assert all(len(shown[k]) <= status.MAX_KEY for k in status.CONDITION_FIELDS if k != "message")
+    assert len(json.dumps(readiness)) < 100_000
+
+
 def test_a_long_projected_list_is_capped(monkeypatch):
     monkeypatch.setitem(STATE, "live", live("ACTIVE", [READY], storage=[READY] * 50))
     readiness = delivered()["readiness"]

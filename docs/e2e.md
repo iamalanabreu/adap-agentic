@@ -445,12 +445,13 @@ Not proven: a real hub with a real GitHub, real ASO conditions from Azure and po
   `environment` tag by `adap-required-tags`, and a valid one was created.
 - kro v0.10.0: the 3 RGDs reached `Active`/`Ready`. `StorageAccountRequest/paylogs` from the
   GitOps repository expanded into `ResourceGroup/paylogs-rg` and `StorageAccount/paylogs`.
-- Follow-up of a request (ADR-0014), section 8, all local: Argo CD v3.6.6 as processes over a local
-  API server with kro v0.10.0. kro accepted `readyWhen` and projected conditions on installed
+- Follow-up of a request (ADR-0014), section 8, all local. In kro-only runs (kro v0.10.0 on a
+  local API server, no Argo CD): kro accepted `readyWhen` and projected conditions on installed
   RGDs; an instance stayed `IN_PROGRESS` until its Deployment's status was filled by hand, then
   `ACTIVE`, and with the three rollout lines of the `workload` RGD a new image kept it
   `IN_PROGRESS` until that status described the finished rollout; an ASO `Ready` False with severity `Error` reached the instance's status, and kro never
-  says `FAILED` itself. The AppProject shipped with the workload golden path refused every sync until
+  says `FAILED` itself. In the run with Argo CD v3.6.6 as processes over a local API server with
+  kro: the AppProject shipped with the workload golden path refused every sync until
   `Namespace` was added to its cluster whitelist (fixed in `platform/workloads/applicationset.yaml`);
   `managedNamespaceMetadata` set the `restricted` label; a `Workload` naming `kube-system` was
   refused. With that whitelist alone, a `Namespace` manifest merged by hand that named `kube-system`
