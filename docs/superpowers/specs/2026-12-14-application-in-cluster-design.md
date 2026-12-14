@@ -1,6 +1,6 @@
 # Application in the cluster: ADAP delivers a service's workload as a kro golden path
 
-- **Status:** draft (2026-12-14), waiting for the owner's approval.
+- **Status:** approved (2026-12-14, owner): A1, team namespace, identity as debt.
 - **Cycle:** 3 of 4 in the owner's order (base, repository and pipeline, application in the
   cluster, follow-up). It builds on cycle 2 (draft PR #21), which is not merged yet.
 - **Relates to:** ADR-0001 (one write), ADR-0002 (policy lock at the output), ADR-0006 (the GitOps
@@ -38,7 +38,10 @@ in the RGD, so the team cannot weaken it.
 3. **Where the workload lives:** in the GitOps repository, as an instance of a kro golden path that
    the agent proposes in the same draft pull request. Argo CD applies it.
 
-### Decisions still open (the owner chooses before the plan)
+### Decisions the owner took after the first draft (2026-12-14)
+
+The owner chose A1, B (team namespace) and C (identity as debt), and asked for a draft pull
+request stacked on PR #21. The options are kept below for the record.
 
 **A. Where kro expands the workload.** The map has Argo CD in the hub and one cluster per
 environment. kro creates resources only in the cluster it runs in, and its docs (v0.10.0) list no
@@ -66,7 +69,7 @@ remote-cluster target.
 - The other way is to wire it in two pull requests: identity first, then a workload that names the
   client id. That needs follow-up (cycle 4) to know when the identity is ready.
 
-The rest of this spec assumes A1, team namespace, and identity as debt.
+The rest of this spec follows A1, team namespace, and identity as debt.
 
 ## 2. Goals and non-goals
 
