@@ -29,3 +29,10 @@ def test_the_fake_application_only_uses_fields_the_pinned_api_has():
     assert set(APPLICATION["status"]["sync"]) <= fields("v1alpha1SyncStatus")
     assert set(APPLICATION["status"]["operationState"]) <= fields("v1alpha1OperationState")
     assert all(set(r) <= fields("applicationv1alpha1ResourceStatus") for r in APPLICATION["status"]["resources"])
+
+
+def test_the_live_object_answer_is_a_manifest_string():
+    """The fake answers `{"manifest": "<json>"}` for a resource, as the pinned API describes it."""
+    api = schemas.load_argocd()
+    answer = api["paths"]["/api/v1/applications/{name}/resource"]["get"]["responses"]["200"]["schema"]["$ref"]
+    assert api["definitions"][answer.rpartition("/")[2]]["properties"] == {"manifest": {"type": "string"}}

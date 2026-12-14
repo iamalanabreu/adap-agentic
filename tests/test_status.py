@@ -2,6 +2,7 @@
 
 import base64
 import copy
+import json
 from typing import Any
 
 import httpx
@@ -66,6 +67,15 @@ BASE: dict[str, Any] = {
         "spec:\n  image: example.com/billing:1.0.0\n"
     },
     "compare": {},
+    "live": None,  # the live object Argo CD holds for the merged file: None answers 404
+    "live_query": {
+        "namespace": "sales",
+        "resourceName": "billing",
+        "group": "kro.run",
+        "version": "v1alpha1",
+        "kind": "Workload",
+        "project": "sales",
+    },
 }
 STATE: dict[str, Any] = {}
 APPLICATION: dict[str, Any] = {
@@ -137,7 +147,7 @@ def github_fake(calls: list[str]) -> httpx.Client:
         if parts[0] == "compare" and len(parts) == 2:
             commit, revision = parts[1].split("...")
             found = "identical" if commit == revision else STATE["compare"].get(parts[1], "ahead")
-            return httpx.Response(200, json={"status": found})
+            return httpx.Response(200, json=found if isinstance(found, dict) else {"status": found})
         return httpx.Response(404)
 
     return httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(handler))
@@ -158,6 +168,14 @@ def argocd_fake(calls: list[str], answer: Any = None) -> httpx.Client:
             return answer
         if request.url.path == "/api/v1/applications":
             return httpx.Response(200, json={"items": APPLICATIONS})
+        if request.url.path.startswith("/api/v1/applications/") and request.url.path.endswith("/resource"):
+            assert dict(request.url.params) == STATE["live_query"]
+            found = STATE["live"]
+            if isinstance(found, httpx.Response):
+                return found
+            if found is None:
+                return httpx.Response(404, json={"error": "not found", "code": 5})
+            return httpx.Response(200, json={"manifest": found if isinstance(found, str) else json.dumps(found)})
         return httpx.Response(404)
 
     return httpx.Client(
@@ -532,4 +550,183 @@ def test_only_a_merged_request_other_than_a_repository_request_calls_argocd():
     read([], team="sales", name="orders-web", argocd=argocd_fake(argo), requester=SALES)
     assert argo == []
     delivered(argo)
+    assert argo == ["GET /api/v1/applications", "GET /api/v1/applications/sales-dev/resource"]
+
+
+@pytest.mark.parametrize(
+    "broken",
+    ["applications are a list", "a condition is text", "a resource is text", "a message is a mapping", "no compare"],
+)
+def test_an_argocd_or_github_answer_of_another_shape_is_an_error(monkeypatch, broken):
+    app = APPLICATIONS[0]
+    answer = None
+    if broken == "applications are a list":
+        answer = httpx.Response(200, json=[app])
+    elif broken == "a condition is text":
+        app["status"]["conditions"] = ["ComparisonError"]
+    elif broken == "a resource is text":
+        app["status"]["resources"] = ["billing"]
+    elif broken == "a message is a mapping":
+        app["status"]["operationState"]["message"] = {"text": "synced"}
+    else:
+        app["status"]["sync"]["revision"] = "old999"
+        monkeypatch.setitem(STATE["compare"], "abc123...old999", {"message": "Not Found"})
+    found = delivered(answer=answer)
+    assert found["stage"] == "merged" and set(found["delivery"]) == {"error"}
+    assert found["readiness"] == {"configured": False}
+
+
+READY = {
+    "type": "Ready",
+    "status": "True",
+    "reason": "Succeeded",
+    "lastTransitionTime": "2026-12-14T12:00:00Z",
+    "observedGeneration": 2,  # not one of the fields that leave the manifest
+}
+
+
+def live(state: str | None = "ACTIVE", conditions: list[Any] | None = None, **projected: Any) -> dict[str, Any]:
+    """The billing Workload as the cluster holds it, with a spec and metadata that must never leave."""
+    found: dict[str, Any] = {
+        "apiVersion": "kro.run/v1alpha1",
+        "kind": "Workload",
+        "metadata": {
+            "name": "billing",
+            "namespace": "sales",
+            "annotations": {"kubectl.kubernetes.io/last-applied-configuration": "registry.example.com"},
+        },
+        "spec": {"image": "registry.example.com/billing:1.0.0"},
+        "status": {"conditions": [READY] if conditions is None else conditions, **projected},
+    }
+    if state is not None:
+        found["status"]["state"] = state
+    return found
+
+
+def not_ready(message: str = "...", severity: str = "Error", reason: str = "SkuNotAvailable") -> dict[str, Any]:
+    return {"type": "Ready", "status": "False", "severity": severity, "reason": reason, "message": message}
+
+
+def test_only_conditions_and_state_leave_the_manifest(monkeypatch):
+    # the live manifest also holds spec.image and metadata.annotations
+    monkeypatch.setitem(STATE, "live", live(storage=[READY], replicas=2, images=["registry.example.com/x"]))
+    found = delivered()
+    assert set(found["readiness"]) == {"found", "ready", "failed", "state", "conditions", "resources"}
+    assert "registry.example.com" not in json.dumps(found)
+    assert found["readiness"]["conditions"] == [
+        {"type": "Ready", "status": "True", "reason": "Succeeded", "lastTransitionTime": "2026-12-14T12:00:00Z"}
+    ]
+    assert list(found["readiness"]["resources"]) == ["storage"]
+
+
+def test_an_active_instance_is_ready(monkeypatch):
+    monkeypatch.setitem(STATE, "live", live())
+    found = delivered()
+    assert found["stage"] == "ready"
+    assert found["readiness"] == {
+        "found": True,
+        "ready": True,
+        "failed": False,
+        "state": "ACTIVE",
+        "conditions": [
+            {"type": "Ready", "status": "True", "reason": "Succeeded", "lastTransitionTime": "2026-12-14T12:00:00Z"}
+        ],
+        "resources": {},
+    }
+
+
+def test_an_instance_still_in_progress_is_not_ready(monkeypatch):
+    monkeypatch.setitem(STATE, "live", live("IN_PROGRESS", [not_ready("waiting", "Info", "NotReady")]))
+    found = delivered()
+    assert found["stage"] == "not-ready" and found["readiness"]["state"] == "IN_PROGRESS"
+    assert found["readiness"]["ready"] is False and found["readiness"]["failed"] is False
+    # an ACTIVE state with a Ready condition that is false is not ready either
+    monkeypatch.setitem(STATE, "live", live("ACTIVE", [READY], storage=[not_ready(severity="Warning")]))
+    assert delivered()["stage"] == "not-ready"
+
+
+def test_a_projected_error_makes_the_instance_failed(monkeypatch):
+    # status.storage = [{"type": "Ready", "status": "False", "severity": "Error", "reason": "SkuNotAvailable", ...}]
+    projected = {"resourceGroup": [READY], "storage": [not_ready("the SKU is not available in this region")]}
+    monkeypatch.setitem(STATE, "live", live("IN_PROGRESS", [], **projected))  # kro keeps IN_PROGRESS
+    found = delivered()
+    assert found["stage"] == "failed" and found["readiness"]["resources"]["storage"][0]["reason"] == "SkuNotAvailable"
+    assert found["readiness"]["failed"] is True and found["readiness"]["ready"] is False
+    monkeypatch.setitem(STATE, "live", live("FAILED", []))
+    assert delivered()["stage"] == "failed"
+
+
+def test_an_aso_resource_without_a_golden_path_reads_its_own_ready_condition(monkeypatch):
+    carts = "apiVersion: storage.azure.com/v1api20230101\nkind: StorageAccount\nmetadata:\n  name: carts\n"
+    monkeypatch.setitem(STATE["blobs"], "blob-carts", carts + "  namespace: sales\n")
+    STATE["tree"][1]["sha"] = "blob-carts"
+    APPLICATIONS[0]["spec"]["source"]["path"] = "instances/sales"
+    APPLICATIONS[0]["status"]["resources"] = [
+        {"group": "storage.azure.com", "kind": "StorageAccount", "namespace": "sales", "name": "carts"}
+    ]
+    APPLICATIONS[0]["status"]["resources"][0]["status"] = "Synced"
+    query = {"resourceName": "carts", "group": "storage.azure.com", "version": "v1api20230101"}
+    query["kind"] = "StorageAccount"
+    monkeypatch.setitem(STATE, "live_query", {**STATE["live_query"], **query})
+    aso: dict[str, Any] = {"apiVersion": "storage.azure.com/v1api20230101", "kind": "StorageAccount"}
+    aso["status"] = {"conditions": [READY]}
+    monkeypatch.setitem(STATE, "live", aso)
+    found = delivered(name="carts")
+    assert found["stage"] == "ready" and found["readiness"]["state"] is None
+    aso["status"]["conditions"] = [not_ready("the SKU is not available")]
+    found = delivered(name="carts")
+    assert found["stage"] == "failed" and found["readiness"]["conditions"][0]["severity"] == "Error"
+    aso["status"]["conditions"] = [not_ready("retrying", "Warning", "Reconciling")]
+    assert delivered(name="carts")["stage"] == "not-ready"
+
+
+@pytest.mark.parametrize("manifest", ['{"apiVersion": "kro.run/v1alpha1", "kind": "Workload"}', "not json"])
+def test_no_status_yet_is_not_ready_and_never_raises(monkeypatch, manifest):
+    monkeypatch.setitem(STATE, "live", manifest)
+    found = delivered()
+    assert found["stage"] == "not-ready"
+    assert found["readiness"] == {
+        "found": True,
+        "ready": False,
+        "failed": False,
+        "state": None,
+        "conditions": [],
+        "resources": {},
+    }
+
+
+def test_an_object_argocd_does_not_have_is_not_ready():
+    found = delivered()
+    assert found["stage"] == "not-ready" and found["readiness"] == {"found": False}
+
+
+def test_a_long_message_is_cut(monkeypatch):
+    monkeypatch.setitem(STATE, "live", live("IN_PROGRESS", [not_ready("x" * 2000)], storage=[not_ready("y" * 2000)]))
+    readiness = delivered()["readiness"]
+    assert readiness["conditions"][0]["message"] == "x" * status.MAX_TEXT
+    assert readiness["resources"]["storage"][0]["message"] == "y" * status.MAX_TEXT
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(403, json={"error": "permission denied"}),
+        httpx.Response(200, text="<html>sign in</html>"),
+        httpx.Response(200, json=[]),
+        httpx.Response(200, json={}),
+        httpx.Response(200, json={"manifest": {"status": {}}}),
+    ],
+)
+def test_a_readiness_answer_that_fails_or_has_another_shape_is_an_error(monkeypatch, answer):
+    monkeypatch.setitem(STATE, "live", answer)
+    found = delivered()
+    assert found["stage"] == "not-ready" and set(found["readiness"]) == {"error"}
+    assert found["delivery"]["application"] == "sales-dev"
+
+
+def test_readiness_is_read_only_once_the_resource_is_synced():
+    APPLICATIONS[0]["status"]["resources"] = []
+    argo: list[str] = []
+    found = delivered(argo)
+    assert found["stage"] == "not-synced" and found["readiness"] == {"configured": False}
     assert argo == ["GET /api/v1/applications"]
