@@ -1,6 +1,6 @@
 # projectmem - adap-agentic
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 ## Project purpose
 ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons with read-only tools and its only write is a draft GitOps PR that a human approves before Argo CD applies it.
@@ -19,8 +19,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...4 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- ADR-0005: one factory create_adap(); prompt in instructions.md; ADAP_MODEL env; open_gitops_pr pauses for human approval (requires_confirmation_tools); tool_call_limit 40; no skills= (LocalSkills can run scripts) [docs/adr/0005-agent-structure.md]
+- ...5 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
 - Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
 - ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
@@ -35,6 +34,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Owner accepted ADR-0010 (what a platform team shares is readable by every requester, with its Azure id) on 2026-12-12 and asked for PR #19 to be merged into main. [docs/adr/0010-what-the-platform-shares-is-readable.md]
 - ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
 - ADR-0012 (proposed): a repository is ADAP's own kind adap.io/v1alpha1 RepositoryRequest in the same draft PR (requests/repositories/<team>/), template chosen with read-only read_template, created private after the merge by platform/repositories workflow with a GitHub App. [platform/repositories/]
+- Repository automation: an existing repo is ADAP's only with topics adap+team-<ns> AND template_repository == <org>/<prefix><template>; else collision, no write. Install uses --require-hashes. A before commit missing from the clone re-reads every request. [platform/repositories/create.py]
 
 ## Notes
 - New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
@@ -57,18 +57,18 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_agent.py`
 - `AGENTS.md`
 - `adap/gitops.py`
-- `README.md`
 - `adap/README.md`
+- `README.md`
 - `tests/test_gitops.py`
 - `contracts/proposal.schema.json`
 - `knowledge/ecosystem/application.yaml`
 - `tests/test_guides.py`
 - `tests/test_guard.py`
 - `plugins/new-service/SKILL.md`
-- `docs/context/adap/CONTEXT.md`
+- `platform/repositories/README.md`
+- `platform/repositories/create.py`
 - `docs/context/adap/context.json`
-- `tests/test_inventory.py`
-- `tests/test_contracts.py`
+- `docs/context/adap/CONTEXT.md`
 
 ## Open questions
 - None logged yet.
