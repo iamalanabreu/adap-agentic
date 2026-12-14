@@ -17,6 +17,7 @@ to point their own resources at it. The owner decides, one resource at a time.
 
 import base64
 import re
+from collections.abc import Callable
 from os import getenv
 from typing import Any
 
@@ -36,6 +37,22 @@ AZURE_ID = "adap.io/azure-id"
 ARM_ID = re.compile(r"^/subscriptions/[0-9a-f-]{36}/resourceGroups/[\w.()-]+/providers/[\w.]+(/[\w.-]+){2,}$", re.I)
 MAX_SHARED = 50
 MAX_WORKLOADS = 50
+TRUNCATED = "the repository tree is too large and came back truncated: the list may be incomplete"
+
+
+def _github(repo: str, token: str, client: httpx.Client | None) -> tuple[httpx.Client, Callable[..., Any]]:
+    """A GitHub client for the GitOps repository and a `get(path, **params)` that reads it as JSON."""
+    if not REPO.match(repo):
+        raise GuardError("GITOPS_REPO must be owner/repo")
+    gh = client or httpx.Client(base_url="https://api.github.com", timeout=30)
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+
+    def get(path: str, /, **params: Any) -> Any:
+        response = gh.get(f"/repos/{repo}{path}", params=params, headers=headers)
+        response.raise_for_status()
+        return response.json()
+
+    return gh, get
 
 
 def _instance(path: str) -> dict[str, Any] | None:
@@ -120,16 +137,7 @@ def instances(
     if not repo or not token:
         reason = "GITOPS_REPO or GITOPS_TOKEN missing"
         return {"simulated": True, "instances": [], "pending": [], "reason": reason}
-    if not REPO.match(repo):
-        raise GuardError("GITOPS_REPO must be owner/repo")
-    gh = client or httpx.Client(base_url="https://api.github.com", timeout=30)
-    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
-
-    def get(path: str, **params: Any) -> Any:
-        response = gh.get(f"/repos/{repo}{path}", params=params, headers=headers)
-        response.raise_for_status()
-        return response.json()
-
+    gh, get = _github(repo, token, client)
     with gh:
         tree = get(f"/git/trees/{base}", recursive=1)
         entries = [(i, e.get("sha")) for e in tree["tree"] if e["type"] == "blob" and (i := _instance(e["path"]))]
@@ -165,7 +173,7 @@ def instances(
     }
     warnings = []
     if tree.get("truncated"):
-        warnings.append("the repository tree is too large and came back truncated: the list may be incomplete")
+        warnings.append(TRUNCATED)
     if len(proposals) > MAX_PENDING:
         warnings.append(f"only the first {MAX_PENDING} of {len(proposals)} open proposals were read")
     if len(workloads) > MAX_WORKLOADS:
