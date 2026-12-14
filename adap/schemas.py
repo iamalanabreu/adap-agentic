@@ -7,7 +7,11 @@ Single source: the official Azure Service Operator CRDs at a pinned version
 `plugins/*/assets/platform/rgd.yaml` create, plus ADAP's own kinds: the contracts in
 `contracts/` that carry `x-adap-kind`. No hand-written schema per resource.
 
-Download the CRDs: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
+The Kubernetes types the `workload` golden path creates (ServiceAccount, Service, Deployment) come
+from Kubernetes' own OpenAPI at a pinned version (`platform/kubernetes.lock.json`). They are only
+used to check that golden path's templates and the cluster rules: the agent cannot propose them.
+
+Download both: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
 """
 
 import hashlib
@@ -24,6 +28,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "platform" / "crds.lock.json").read_text())
+KUBERNETES_LOCK = json.loads((ROOT / "platform" / "kubernetes.lock.json").read_text())
+# (apiVersion, kind, plural, OpenAPI document, schema name)
+KUBERNETES_TYPES = [
+    ("v1", "ServiceAccount", "serviceaccounts", "api__v1_openapi.json", "io.k8s.api.core.v1.ServiceAccount"),
+    ("v1", "Service", "services", "api__v1_openapi.json", "io.k8s.api.core.v1.Service"),
+    ("apps/v1", "Deployment", "deployments", "apis__apps__v1_openapi.json", "io.k8s.api.apps.v1.Deployment"),
+]
 
 
 @dataclass(frozen=True)
@@ -44,17 +55,65 @@ def bundle_path() -> Path:
     return _cache_dir() / f"aso-{LOCK['aso_version']}.yaml"
 
 
-def fetch() -> Path:
-    """Download the CRDs pinned in the lock and refuse the file if the sha256 does not match."""
-    path = bundle_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with httpx.stream("GET", LOCK["url"], follow_redirects=True, timeout=120) as response:
+def kubernetes_dir() -> Path:
+    return _cache_dir() / f"kubernetes-{KUBERNETES_LOCK['kubernetes_version']}"
+
+
+def download(url: str, sha256: str, path: Path, *, client: httpx.Client | None = None) -> Path:
+    """Download a pinned file; refuse it, writing nothing, if its sha256 does not match the lock."""
+    http = client or httpx.Client(follow_redirects=True, timeout=120)
+    with http:
+        response = http.get(url)
         response.raise_for_status()
-        data = b"".join(response.iter_bytes())
-    if hashlib.sha256(data).hexdigest() != LOCK["sha256"]:
-        raise ValueError("ASO CRDs sha256 does not match platform/crds.lock.json")
-    path.write_bytes(data)
+    if hashlib.sha256(response.content).hexdigest() != sha256:
+        raise ValueError(f"sha256 of {url} does not match its lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(response.content)
     return path
+
+
+def fetch() -> Path:
+    """Download the ASO CRDs and the Kubernetes OpenAPI pinned in the locks, checking each sha256."""
+    for doc in KUBERNETES_LOCK["documents"]:
+        download(doc["url"], doc["sha256"], kubernetes_dir() / doc["file"])
+    return download(LOCK["url"], LOCK["sha256"], bundle_path())
+
+
+def _inline(node: Any, defs: dict[str, Any], seen: frozenset[str] = frozenset()) -> Any:
+    """The schema with every `$ref` replaced by its definition, and a lone `allOf` merged in place."""
+    if isinstance(node, list):
+        return [_inline(item, defs, seen) for item in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        name = node["$ref"].rsplit("/", 1)[-1]
+        rest = {k: v for k, v in node.items() if k != "$ref"}
+        target = {} if name in seen else _inline(defs[name], defs, seen | {name})
+        return {**_inline(rest, defs, seen), **target}
+    out = {k: _inline(v, defs, seen) for k, v in node.items()}
+    if isinstance(out.get("allOf"), list) and len(out["allOf"]) == 1:
+        out = {**{k: v for k, v in out.items() if k != "allOf"}, **out["allOf"][0]}
+    return out
+
+
+def load_kubernetes(folder: Path | None = None) -> dict[tuple[str, str], Kind]:
+    """The Kubernetes types the workload golden path creates. Not part of index(): not proposable."""
+    folder = kubernetes_dir() if folder is None else folder
+    docs: dict[str, dict[str, Any]] = {}
+    kinds: dict[tuple[str, str], Kind] = {}
+    for api_version, kind, plural, document, name in KUBERNETES_TYPES:
+        if document not in docs:
+            docs[document] = json.loads((folder / document).read_text())["components"]["schemas"]
+        schema = _inline(docs[document][name], docs[document], frozenset({name}))
+        kinds[(api_version, kind)] = Kind(
+            api_version=api_version,
+            kind=kind,
+            plural=plural,
+            namespaced=True,
+            schema=schema,
+            description=(schema.get("description") or "")[:300],
+        )
+    return kinds
 
 
 def load_crds(path: Path) -> dict[tuple[str, str], Kind]:
