@@ -440,3 +440,21 @@ def test_the_workload_templates_match_kubernetes_and_the_baseline():
         assert errors == [], (resource["id"], errors)
         created.append(obj["kind"])
     assert sorted(created) == ["ConfigMap", "Deployment", "Deployment", "Service", "ServiceAccount"]
+
+
+def test_a_workload_goes_to_its_environment_and_team_outside_instances():
+    files = guard.check([workload()], schemas.load_rgds())
+    assert list(files) == ["workloads/dev/sales/orders-api.yaml"]
+    newer = guard.check([workload(image="registry.example.com/orders-api:1.4.3")], schemas.load_rgds())
+    assert list(newer) == list(files) and "1.4.3" in newer["workloads/dev/sales/orders-api.yaml"]
+
+
+@pytest.mark.parametrize("environment", ["../prd", "Dev", "dev/x", ""])
+def test_a_workload_environment_must_be_a_name(environment):
+    with pytest.raises(GuardError, match="environment"):
+        guard.check([workload(environment=environment)], schemas.load_rgds())
+
+
+def test_a_golden_path_instance_must_belong_to_its_namespace():
+    with pytest.raises(GuardError, match="spec.team"):
+        guard.check([workload(team="checkout")], schemas.load_rgds())
