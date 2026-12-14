@@ -1,0 +1,18 @@
+# Lets kro (installed with rbac.mode=aggregation) reconcile Workload instances in an environment
+# cluster: the instance and its status, and exactly the types the RGD creates.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kro:controller:workloads
+  labels:
+    rbac.kro.run/aggregate-to-controller: "true"
+rules:
+  - apiGroups: ["kro.run"]
+    resources: ["workloads", "workloads/status"]
+    verbs: ["*"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts", "configmaps", "services"]
+    verbs: ["*"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["*"]

@@ -1,0 +1,51 @@
+# Example for one environment (dev), applied in the hub where Argo CD runs. Copy it per
+# environment: change `dev` and the destination cluster's name. Generic names only.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  description: Workloads ADAP proposes, one Application per team and environment.
+  sourceRepos:
+    - https://github.com/my-org/gitops.git
+  destinations:
+    - name: aks-example-dev
+      namespace: "*"
+  # Only the golden path's instance is synced: kro in the environment cluster creates the rest.
+  namespaceResourceWhitelist:
+    - group: kro.run
+      kind: Workload
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workloads-dev
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/my-org/gitops.git
+        revision: main
+        directories:
+          - path: workloads/dev/*
+  template:
+    metadata:
+      name: "{{.path.basename}}-dev"
+    spec:
+      project: workloads
+      source:
+        repoURL: https://github.com/my-org/gitops.git
+        targetRevision: main
+        path: "{{.path.path}}"
+      destination:
+        name: aks-example-dev
+        namespace: "{{.path.basename}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

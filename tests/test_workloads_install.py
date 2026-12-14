@@ -1,0 +1,52 @@
+"""What whoever operates the platform installs once per environment cluster for workloads (ADR-0013)."""
+
+import fnmatch
+from pathlib import PurePosixPath
+
+import yaml
+
+from adap import guard, schemas
+
+HERE = schemas.ROOT / "platform" / "workloads"
+RGD = schemas.ROOT / "plugins" / "workload" / "assets" / "platform" / "rgd.yaml"
+
+
+def docs(name: str) -> dict[str, dict]:
+    return {d["kind"]: d for d in yaml.safe_load_all((HERE / name).read_text()) if d}
+
+
+def test_the_applicationset_makes_one_application_per_team_from_the_path_the_guard_writes():
+    found = docs("applicationset.yaml")
+    appset = found["ApplicationSet"]["spec"]
+    pattern = appset["generators"][0]["git"]["directories"][0]["path"]
+    written = guard._path("kro.run/v1alpha1", "Workload", "sales", "orders-api", {"environment": "dev"})
+    assert fnmatch.fnmatch(str(PurePosixPath(written).parent), pattern) and pattern == "workloads/dev/*"
+    template = appset["template"]["spec"]
+    assert template["destination"]["namespace"] == "{{.path.basename}}"
+    assert template["source"]["path"] == "{{.path.path}}"
+    assert "CreateNamespace=true" in template["syncPolicy"]["syncOptions"]
+    # A templated project would let a directory name pick its permissions (Argo CD's own warning).
+    assert template["project"] == found["AppProject"]["metadata"]["name"]
+
+
+def test_the_project_syncs_only_workload_instances():
+    project = docs("applicationset.yaml")["AppProject"]["spec"]
+    assert project["namespaceResourceWhitelist"] == [{"group": "kro.run", "kind": "Workload"}]
+    assert project["sourceRepos"] and all("my-org" in r for r in project["sourceRepos"])
+
+
+def test_the_kro_cluster_role_covers_everything_the_rgd_creates():
+    role = docs("kro-clusterrole.yaml")["ClusterRole"]
+    assert role["metadata"]["labels"] == {"rbac.kro.run/aggregate-to-controller": "true"}
+    granted = {(g, r) for rule in role["rules"] for g in rule["apiGroups"] for r in rule["resources"]}
+    plurals = {
+        "ServiceAccount": "serviceaccounts",
+        "ConfigMap": "configmaps",
+        "Service": "services",
+        "Deployment": "deployments",
+    }
+    for resource in yaml.safe_load(RGD.read_text())["spec"]["resources"]:
+        template = resource["template"]
+        group = template["apiVersion"].rpartition("/")[0]
+        assert (group, plurals[template["kind"]]) in granted, template["kind"]
+    assert {("kro.run", "workloads"), ("kro.run", "workloads/status")} <= granted
