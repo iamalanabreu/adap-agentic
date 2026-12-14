@@ -1,7 +1,8 @@
 # Follow-up of a request: ADAP says where a request is and why it is not ready
 
-- **Status:** draft (2026-12-14). The owner chose the scope: all three layers (pull request,
-  Argo CD, readiness read through Argo CD). Four decisions are still open (section 1).
+- **Status:** approved by the owner (2026-12-14), with the recommended option of each of the
+  four decisions in section 1. Plan:
+  [2026-12-14-request-follow-up.md](../plans/2026-12-14-request-follow-up.md).
 - **Cycle:** 4 of 4 in the owner's order (base, repository and pipeline, application in the
   cluster, follow-up). It builds on cycle 3 (draft PR #22), which is not merged yet. Nothing here
   is implemented before #21 and #22 are merged.
@@ -40,10 +41,11 @@ and no dashboard: the answer comes in the conversation, when asked.
 1. **Scope:** all three layers in this cycle, not GitHub alone.
 2. **No cluster credential:** readiness is read through the hub's Argo CD.
 3. **Spec first:** the implementation waits for the merge of #21 and #22.
+4. **The four decisions below:** the owner accepted the recommended option of each.
 
-### Decisions still open, with my recommendation
+### The four decisions, with what was weighed
 
-The rest of this spec follows the recommended option of each.
+The rest of this spec follows the recommended option of each, which the owner accepted.
 
 **Decision 1. Does the agent only answer when asked, or does it also tell the requester by
 itself?**
@@ -221,14 +223,16 @@ Reuses the client and headers of `adap/inventory.py`.
 Through agent-folder-architect, in the four blueprints (`storage-account`, `aks-cluster`,
 `apim-service`, `workload`):
 
-- **`readyWhen`** on each resource:
+- **`readyWhen`** on each resource that reports readiness (a ServiceAccount, a ConfigMap and a
+  Service have nothing to wait for):
   - an ASO resource: its `Ready` condition is true;
   - a Deployment: `status.availableReplicas == spec.replicas` (kro's own example uses this).
-- **The reason, projected:** one status field per created resource, with the reason and message
-  of its `Ready` condition. What a golden path creates is not in the GitOps repository, so the
-  instance itself carries why it is not ready and the tool reads one object.
-- **A test** like `test_every_optional_workload_field_has_a_default`: every resource of every RGD
-  has a `readyWhen`.
+- **The reason, projected:** in the three Azure golden paths, one status field per created
+  resource with its `conditions`, the form of kro's own web stack example. What a golden path
+  creates is not in the GitOps repository, so the instance itself carries why it is not ready and
+  the tool reads one object. The workload's Deployments are conditional: projecting them is debt.
+- **A test** like `test_every_optional_workload_field_has_a_default`: every ASO resource and
+  every Deployment of every RGD has a `readyWhen`.
 
 ### 3.6 The repository automation records its outcome (decision 3)
 
@@ -323,7 +327,7 @@ domain. English everywhere.
   - only `status.conditions` leaves the tool, with a manifest that also holds a `spec`;
   - comments and messages cut to their limits;
   - the commit status written by `create.py`, for created, completed and failed;
-  - every RGD resource has a `readyWhen`.
+  - every ASO resource and every Deployment of an RGD has a `readyWhen`.
 - **The fake Argo CD API is checked against the real one:** every field the fake answers exists
   in the API description of the pinned version (`platform/argocd.lock.json`), the same idea as
   the ASO CRDs.
