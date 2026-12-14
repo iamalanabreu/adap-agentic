@@ -55,12 +55,12 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `adap/inventory.py`
 - `evals/adap_real.py`
 - `plugins/.blueprints/new-service.json`
+- `adap/status.py`
 - `tests/test_agent.py`
 - `tests/test_guard.py`
-- `adap/status.py`
 - `adap/gitops.py`
-- `plugins/new-service/SKILL.md`
 - `tests/test_status.py`
+- `plugins/new-service/SKILL.md`
 - `AGENTS.md`
 - `tests/test_guides.py`
 - `adap/README.md`
