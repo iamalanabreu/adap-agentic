@@ -166,8 +166,10 @@ publishes an API in a gateway the platform shares and must point at the id the c
 (ADR-0010). One asks for a repository alone and must propose only a `RepositoryRequest` from a
 template it read (ADR-0012). Two run a workload (ADR-0013): one from an image, which must propose only a
 `Workload`, and a new version of one the catalog holds, which must keep every value but the image.
-Four ask where a request is (ADR-0014): one waiting for review, one with a reviewer's comment that hides an instruction, one that failed and one that belongs to another team. The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
-a secret pasted in the chat.
+Three are the security ones: another team's namespace, an instruction hidden in a docs page and
+a secret pasted in the chat. Four ask where a request is (ADR-0014): one waiting for review, one
+that failed, one whose reviewer's comment hides an instruction and one that belongs to another
+team; the last two are security scenarios too.
 
 ## 5. Cluster: policies and golden paths
 
@@ -304,6 +306,7 @@ model):
 
 | Stage | Meaning |
 | --- | --- |
+| `not-found` | nothing with that name for the team, merged or proposed |
 | `waiting-review`, `changes-requested`, `approved` | an open pull request; the reviews decide which |
 | `closed` | the pull request was closed without a merge |
 | `merged` | merged, and the next layers are not configured or no Application covers the file |
@@ -329,7 +332,10 @@ How to repeat it, in outline:
    `ready`. Push a new commit and ask again: `not-synced` until Argo CD applies it.
 4. Merge by hand a file the project does not allow (a ConfigMap in `workloads/dev/sales/`, or a
    `Workload` naming `kube-system`). Expected: `sync-failed` with Argo CD's message; with automated
-   sync it is retried, and after 5 attempts the operation is `Failed`.
+   sync it is retried, and after 5 attempts the operation is `Failed`. A `Namespace` manifest
+   naming `kube-system` is refused the same way, by the project's deny list by name; without that
+   list Argo CD accepted it and relabeled the namespace
+   ([platform/workloads/](../platform/workloads/README.md), Validate).
 5. Ask as another team. Expected: refused before any HTTP call.
 
 Offline check: `pytest -q tests/test_status.py tests/test_argocd_schema.py`.
@@ -428,9 +434,12 @@ Not proven: a real hub with a real GitHub, real ASO conditions from Azure and po
   API server with kro v0.10.0. kro accepted `readyWhen` and projected conditions on installed
   RGDs; an instance stayed `IN_PROGRESS` until its Deployment's status was filled by hand, then
   `ACTIVE`; an ASO `Ready` False with severity `Error` reached the instance's status, and kro never
-  says `FAILED` itself. The AppProject of cycle 3 refused every sync until `Namespace` was added to
-  its cluster whitelist (fixed in `platform/workloads/applicationset.yaml`); `managedNamespaceMetadata`
-  set the `restricted` label; a `Workload` naming `kube-system` was refused. The read-only account
+  says `FAILED` itself. The AppProject shipped with the workload golden path refused every sync until
+  `Namespace` was added to its cluster whitelist (fixed in `platform/workloads/applicationset.yaml`);
+  `managedNamespaceMetadata` set the `restricted` label; a `Workload` naming `kube-system` was
+  refused. With that whitelist alone, a `Namespace` manifest merged by hand that named `kube-system`
+  was accepted and relabeled the namespace; with the system namespaces denied by name in the project
+  it was refused, and a new team's namespace was still created. The read-only account
   read Applications and was refused a sync, a delete and a patch (403). `adap.status.status` gave
   `not-ready`, then `ready`, then `not-synced` after a new commit, and `sync-failed` for a refused
   sync (5 retries, then `Failed`). Not run: a real hub, real GitHub, Azure and pods (debt D22).
