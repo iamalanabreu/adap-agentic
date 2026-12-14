@@ -74,6 +74,7 @@ ADAP_TOOLS = {
     "read_docs",
     "validate_manifests",
     "list_instances",
+    "request_status",
     "open_gitops_pr",
 }
 # The only writes besides the gated PR: the requester's own profile and memories in AgentOS's database.
@@ -137,6 +138,23 @@ def listed(team: str) -> dict[str, Any]:
     return json.loads(str(done.result))
 
 
+def status_asked(team: str) -> dict[str, Any]:
+    model = fake_model([{"name": "request_status", "args": {"team_name": team, "name": "orders-api"}}], [])
+    run = create_adap(db=InMemoryDb(), model=model).run("Where is it?")
+    (done,) = [t for t in run.tools or [] if t.tool_name == "request_status"]
+    return json.loads(str(done.result))
+
+
+def test_request_status_takes_the_requester_from_the_run_not_from_the_model(monkeypatch):
+    monkeypatch.delenv("GITOPS_REPO", raising=False)
+    monkeypatch.delenv("GITOPS_TOKEN", raising=False)
+    with as_requester("u1", {"teams": ["payments"]}):
+        assert status_asked("payments")["simulated"] is True
+    with as_requester("u2", {"teams": ["checkout"]}):
+        assert "may not ask for team 'payments'" in status_asked("payments")["error"]
+    assert "no verified identity" in status_asked("payments")["error"]
+
+
 def test_confirmed_write_simulates_without_gitops_credentials(monkeypatch):
     monkeypatch.delenv("GITOPS_REPO", raising=False)
     monkeypatch.delenv("GITOPS_TOKEN", raising=False)
@@ -178,6 +196,7 @@ def test_the_model_cannot_name_the_requester():
     assert not any({"requester", "run_context"} & properties for properties in schemas.values())
     # Agno hides a tool parameter called `team` from the model: the filter needs another name.
     assert schemas["list_instances"] == {"team_name", "kind"}
+    assert schemas["request_status"] == {"team_name", "name", "kind", "environment"}
 
 
 def test_model_comes_from_the_environment(monkeypatch):

@@ -62,13 +62,21 @@ def _requester(run_context: RunContext) -> Requester | None:
 
 
 def _tools(authorization: bool) -> list[Callable[..., str]]:
-    """The domain tools, with the two that act for a team taking the requester from the run, not from the model."""
+    """The domain tools, with the three that act for a team taking the requester from the run, not from the model."""
 
     def list_instances(run_context: RunContext, team_name: str = "", kind: str = "") -> str:
         requester = _requester(run_context)
         if authorization and requester is None:
             return NO_IDENTITY
         return tools.list_instances(team_name, kind, requester=requester)
+
+    def request_status(
+        run_context: RunContext, team_name: str, name: str, kind: str = "", environment: str = ""
+    ) -> str:
+        requester = _requester(run_context)
+        if authorization and requester is None:
+            return NO_IDENTITY
+        return tools.request_status(team_name, name, kind, environment, requester=requester)
 
     def open_gitops_pr(
         run_context: RunContext,
@@ -83,9 +91,11 @@ def _tools(authorization: bool) -> list[Callable[..., str]]:
         return tools.open_gitops_pr(manifests, request, choices, review_points, requester=requester)
 
     list_instances.__doc__ = tools.list_instances.__doc__
+    request_status.__doc__ = tools.request_status.__doc__
     open_gitops_pr.__doc__ = tools.open_gitops_pr.__doc__
-    reads = [t for t in tools.READ_TOOLS if t is not tools.list_instances]
-    return [*reads, list_instances, open_gitops_pr]
+    bound = {tools.list_instances, tools.request_status}
+    reads = [t for t in tools.READ_TOOLS if t not in bound]
+    return [*reads, list_instances, request_status, open_gitops_pr]
 
 
 def create_adap(
