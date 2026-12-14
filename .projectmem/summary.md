@@ -56,20 +56,20 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `evals/adap_real.py`
 - `plugins/.blueprints/new-service.json`
 - `tests/test_agent.py`
+- `tests/test_guard.py`
 - `adap/status.py`
 - `adap/gitops.py`
-- `tests/test_guard.py`
 - `plugins/new-service/SKILL.md`
 - `tests/test_status.py`
 - `AGENTS.md`
 - `tests/test_guides.py`
 - `adap/README.md`
 - `adap/schemas.py`
-- `platform/repositories/README.md`
 - `platform/repositories/create.py`
+- `platform/repositories/README.md`
+- `plugins/.blueprints/workload.json`
 - `README.md`
 - `tests/test_gitops.py`
-- `tests/test_inventory.py`
 
 ## Open questions
 - None logged yet.
