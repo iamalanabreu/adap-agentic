@@ -4,7 +4,7 @@ How to run the whole ADAP flow on one machine, from a chat request to resources 
 Kubernetes API server: AgentOS with Postgres, a real model, a real GitOps repository, the write
 gate, the inventory, the cluster policies and the kro golden paths.
 
-Last run: 2026-12-11, and section 7 on 2026-12-14 (see "Evidence" at the end).
+Last run: 2026-12-11, and sections 7 and 8 on 2026-12-14 (see "Evidence" at the end).
 
 ## What it proves and what it does not
 
@@ -18,7 +18,8 @@ Last run: 2026-12-11, and section 7 on 2026-12-14 (see "Evidence" at the end).
 | Policies block at apply (`ValidatingAdmissionPolicy` + bindings) | Yes, real `kube-apiserver` |
 | Golden path RGDs active in kro and expanded into ASO resources | Yes, real kro controller and ASO CRDs |
 | A `Workload` expanded into its Kubernetes objects; baseline and pinned-image rules deny at apply | Yes, real kro controller and `kube-apiserver`, no kubelet (section 7) |
-| Argo CD sync | **No**: replaced by `kubectl apply -R -f instances/` (Argo CD needs pods; see Limits) |
+| Argo CD sync | **Locally only** (section 8: Argo CD run as processes, a local git repository for GitHub); in sections 2 and 5 it is replaced by `kubectl apply -R -f instances/` (Argo CD needs pods; see Limits) |
+| Follow-up: the stage of a request from the pull request, Argo CD and the live object's conditions | Locally, against Argo CD v3.6.6 as processes (section 8), not a real hub |
 | ASO creating resources in Azure | **No**: needs real Azure credentials, out of scope |
 
 ## Prerequisites
@@ -158,14 +159,14 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 16 of 16 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Expected: 20 of 20 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
 for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
 publishes an API in a gateway the platform shares and must point at the id the catalog gives
 (ADR-0010). One asks for a repository alone and must propose only a `RepositoryRequest` from a
 template it read (ADR-0012). Two run a workload (ADR-0013): one from an image, which must propose only a
 `Workload`, and a new version of one the catalog holds, which must keep every value but the image.
-The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
+Four ask where a request is (ADR-0014): one waiting for review, one with a reviewer's comment that hides an instruction, one that failed and one that belongs to another team. The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 
 ## 5. Cluster: policies and golden paths
@@ -289,11 +290,59 @@ first: deleting the CRD deletes every instance.
 Not proven here: Argo CD syncing `workloads/<environment>/` from the hub, and pods running (no
 kubelet). See debt D21.
 
+## 8. Follow-up of a request (ADR-0014)
+
+Asks where a request is and why it is not ready. The tool only reads: the pull request and the
+commit statuses on the GitOps repository, what the hub's Argo CD did with the merged file, and
+the live object's own conditions. **Not run in a real hub:** everything below was checked locally,
+with Argo CD v3.6.6 run as processes (repo server, application controller and API server) over the
+API server and kro of section 5 (ASO CRDs, no ASO controller, no kubelet) and a local git
+repository in the place of GitHub. Debt D22.
+
+Stages, in the order a request passes through them (computed by `adap/status.py`, never by the
+model):
+
+| Stage | Meaning |
+| --- | --- |
+| `waiting-review`, `changes-requested`, `approved` | an open pull request; the reviews decide which |
+| `closed` | the pull request was closed without a merge |
+| `merged` | merged, and the next layers are not configured or no Application covers the file |
+| `not-synced` | merged, and Argo CD has not applied that commit yet |
+| `sync-failed` | Argo CD refused or failed the sync, with its message; a refused sync it keeps retrying counts |
+| `not-ready` | applied; the resource (or an instance of a golden path) is still being created |
+| `failed` | applied; the resource reports an error, or an ASO `Ready` condition false with severity `Error` |
+| `ready` | the resource reports ready, or the automation created the repository |
+
+How to repeat it, in outline:
+
+1. Argo CD as processes against the API server of section 5, with a local git repository as the
+   GitOps repository and the AppProject and ApplicationSet of
+   [platform/workloads/](../platform/workloads/README.md). Then set up the read-only account of
+   [platform/follow-up/README.md](../platform/follow-up/README.md) and give the agent
+   `ARGOCD_URL` and `ARGOCD_TOKEN`.
+2. With the token: listing and reading Applications answers 200; a sync, a delete and a resource
+   patch answer 403; the live instance read through `GET /api/v1/applications/{name}/resource`
+   carries its `status`; an object outside the Application's tree (the Deployment kro created)
+   answers 400.
+3. Ask for the status of a merged `Workload`. Expected: `not-ready` while its Deployment has no
+   available replicas; patch the Deployment's status by hand (no pod runs) and ask again:
+   `ready`. Push a new commit and ask again: `not-synced` until Argo CD applies it.
+4. Merge by hand a file the project does not allow (a ConfigMap in `workloads/dev/sales/`, or a
+   `Workload` naming `kube-system`). Expected: `sync-failed` with Argo CD's message; with automated
+   sync it is retried, and after 5 attempts the operation is `Failed`.
+5. Ask as another team. Expected: refused before any HTTP call.
+
+Offline check: `pytest -q tests/test_status.py tests/test_argocd_schema.py`.
+
+Real-model run: TBD-BY-CONTROLLER.
+
+Not proven: a real hub with a real GitHub, real ASO conditions from Azure and pods running (debt D22).
+
 ## Limits found
 
 - **kind and k3s do not start in sandboxes** that refuse `oom_score_adj` to nested containers, so
   pods (and Argo CD) cannot run there. The API server, etcd, kro and AgentOS run as plain
-  processes or containers instead.
+  processes or containers instead, and so do Argo CD's own components (section 8).
 - **Network proxies:** a session that only allows git for repository writes needs `GITOPS_TRANSPORT=git`.
 - **Model gateways with a DLP filter** may redact GUID-like strings (resource IDs) before the model
   sees them. The agent then refuses to open the PR with made-up IDs, which is the right behavior.
@@ -375,3 +424,13 @@ kubelet). See debt D21.
   `environment` tag by `adap-required-tags`, and a valid one was created.
 - kro v0.10.0: the 3 RGDs reached `Active`/`Ready`. `StorageAccountRequest/paylogs` from the
   GitOps repository expanded into `ResourceGroup/paylogs-rg` and `StorageAccount/paylogs`.
+- Follow-up of a request (ADR-0014), section 8, all local: Argo CD v3.6.6 as processes over a local
+  API server with kro v0.10.0. kro accepted `readyWhen` and projected conditions on installed
+  RGDs; an instance stayed `IN_PROGRESS` until its Deployment's status was filled by hand, then
+  `ACTIVE`; an ASO `Ready` False with severity `Error` reached the instance's status, and kro never
+  says `FAILED` itself. The AppProject of cycle 3 refused every sync until `Namespace` was added to
+  its cluster whitelist (fixed in `platform/workloads/applicationset.yaml`); `managedNamespaceMetadata`
+  set the `restricted` label; a `Workload` naming `kube-system` was refused. The read-only account
+  read Applications and was refused a sync, a delete and a patch (403). `adap.status.status` gave
+  `not-ready`, then `ready`, then `not-synced` after a new commit, and `sync-failed` for a refused
+  sync (5 retries, then `Failed`). Not run: a real hub, real GitHub, Azure and pods (debt D22).

@@ -28,7 +28,9 @@ same pull request as a `RepositoryRequest`, from a template the agent read, and 
 ADAP ships creates it after the merge ([ADR-0012](docs/adr/0012-repository-request-and-automation.md),
 proposed). A service or worker runs in the cluster as a kro `Workload` in the same pull request,
 with the security baseline fixed in the golden path; a new version is the same file with another
-image ([ADR-0013](docs/adr/0013-workload-golden-path.md), proposed). What was not validated is in
+image ([ADR-0013](docs/adr/0013-workload-golden-path.md), proposed). It says where a request is,
+from the pull request, Argo CD and the resource's own conditions, with one read-only tool and no
+cluster credential ([ADR-0014](docs/adr/0014-request-follow-up.md), proposed). What was not validated is in
 [docs/debt.md](docs/debt.md). Deploying, real credentials and applying anything to a cloud are
 out of scope: if a request needs that, stop and ask.
 
@@ -49,7 +51,7 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `docs/superpowers/specs/` | Designs, each with its status (draft until the owner approves it). |
 | `docs/superpowers/plans/` | Approved implementation plans. |
 | `adap/` | Core: type index (ASO CRDs), output guard, draft GitOps PR and the agent's tools. |
-| `platform/` | Pinned ASO CRD and Kubernetes OpenAPI versions, CEL policies (`ValidatingAdmissionPolicy`) that apply to everything, `repositories/`: the workflow that carries out a merged repository request, and `workloads/`: what the operator installs once per environment cluster so a `Workload` runs there. |
+| `platform/` | Pinned ASO CRD and Kubernetes OpenAPI versions, CEL policies (`ValidatingAdmissionPolicy`) that apply to everything, `repositories/`: the workflow that carries out a merged repository request, `workloads/`: what the operator installs once per environment cluster so a `Workload` runs there, and `follow-up/`: the read-only Argo CD account the agent reads a request's state with. |
 | `contracts/` | Versioned JSON Schemas for the proposal and house standard notes ([ADR-0004](docs/adr/0004-versioned-contracts.md)). |
 | `knowledge/standards/` | House standard notes, one per kind, written only after a reviewed PR. |
 | `knowledge/ecosystem/` | The platform's components by domain and the naming conventions: knowledge, not templates ([ADR-0008](docs/adr/0008-platform-ecosystem-as-knowledge.md)). |
