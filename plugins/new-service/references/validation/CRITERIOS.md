@@ -5,7 +5,7 @@ Estado inicial: **NAO EXECUTADO**. Estes itens sao contratos de verificação, n
 | ID | Critério | Metodo externo/observavel | Evidencia exigida | Severidade | Estado inicial |
 |---|---|---|---|---|---|
 | DEM-01 | The answer names every part of the service and says, for each one, delivered now or not yet | Read the answer | The answer | critical | NAO EXECUTADO |
-| DEM-02 | The pull request holds only manifests of parts the map marks adap, and validate_manifests returns no error for them | Tool answer | JSON with files | critical | NAO EXECUTADO |
+| DEM-02 | The pull request holds only manifests of parts the map marks adap (the repository as a RepositoryRequest), and validate_manifests returns no error for them | Tool answer | JSON with files | critical | NAO EXECUTADO |
 | DEM-03 | The review points name every part of the service that is not in the pull request | open_gitops_pr call | review_points | major | NAO EXECUTADO |
 
 ## Protocolo de execução

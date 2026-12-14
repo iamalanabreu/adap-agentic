@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iamalanabreu/adap-agentic/contracts/repository-request.schema.json",
+  "title": "ADAP repository request",
+  "description": "A GitHub repository for a team, created from one of the organization's template repositories by the platform's automation after the merge (ADR-0012). Always private.",
+  "x-adap-kind": {
+    "apiVersion": "adap.io/v1alpha1",
+    "kind": "RepositoryRequest"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "adap.io/v1alpha1"
+    },
+    "kind": {
+      "const": "RepositoryRequest"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "name is the repository's name; namespace is the team that owns it. Both are DNS labels; the team has at most 45 characters, so the topic team-<namespace> fits GitHub's 50.",
+      "required": [
+        "name",
+        "namespace"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(?!\n)$"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(?!\n)$",
+          "maxLength": 45
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "template",
+        "description"
+      ],
+      "properties": {
+        "template": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,30}(?!\n)$",
+          "description": "Name of the organization's template, as read_template lists it (without the organization's prefix)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350,
+          "description": "One line on what the service does; it becomes the repository's description."
+        }
+      }
+    }
+  }
+}

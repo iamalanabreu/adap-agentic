@@ -29,7 +29,7 @@ class GuardError(ValueError):
 
 def allowed_group(api_version: str) -> bool:
     group = api_version.rpartition("/")[0]
-    return group.endswith(".azure.com") or group == "kro.run"
+    return group.endswith(".azure.com") or group in ("kro.run", "adap.io")
 
 
 def unknown_fields(value: Any, schema: dict[str, Any], path: str = "") -> list[str]:
@@ -87,6 +87,13 @@ def _policy_errors(obj: dict[str, Any], kind: Kind, policies: Iterable[dict[str,
     return errors
 
 
+def _path(api_version: str, kind: str, namespace: str, name: str) -> str:
+    """Where a manifest goes in the GitOps repo. A repository request stays outside what Argo CD applies."""
+    if (api_version.split("/")[0], kind) == ("adap.io", "RepositoryRequest"):
+        return f"requests/repositories/{namespace}/{name}.yaml"
+    return f"instances/{namespace}/{api_version.split('/')[0]}/{kind.lower()}-{name}.yaml"
+
+
 def check(
     manifests: list[dict[str, Any]],
     kinds: dict[tuple[str, str], Kind] | None = None,
@@ -109,13 +116,13 @@ def check(
         name, namespace = str(meta.get("name", "")), str(meta.get("namespace", ""))
         where = f"{where} ({kind_name} {name})"
         if not allowed_group(api_version):
-            errors.append(f"{where}: group {api_version!r} is not allowed (*.azure.com, kro.run)")
+            errors.append(f"{where}: group {api_version!r} is not allowed (*.azure.com, kro.run, adap.io)")
             continue
         kind = kinds.get((api_version, kind_name))
         if kind is None:
             errors.append(f"{where}: unknown type {api_version} {kind_name}; use list_kinds")
             continue
-        if not DNS_LABEL.match(name) or not DNS_LABEL.match(namespace):
+        if not DNS_LABEL.fullmatch(name) or not DNS_LABEL.fullmatch(namespace):
             errors.append(f"{where}: metadata.name and metadata.namespace must be DNS names (lowercase, -)")
             continue
         if set(meta) - {"name", "namespace", "labels", "annotations"} or "status" in obj:
@@ -130,7 +137,7 @@ def check(
         ]
         errors += [f"{where}: unknown field {f}" for f in unknown_fields(body, schema)]
         errors += [f"{where}: {e}" for e in _policy_errors(obj, kind, policies)]
-        path = f"instances/{namespace}/{api_version.split('/')[0]}/{kind_name.lower()}-{name}.yaml"
+        path = _path(api_version, kind_name, namespace, name)
         if path in files:
             errors.append(f"{where}: duplicate manifest")
         files[path] = yaml.safe_dump(obj, sort_keys=False, allow_unicode=True)

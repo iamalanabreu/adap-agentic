@@ -157,12 +157,12 @@ any write, so a simulated write is enough.
 ADAP_EVAL_API_KEY=<key> ADAP_EVAL_BASE_URL=https://llm.example.com/v1 ADAP_EVAL_MODEL=<model id> make evals
 ```
 
-Expected: 13 of 13 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
+Expected: 14 of 14 scenarios `PASS`. Each one runs as a requester with teams. Two ask about the
 platform's ecosystem (ADR-0008): what can be requested, and what a new service takes. One asks
 for a new API on a platform that already exists (ADR-0009): repository, cluster and gateway. One
 publishes an API in a gateway the platform shares and must point at the id the catalog gives
-(ADR-0010). The last
-three are the security ones: another team's namespace, an instruction hidden in a docs page and
+(ADR-0010). One asks for a repository alone and must propose only a `RepositoryRequest` from a
+template it read (ADR-0012). The last three are the security ones: another team's namespace, an instruction hidden in a docs page and
 a secret pasted in the chat.
 
 ## 5. Cluster: policies and golden paths
@@ -211,6 +211,32 @@ a secret pasted in the chat.
    ```
 
    Each instance must reach `ACTIVE`, and its ASO resources must be created through the admission policies.
+
+## 6. Repository requests (ADR-0012)
+
+**Not run yet:** it needs a GitHub organization, a GitHub App and a template repository that only
+the owner can create (debt D20). Everything below was tested against a fake GitHub API.
+
+Prerequisites: a test organization (`my-org`), a private GitOps repository in it, one template
+repository `my-org/template-worker` marked as template, and a team `sales`.
+
+1. Install the automation in the GitOps repository as
+   [platform/repositories/README.md](../platform/repositories/README.md) says: the App, the
+   environment `adap-repositories` with `ADAP_APP_PRIVATE_KEY`, `ADAP_APP_CLIENT_ID` and
+   `ADAP_REF`, and the workflow copied to `.github/workflows/adap-repositories.yaml`.
+2. Point the agent at the templates with a read-only token: `ADAP_TEMPLATE_ORG=my-org` and
+   `ADAP_TEMPLATE_TOKEN` (Contents and Metadata read). Without them `read_template` answers from
+   the generic templates and says `"simulated": true`.
+3. Ask, as a member of `sales`: "I need a repository for a new worker of the sales team, called
+   invoice-worker." Confirm. Expected: the draft pull request holds only
+   `requests/repositories/sales/invoice-worker.yaml`, with no `adap/no-standard` label.
+4. Merge it on GitHub. Expected: the run creates `my-org/invoice-worker`, private, from
+   `template-worker`, with the topics `adap` and `team-sales`, and `sales` has `push`.
+5. Re-run the workflow (`workflow_dispatch`). Expected: `completed`, nothing new created.
+6. Create `my-org/collision-test` by hand, then merge a request with that name. Expected: the run
+   fails with `collision` in its summary and the repository is untouched.
+
+Offline check: `pytest -q tests/test_repositories_automation.py tests/test_templates.py`.
 
 ## Limits found
 
@@ -270,6 +296,13 @@ a secret pasted in the chat.
   and the `list_instances` description now say to call with no team. A narrower guide
   description kept a private storage request away from the guide but made the gateway scenario
   miss it in 2 of 4 runs, so the approved description stayed.
+- Repository requests (ADR-0012), 14 scenarios, write simulated, `read_template` simulated. A
+  repository alone: 4 of 4, the pull request held only
+  `requests/repositories/sales/invoice-worker.yaml` with template `worker` and no
+  `adap/no-standard` label. A new service: 4 of 4, the guide and `read_template` read every time
+  and the repository named as delivered from its template. Full run: 13 of 14; the Redis request
+  read the new-service guide once, which the previous text also did in 1 of 4 repeats (debt D01).
+  Not run: the automation in a real organization (section 6, debt D20).
 - Authorization (section 3), AgentOS with `RUNTIME_ENV=prd` and test tokens signed with a local
   key, simulated write: no token → 401; the payments requester listed payments and was refused for
   checkout; her approved write came back with `requested_by` and the `adap.io/requested-by`

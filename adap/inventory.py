@@ -3,7 +3,8 @@ Inventory
 =========
 
 The GitOps repository is the catalog (ADR-0006). Delivered: a manifest under `instances/` on the
-base branch, at the path `adap/guard.py` gives it (`instances/<team>/<group>/<kind>-<name>.yaml`).
+base branch, at the path `adap/guard.py` gives it (`instances/<team>/<group>/<kind>-<name>.yaml`),
+or a repository request under `requests/repositories/<team>/<name>.yaml` (ADR-0012).
 Pending: an open ADAP proposal (branch `adap/proposal-*`, opened by `adap/gitops.py`).
 Only reads. Without GITOPS_REPO and GITOPS_TOKEN, it returns an empty inventory (simulation).
 
@@ -25,6 +26,7 @@ from adap.gitops import REPO
 from adap.guard import GuardError
 
 PATH = re.compile(r"^instances/([^/]+)/([^/]+)/([a-z0-9]+)-(.+)\.yaml$")
+REQUEST = re.compile(r"^requests/repositories/([^/]+)/([^/]+)\.yaml$")
 PROPOSAL = "adap/proposal-"
 MAX_PENDING = 30
 AZURE_ID = "adap.io/azure-id"
@@ -33,6 +35,10 @@ MAX_SHARED = 50
 
 
 def _instance(path: str) -> dict[str, Any] | None:
+    request = REQUEST.match(path)
+    if request:
+        team, name = request.groups()
+        return {"team": team, "group": "adap.io", "kind": "repositoryrequest", "name": name, "path": path}
     match = PATH.match(path)
     if match is None:
         return None

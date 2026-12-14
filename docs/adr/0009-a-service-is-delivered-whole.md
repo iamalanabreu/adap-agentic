@@ -36,7 +36,8 @@ would fix a request format before any real request has shaped it.
    merges it, an automation owned by the platform team creates the repository from the
    organization's standard. The agent never creates a repository through an API: ADR-0001
    stands, with one write.
-4. **For now this is knowledge only.** The map in `knowledge/ecosystem/` and the agent's prompt
+4. **For now this is knowledge only.** *Replaced by [ADR-0012](0012-repository-request-and-automation.md):
+   the repository is now a request type with its contract, a read-only tool and an automation.* The map in `knowledge/ecosystem/` and the agent's prompt
    say the above. There is no template schema, no request type, no new tool and no automation
    yet. They wait for the first real requests to show what the request has to carry, so that
    the agent's core is not fixed around a guess.

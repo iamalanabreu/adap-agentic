@@ -4,7 +4,8 @@ Schemas of the types ADAP can propose
 
 Single source: the official Azure Service Operator CRDs at a pinned version
 (`platform/crds.lock.json`, checked by sha256), plus the types the kro RGDs in
-`plugins/*/assets/platform/rgd.yaml` create. No hand-written schema per resource.
+`plugins/*/assets/platform/rgd.yaml` create, plus ADAP's own kinds: the contracts in
+`contracts/` that carry `x-adap-kind`. No hand-written schema per resource.
 
 Download the CRDs: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
 """
@@ -103,10 +104,30 @@ def load_rgds(root: Path = ROOT / "plugins") -> dict[tuple[str, str], Kind]:
     return kinds
 
 
+def load_contract_kinds(root: Path = ROOT / "contracts") -> dict[tuple[str, str], Kind]:
+    """ADAP's own kinds: the contracts that carry `x-adap-kind`, carried out by the platform's automation."""
+    kinds: dict[tuple[str, str], Kind] = {}
+    for path in sorted(root.glob("*.schema.json")):
+        contract = json.loads(path.read_text())
+        own = contract.get("x-adap-kind")
+        if not own:
+            continue
+        schema = {k: v for k, v in contract.items() if not k.startswith(("$", "x-"))}
+        kinds[(own["apiVersion"], own["kind"])] = Kind(
+            api_version=own["apiVersion"],
+            kind=own["kind"],
+            plural=own["kind"].lower() + "s",
+            namespaced=True,
+            schema=schema,
+            description=contract.get("description", ""),
+        )
+    return kinds
+
+
 @cache
 def index() -> dict[tuple[str, str], Kind]:
-    """Every known type. Without the downloaded CRDs, only the golden paths (fail closed)."""
-    kinds = load_rgds()
+    """Every known type. Without the downloaded CRDs, only the golden paths and ADAP's own kinds (fail closed)."""
+    kinds = {**load_rgds(), **load_contract_kinds()}
     bundle = bundle_path()
     if not bundle.exists():
         return kinds

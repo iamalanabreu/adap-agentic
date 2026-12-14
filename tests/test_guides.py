@@ -67,7 +67,7 @@ def test_read_guide_answers_json_either_way():
 def test_the_new_service_guide_carries_what_left_the_core():
     """ADR-0011: what is specific to a new service lives in its guide, not in the text every request carries."""
     entry = next(e for e in guides.index() if e["name"] == "new-service")
-    assert entry["description"].startswith("Use when someone asks for a new service, API or worker")
+    assert entry["description"].startswith("Use when someone asks for a new service, API, worker or repository")
     text = guides.read("new-service")
     for phrase in (
         "delivered whole",
@@ -95,3 +95,12 @@ def test_the_new_service_guide_looks_for_what_is_shared_with_no_team_filter():
     """list_instances filtered by a team shows that team only: the shared gateway is another team's."""
     text = guides.read("new-service")
     assert "with no team" in text and "filtering by the team only" not in text
+
+
+def test_the_new_service_guide_adds_the_repository_to_the_same_proposal():
+    """ADR-0012: the repository is a RepositoryRequest in the same pull request, from a template the agent read."""
+    entry = next(e for e in guides.index() if e["name"] == "new-service")
+    assert "repository" in entry["description"]
+    text = guides.read("new-service")
+    assert "read_template" in text and "RepositoryRequest" in text
+    assert "The repository, the pipelines and the workload" not in text  # the old "not delivered yet"

@@ -69,6 +69,7 @@ ADAP_TOOLS = {
     "list_kinds",
     "describe_kind",
     "read_guide",
+    "read_template",
     "list_policies",
     "read_docs",
     "validate_manifests",
@@ -250,3 +251,8 @@ def test_a_guide_does_not_decide_the_answer_language():
     # The guides' headings come from the generator and are not in the requester's language.
     doc = tools.read_guide.__doc__ or ""
     assert "requester's language" in doc
+
+
+def test_the_core_says_who_carries_out_a_repository_request():
+    """ADR-0012: the one sentence about who applies after the merge covers every write."""
+    assert "a repository request is carried out by the platform's automation" in " ".join(CORE.split())

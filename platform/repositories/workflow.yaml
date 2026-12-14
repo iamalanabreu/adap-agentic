@@ -1,0 +1,56 @@
+# ADAP repository requests (ADR-0012). Copy to the GitOps repository as
+# .github/workflows/adap-repositories.yaml; install steps in platform/repositories/README.md.
+# It runs only after a human merged a change under requests/repositories/ into the base branch.
+name: adap-repositories
+on:
+  push:
+    branches: [main] # the GitOps repository's base branch
+    paths:
+      - "requests/repositories/**"
+  workflow_dispatch: # re-runs every request file; repositories ADAP already created are only completed
+permissions:
+  contents: read
+concurrency:
+  group: adap-repositories
+  cancel-in-progress: false
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    environment: adap-repositories # holds the App's key; limited to the base branch
+    steps:
+      - name: ADAP is pinned to a commit
+        env:
+          ADAP_REF: ${{ vars.ADAP_REF }}
+        run: |
+          [[ "$ADAP_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::set the variable ADAP_REF to a full ADAP commit SHA"; exit 1; }
+      - name: GitOps repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: ADAP at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.ADAP_REPOSITORY || 'iamalanabreu/adap-agentic' }}
+          ref: ${{ vars.ADAP_REF }}
+          path: .adap
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --require-hashes -r .adap/platform/repositories/requirements.txt
+      - name: Token of the organization's GitHub App
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.ADAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ADAP_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+      - name: Carry out the repository requests
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          ADAP_TEMPLATE_PREFIX: ${{ vars.ADAP_TEMPLATE_PREFIX }}
+          ADAP_TEAM_PREFIX: ${{ vars.ADAP_TEAM_PREFIX }}
+        run: python .adap/platform/repositories/create.py "$BEFORE" "$AFTER"
