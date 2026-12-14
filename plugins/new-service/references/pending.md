@@ -2,7 +2,7 @@
 
 ## Informacoes pendentes
 
-- The workload as a kro golden path (the next cycle)
+- The workload's own Azure identity, ingress and autoscaling (docs/debt.md D21)
 - The values of the new repository's GitHub environment for the CD pipeline's identity
 - Follow-up of a request after the pull request is opened
 
