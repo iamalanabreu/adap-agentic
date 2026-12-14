@@ -1,17 +1,17 @@
 # Graph Report - adap-agentic  (2026-12-14)
 
 ## Corpus Check
-- 272 files · ~150,278 words
+- 272 files · ~150,324 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 8, .toml 1, .jsonl 1)
 
 ## Summary
-- 2957 nodes · 4896 edges · 227 communities (197 shown, 30 thin omitted)
+- 2957 nodes · 4897 edges · 220 communities (190 shown, 30 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 270 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2c8f5789`
+- Built from commit: `d3c30207`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -176,7 +176,7 @@
 - guard.py
 - worker
 - ecosystem.py
-- workflow.yaml
+- with
 - labels
 - architect.py
 - validate_manifests
@@ -199,7 +199,7 @@
 - list_components
 - file_content
 - re
-- with
+- platform/workloads/
 - spec
 - Set Up the Platform
 - Tasks (vertical slices)
@@ -222,17 +222,10 @@
 - 0009-full-eval-13-14-on-the-repository-branch-the-red.md
 - 0010-workload-evals-3-4-each-run-app-from-image-read.md
 - ADR-0011: one agent delivers every part, with a short core and a guide per capability
-- spec
 - env
 - concurrency
-- ApplicationSet workloads-dev
 - tags
-- steps
-- env
-- AppProject workloads
-- spec
 - argocd_fake
-- syncPolicy
 - Any
 - Task 1: The map says whether ADAP delivers it today
 - ADR-0012: a repository is a request in the GitOps repository, carried out after the merge
@@ -265,7 +258,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (227 total, 30 thin omitted)
+## Communities (220 total, 30 thin omitted)
 
 ### Community 0 - "validate_manifests"
 Cohesion: 0.21
@@ -396,8 +389,8 @@ Cohesion: 0.50
 Nodes (4): name, runs-on, timeout-minutes, commit-identity
 
 ### Community 41 - "spec"
-Cohesion: 0.20
-Nodes (10): spec, name, namespace, server, group, kind, description, destinations (+2 more)
+Cohesion: 0.05
+Nodes (46): apiVersion, kind, metadata, spec, apiVersion, kind, metadata, spec (+38 more)
 
 ### Community 44 - "resourceRules"
 Cohesion: 0.11
@@ -823,9 +816,9 @@ Nodes (3): What a new repository gets, What the team fills in, worker
 Cohesion: 0.23
 Nodes (7): _files(), find(), ids(), load(), _load(), _newest(), overview()
 
-### Community 166 - "workflow.yaml"
-Cohesion: 0.15
-Nodes (12): concurrency, cancel-in-progress, group, name, on, push, workflow_dispatch, permissions (+4 more)
+### Community 166 - "with"
+Cohesion: 0.05
+Nodes (39): concurrency, cancel-in-progress, group, environment, runs-on, steps, ADAP_REF, ADAP_TEAM_PREFIX (+31 more)
 
 ### Community 167 - "labels"
 Cohesion: 0.22
@@ -915,9 +908,9 @@ Nodes (4): bullets(), create_folder(), file_content(), TestFolderScaffold
 Cohesion: 0.48
 Nodes (3): audit_svg(), local_target(), main()
 
-### Community 189 - "with"
-Cohesion: 0.20
-Nodes (10): with, client-id, fetch-depth, owner, path, persist-credentials, private-key, python-version (+2 more)
+### Community 189 - "platform/workloads/"
+Cohesion: 0.33
+Nodes (5): Install (once per environment cluster), platform/workloads/, Rollback, Validate, Where a workload lives
 
 ### Community 190 - "spec"
 Cohesion: 0.25
@@ -932,8 +925,8 @@ Cohesion: 0.15
 Nodes (10): - [ ] S1: Same template prefix on both sides, - [ ] S3: `read_template` says when its answer is partial, - [ ] S5: Install with hashes, - [ ] S6: Records, Tasks (vertical slices), test_the_automation_installs_only_pinned_packages_the_platform_also_pins(), handler(), test_a_template_without_readme_warns() (+2 more)
 
 ### Community 193 - "platform/README.md"
-Cohesion: 0.18
-Nodes (7): platform/, Install (once per environment cluster), platform/workloads/, Rollback, Validate, Where a workload lives, scripts/
+Cohesion: 0.22
+Nodes (6): Install (once, in the hub), platform/follow-up/, Rollback, Validate, platform/, scripts/
 
 ### Community 194 - "README.md"
 Cohesion: 0.29
@@ -999,10 +992,6 @@ Nodes (4): uv, agno-docs, context7, projectmem
 Cohesion: 0.33
 Nodes (6): ADR-0011: one agent delivers every part, with a short core and a guide per capability, Alternatives, Consequences, Context, Decision, What this replaces
 
-### Community 212 - "spec"
-Cohesion: 0.20
-Nodes (10): name, namespace, path, repoURL, targetRevision, destination, project, source (+2 more)
-
 ### Community 213 - "env"
 Cohesion: 0.33
 Nodes (6): GITHUB_TOKEN, PR_BASE, PR_HEAD, PUSH_BEFORE, PUSH_SHA, env
@@ -1011,37 +1000,13 @@ Nodes (6): GITHUB_TOKEN, PR_BASE, PR_HEAD, PUSH_BEFORE, PUSH_SHA, env
 Cohesion: 0.67
 Nodes (3): concurrency, cancel-in-progress, group
 
-### Community 215 - "ApplicationSet workloads-dev"
-Cohesion: 0.22
-Nodes (7): Install (once, in the hub), platform/follow-up/, Rollback, Validate, apiVersion, kind, ApplicationSet workloads-dev
-
 ### Community 216 - "tags"
 Cohesion: 0.50
 Nodes (4): tags, environment, managed-by, team
 
-### Community 217 - "steps"
-Cohesion: 0.22
-Nodes (9): environment, runs-on, steps, jobs, create, id, name, run (+1 more)
-
-### Community 218 - "env"
-Cohesion: 0.25
-Nodes (8): ADAP_REF, ADAP_TEAM_PREFIX, ADAP_TEMPLATE_PREFIX, AFTER, BEFORE, GH_TOKEN, STATUS_TOKEN, env
-
-### Community 219 - "AppProject workloads"
-Cohesion: 0.29
-Nodes (8): metadata, apiVersion, kind, metadata, AppProject workloads, name, namespace, metadata
-
-### Community 220 - "spec"
-Cohesion: 0.25
-Nodes (8): spec, git, directories, repoURL, revision, generators, goTemplate, goTemplateOptions
-
 ### Community 221 - "argocd_fake"
 Cohesion: 0.29
 Nodes (6): argocd_fake(), github_fake(), handler(), test_only_a_merged_request_other_than_a_repository_request_calls_argocd(), test_refuses_a_malformed_repo(), test_without_credentials_it_simulates_and_calls_nothing()
-
-### Community 222 - "syncPolicy"
-Cohesion: 0.29
-Nodes (7): prune, selfHeal, labels, syncPolicy, automated, managedNamespaceMetadata, syncOptions
 
 ### Community 223 - "Any"
 Cohesion: 0.48
@@ -1063,17 +1028,17 @@ Nodes (5): ADR-0012: a repository is a request in the GitOps repository, carried
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `read_template()` connect `read_template` to `tools.py`, `ADR-0012: a repository is a request in the GitOps repository, carried out after the merge`, `Tasks (vertical slices)`, `validate_manifests`, `ADAP: entry point for coding agents`, `test_templates.py`, `templates.py`, `Runbook: ADAP end to end`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `GuardError` connect `GuardError` to `tools.py`, `test_inventory.py`, `guard.py`, `test_contracts.py`, `instances`, `test_guard.py`, `test_status.py`, `GuardError`, `File Structure`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `propose()` (e.g. with `Evidence (2026-12-11)` and `Reused code`) actually correct?**
   _`propose()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `uv`, `AgentOS` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aws.py` be split into smaller, more focused modules?**
   _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
-- **Why does `GuardError` connect `GuardError` to `tools.py`, `test_inventory.py`, `guard.py`, `test_contracts.py`, `instances`, `test_guard.py`, `test_status.py`, `GuardError`, `File Structure`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `render_motion_gif.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._
 - **Should `agentos-api` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
+- **Should `agent-folder-architect/scripts/safe_files.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.09062980030721966 - nodes in this community are weakly interconnected._
