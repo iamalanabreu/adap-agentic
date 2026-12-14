@@ -66,7 +66,7 @@
     },
     {
       "action": "For a new version, read the current instance with list_instances and propose the same file with the new image and every other value unchanged",
-      "evidence": "list_instances answer with the workload's path"
+      "evidence": "list_instances answer with the workload's current spec"
     },
     {
       "action": "Build the kro Workload instance (metadata.namespace = spec.team) and run validate_manifests until it passes",

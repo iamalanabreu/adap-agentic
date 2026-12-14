@@ -41,7 +41,7 @@ Golden path for a workload: the agent proposes a kro `Workload` instance (kro.ru
 1. **Executar:** Understand the request and fill in the inputs; ask only for what is missing, and always for the image if it was not given
    - **Comprovar por:** Values confirmed with the requester in the conversation
 2. **Executar:** For a new version, read the current instance with list_instances and propose the same file with the new image and every other value unchanged
-   - **Comprovar por:** list_instances answer with the workload's path
+   - **Comprovar por:** list_instances answer with the workload's current spec
 3. **Executar:** Build the kro Workload instance (metadata.namespace = spec.team) and run validate_manifests until it passes
    - **Comprovar por:** validate_manifests answer with files
 4. **Executar:** With explicit confirmation, run open_gitops_pr with a justification

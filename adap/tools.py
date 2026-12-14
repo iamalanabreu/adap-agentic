@@ -183,6 +183,7 @@ def list_instances(team_name: str = "", kind: str = "", requester: Requester | N
     An instance with "shared": true is shared with every requester: do not propose it again. When a manifest
     you propose has to point at it, use its "azure_id"; ask the requester for an Azure resource id only when
     it is not there. A team filter shows that team only: call with no team to see what is shared.
+    A workload comes with its current "spec": for a new version, propose it again with only the image changed.
 
     Args:
         team_name: the team (metadata.namespace); empty for every team the requester may see and for
