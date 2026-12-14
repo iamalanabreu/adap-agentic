@@ -536,3 +536,25 @@ def test_every_optional_workload_field_has_a_default():
     a worker without config stayed IN_PROGRESS in a real kro v0.10.0 (docs/e2e.md section 7)."""
     fields = yaml.safe_load(WORKLOAD_RGD.read_text())["spec"]["schema"]["spec"]
     assert all("required=true" in str(v) or "default=" in str(v) for v in fields.values()), fields
+
+
+RGDS = sorted((schemas.ROOT / "plugins").glob("*/assets/platform/rgd.yaml"))
+
+
+def _slug(path: Path) -> str:
+    return path.parent.parent.parent.name
+
+
+@pytest.mark.parametrize("path", RGDS, ids=_slug)
+def test_every_resource_that_reports_readiness_waits_for_it(path):
+    for resource in yaml.safe_load(path.read_text())["spec"]["resources"]:
+        template = resource["template"]
+        reports = template["apiVersion"].split("/")[0].endswith(".azure.com") or template["kind"] == "Deployment"
+        assert bool(resource.get("readyWhen")) == reports, resource["id"]
+
+
+@pytest.mark.parametrize("path", [p for p in RGDS if _slug(p) != "workload"], ids=_slug)
+def test_an_azure_golden_path_carries_the_conditions_of_what_it_creates(path):
+    rgd = yaml.safe_load(path.read_text())["spec"]
+    azure = [r["id"] for r in rgd["resources"]]
+    assert rgd["schema"]["status"] == {i: f"${{{i}.status.conditions}}" for i in azure}

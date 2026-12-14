@@ -9,7 +9,7 @@ description: "Use when a team asks to run a service or a worker in an environmen
 
 ## Propósito
 
-Golden path for a workload: the agent proposes a kro `Workload` instance (kro.run/v1alpha1) and the RGD, installed in each environment cluster, creates the ServiceAccount, ConfigMap, Deployment and (with a port) Service with the security baseline already fixed.
+Golden path for a workload: the agent proposes a kro `Workload` instance (kro.run/v1alpha1) and the RGD, installed in each environment cluster, creates the ServiceAccount, ConfigMap, Deployment and (with a port) Service with the security baseline already fixed. The instance becomes `ACTIVE` only when what it creates is ready.
 
 ## Contexto e fonte de verdade
 

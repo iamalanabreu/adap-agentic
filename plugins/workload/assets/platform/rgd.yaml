@@ -61,6 +61,8 @@ spec:
           port: 80
           targetPort: ${schema.spec.port}
   - id: serviceDeployment
+    readyWhen:
+    - '${serviceDeployment.status.availableReplicas == serviceDeployment.spec.replicas}'
     includeWhen:
     - ${schema.spec.port > 0}
     template:
@@ -129,6 +131,8 @@ spec:
                   drop:
                   - ALL
   - id: workerDeployment
+    readyWhen:
+    - '${workerDeployment.status.availableReplicas == workerDeployment.spec.replicas}'
     includeWhen:
     - ${schema.spec.port == 0}
     template:
