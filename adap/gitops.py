@@ -79,7 +79,7 @@ def _check(
     if any(m["metadata"]["namespace"] != request["team"] for m in manifests):
         raise GuardError("every manifest's metadata.namespace must be the request's team")
     for m in manifests:
-        spec = m.get("spec") if isinstance(m.get("spec"), dict) else {}
+        spec: dict[str, Any] = m["spec"] if isinstance(m.get("spec"), dict) else {}
         if (
             m["apiVersion"].startswith("kro.run/")
             and "environment" in spec
