@@ -506,6 +506,13 @@ def test_an_error_condition_is_a_failed_sync():
     assert found["stage"] == "sync-failed" and found["delivery"]["message"] == "rpc error: path does not exist"
 
 
+def test_a_past_successful_sync_does_not_hide_a_current_error():
+    APPLICATIONS[0]["status"]["conditions"] = [{"type": "ComparisonError", "message": "rpc error: path does not exist"}]
+    found = delivered()
+    assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Succeeded"
+    assert found["delivery"]["message"] == "rpc error: path does not exist"
+
+
 @pytest.mark.parametrize("answer", [httpx.Response(401), httpx.Response(503), httpx.ConnectTimeout("t")])
 def test_argocd_down_still_answers_the_proposal(answer):
     found = delivered(answer=answer)

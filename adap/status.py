@@ -191,7 +191,10 @@ def _delivery(
         )
     operation = state.get("operationState") or {}
     errors = [c for c in state.get("conditions") or [] if str(c.get("type") or "").endswith("Error")]
-    message = operation.get("message") or next((c.get("message") for c in errors if c.get("message")), None)
+    # A failed operation explains itself; otherwise a current error condition beats a past operation's message.
+    message = next((c.get("message") for c in errors if c.get("message")), None)
+    if operation.get("phase") in FAILED_OPERATIONS or not message:
+        message = operation.get("message") or message
     return {
         "application": (app.get("metadata") or {}).get("name"),
         "project": (app.get("spec") or {}).get("project"),
