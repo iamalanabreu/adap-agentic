@@ -112,3 +112,11 @@ def test_the_new_service_guide_delivers_the_workload_as_the_golden_path():
     assert "Workload" in text and "describe_kind" in text and "spec.image" in text
     assert "are not delivered yet" not in text  # the old "the workload's Kubernetes objects are not delivered yet"
     assert "The workload as a kro golden path (the next cycle)" not in text
+
+
+def test_running_a_published_image_is_a_workload_alone_and_a_new_version_says_how_to_cite_what_it_kept():
+    """In an eval, "run orders-api from <image>" came back once as a whole new service, repository included."""
+    assert "already published" in guides.read("new-service") and "propose only its Workload" in guides.read(
+        "new-service"
+    )
+    assert 'source "house standard"' in guides.read("workload")

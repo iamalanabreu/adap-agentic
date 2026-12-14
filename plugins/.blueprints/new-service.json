@@ -95,6 +95,11 @@
       "otherwise": "Deliver the whole service, part by part."
     },
     {
+      "when": "The requester names an image of the service that is already published (a registry path with a tag or a digest) and asks to run it",
+      "then": "The service already has its repository and pipelines: follow the workload guide and propose only its Workload, adding nothing the requester did not ask for.",
+      "otherwise": "Deliver the whole service, part by part."
+    },
+    {
       "when": "The service is new and no image of it is published yet (its repository and CD pipeline come with this pull request)",
       "then": "Leave the Workload out of this pull request, name it in the review points, and tell the requester to ask for it with the first image's version once the CD pipeline has published one.",
       "otherwise": "Add the Workload with the image the requester gives."

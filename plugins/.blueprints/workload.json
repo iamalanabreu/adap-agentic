@@ -65,7 +65,7 @@
       "evidence": "Values confirmed with the requester in the conversation"
     },
     {
-      "action": "For a new version, read the current instance with list_instances and propose the same file with the new image and every other value unchanged",
+      "action": "For a new version, read the current instance with list_instances and propose the same file with the new image and every other value unchanged; cite the kept values as one choice with source \"house standard\" (this golden path), and the image as what the requester asked",
       "evidence": "list_instances answer with the workload's current spec"
     },
     {
