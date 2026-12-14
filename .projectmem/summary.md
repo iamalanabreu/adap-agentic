@@ -38,7 +38,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(platform): install files for workloads and ADR-0013 (proposed) [tests/test_workloads_install.py]
 - gotcha: kro v0.10.0 cannot resolve ${schema.spec.x} when the instance omits an optional field with no default (instance stays IN_PROGRESS, 'no such key'). Give every optional RGD field a default, e.g. map[string]string | default={}. [plugins/workload/assets/platform/rgd.yaml]
 - New feature: feat(ecosystem): services and workers are delivered as a kro Workload [tests/test_ecosystem.py]
 - New feature: feat(plugins): a new service's workload is a Workload in the same pull request [tests/test_guides.py]
@@ -48,6 +47,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Merge: Merge remote-tracking branch 'origin/main' into claude/request-follow-up
 - New feature: feat(status): where a request's pull request is [adap/inventory.py]
 - New feature: feat(repositories): the automation records each request's outcome [adap/status.py]
+- New feature: feat(status): what Argo CD did with a merged request [adap/inventory.py]
 
 ## Key files
 - `adap/tools.py`
@@ -61,14 +61,14 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `plugins/new-service/SKILL.md`
 - `AGENTS.md`
 - `tests/test_guides.py`
+- `adap/schemas.py`
 - `platform/repositories/README.md`
 - `platform/repositories/create.py`
-- `README.md`
 - `adap/README.md`
+- `README.md`
 - `tests/test_gitops.py`
 - `tests/test_inventory.py`
 - `knowledge/ecosystem/application.yaml`
-- `adap/schemas.py`
 - `tests/test_repositories_automation.py`
 
 ## Open questions
