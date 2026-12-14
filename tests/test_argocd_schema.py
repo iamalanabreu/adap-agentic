@@ -28,6 +28,7 @@ def test_the_fake_application_only_uses_fields_the_pinned_api_has():
     assert set(APPLICATION["status"]) <= fields("v1alpha1ApplicationStatus")
     assert set(APPLICATION["status"]["sync"]) <= fields("v1alpha1SyncStatus")
     assert set(APPLICATION["status"]["operationState"]) <= fields("v1alpha1OperationState")
+    assert "retryCount" in fields("v1alpha1OperationState")  # read for a sync Argo CD keeps retrying
     assert all(set(r) <= fields("applicationv1alpha1ResourceStatus") for r in APPLICATION["status"]["resources"])
 
 

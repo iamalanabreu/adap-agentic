@@ -469,6 +469,7 @@ def test_the_application_with_the_longest_path_covers_the_file():
         "operation": "Succeeded",
         "message": "successfully synced (all tasks run)",
         "error_conditions": [],
+        "retries": 0,
     }
 
 
@@ -516,6 +517,37 @@ def test_a_failed_sync_carries_its_message_cut():
     assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Failed"
     assert found["delivery"]["message"] == "x" * status.MAX_TEXT
     assert found["readiness"] == NOT_REACHED
+
+
+def test_a_sync_argo_cd_keeps_retrying_is_failed_with_its_message():
+    refused = (
+        "one or more synchronization tasks are not valid: resource :ConfigMap is not permitted in project workloads"
+    )
+    APPLICATIONS[0]["status"]["operationState"] = {
+        "phase": "Running",
+        "retryCount": 3,
+        "message": f"{refused}. Retrying attempt #3 at 2026-12-14T10:00:00Z.",
+    }
+    found = delivered()
+    assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Running"
+    assert found["delivery"]["retries"] == 3
+    assert found["delivery"]["message"] == f"{refused}. Retrying attempt #3 at 2026-12-14T10:00:00Z."
+    assert found["readiness"] == NOT_REACHED
+
+
+def test_a_running_sync_with_no_retry_is_not_failed():
+    APPLICATIONS[0]["status"]["operationState"] = {"phase": "Running"}
+    APPLICATIONS[0]["status"]["resources"] = []
+    found = delivered()
+    assert found["stage"] == "not-synced" and found["delivery"]["retries"] == 0
+
+
+@pytest.mark.parametrize("count", ["3", True, 1.5])
+def test_a_retry_count_of_another_type_is_a_delivery_error(count):
+    APPLICATIONS[0]["status"]["operationState"] = {"phase": "Running", "retryCount": count}
+    found = delivered()
+    assert found["stage"] == "merged" and set(found["delivery"]) == {"error"}
+    assert found["proposal"]["commit"] == "abc123" and found["proposal"]["pr"] == 31
 
 
 def test_an_error_condition_is_a_failed_sync():

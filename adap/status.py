@@ -67,7 +67,9 @@ def _stage(
     if state == "merged" and automation:
         return {"success": "ready", "failure": "failed", "error": "failed"}.get(automation["state"], "merged")
     if state == "merged" and delivery and delivery.get("application"):
-        if delivery["operation"] in FAILED_OPERATIONS or delivery["error_conditions"]:
+        # With automated sync Argo CD retries a refused sync (`Running`, retries above zero) instead of failing it.
+        retrying = delivery["operation"] == "Running" and delivery["retries"] > 0
+        if delivery["operation"] in FAILED_OPERATIONS or retrying or delivery["error_conditions"]:
             return "sync-failed"
         if not delivery["applied_merge"] or delivery["resource_sync"] != "Synced":
             return "not-synced"
@@ -206,10 +208,15 @@ def _delivery(
             (r for r in state.get("resources") or [] if all((r.get(k) or "") == identity[k] for k in keys)), None
         )
     operation = state.get("operationState") or {}
+    retries = operation.get("retryCount", 0)
+    if not isinstance(retries, int) or isinstance(retries, bool):
+        raise TypeError(f"expected a retry count, got {type(retries).__name__}")
     errors = [c for c in state.get("conditions") or [] if str(c.get("type") or "").endswith("Error")]
-    # A failed operation explains itself; otherwise a current error condition beats a past operation's message.
+    # A failed or retrying operation explains itself; otherwise a current error condition beats a past
+    # operation's message.
     message = next((_text(c.get("message")) for c in errors if c.get("message")), None)
-    if operation.get("phase") in FAILED_OPERATIONS or not message:
+    phase = operation.get("phase")
+    if phase in FAILED_OPERATIONS or (phase == "Running" and retries > 0) or not message:
         message = _text(operation.get("message")) or message
     return {
         "application": (app.get("metadata") or {}).get("name"),
@@ -218,9 +225,10 @@ def _delivery(
         "revision": revision,
         "applied_merge": applied,
         "resource_sync": resource.get("status") if resource else None,
-        "operation": operation.get("phase"),
+        "operation": phase,
         "message": message,
         "error_conditions": [str(c["type"]) for c in errors],
+        "retries": retries,
     }
 
 

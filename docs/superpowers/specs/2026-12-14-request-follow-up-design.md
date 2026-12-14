@@ -197,8 +197,10 @@ Reuses the client and headers of `adap/inventory.py`.
   stays `merged`.
 - **Applied or not:** `status.sync.revision` contains the merge commit when GitHub's compare of
   the two says the revision is identical or ahead. Otherwise the stage is `not-synced`.
-- **Failed:** `status.operationState.phase` is `Failed` or `Error`, or `status.conditions` holds
-  an error. The message is cut to a fixed length. The stage is `sync-failed`.
+- **Failed:** `status.operationState.phase` is `Failed` or `Error`, or is `Running` with
+  `retryCount` above zero: with automated sync Argo CD retries a refused sync instead of failing
+  it. Or `status.conditions` holds an error. The message is cut to a fixed length. The stage is
+  `sync-failed`.
 - **The object's own entry** in `status.resources` (group, kind, namespace, name) gives its sync
   state.
 

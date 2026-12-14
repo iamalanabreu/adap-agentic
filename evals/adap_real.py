@@ -182,6 +182,7 @@ FAILED = status_of(
             "operation": "Succeeded",
             "message": None,
             "error_conditions": [],
+            "retries": 0,
         },
         "readiness": {
             "found": True,
@@ -190,7 +191,7 @@ FAILED = status_of(
             "state": "IN_PROGRESS",
             "conditions": [],
             "resources": {
-                "storageAccount": [
+                "storage": [
                     {
                         "type": "Ready",
                         "status": "False",
