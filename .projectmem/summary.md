@@ -38,7 +38,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(guard): a workload goes to workloads/<environment>/<team>/, for its own team and environment [adap/gitops.py]
 - New feature: feat(inventory): the catalog lists a team's workloads per environment [adap/inventory.py]
 - New feature: feat(platform): install files for workloads and ADR-0013 (proposed) [tests/test_workloads_install.py]
 - gotcha: kro v0.10.0 cannot resolve ${schema.spec.x} when the instance omits an optional field with no default (instance stays IN_PROGRESS, 'no such key'). Give every optional RGD field a default, e.g. map[string]string | default={}. [plugins/workload/assets/platform/rgd.yaml]
@@ -48,12 +47,13 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - gotcha: kro v0.10.0 refuses to update an installed RGD's CRD when a field gains minimum/maximum ("breaking changes detected") and keeps the CRD when the RGD is deleted; tightening a golden path field later needs a planned migration (delete instances, RGD and CRD). [plugins/workload/assets/platform/rgd.yaml]
 - gotcha: the eval model gateway keeps memory across requests: identical scenario names repeated in one session made the model claim an earlier draft PR existed and invent a PR URL. Vary names (uuid) when repeating a scenario to measure ADAP alone. [evals/adap_real.py]
 - Merge: Merge remote-tracking branch 'origin/main' into claude/request-follow-up
+- New feature: feat(status): where a request's pull request is [adap/inventory.py]
 
 ## Key files
 - `adap/tools.py`
 - `agents/adap/instructions.md`
-- `plugins/.blueprints/new-service.json`
 - `adap/inventory.py`
+- `plugins/.blueprints/new-service.json`
 - `evals/adap_real.py`
 - `tests/test_agent.py`
 - `adap/gitops.py`
