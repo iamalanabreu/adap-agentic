@@ -19,8 +19,7 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - [DONE] #0001 E2E: duplicate not detected; model called list_instances(kind='StorageAccount') but golden path kind is StorageAccountRequest, exact filter missed PR #2 [adap/inventory.py] (fixed)
 
 ## Decisions
-- ...5 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
-- English everywhere in the repo (code, tool names, docs, commits); the agent answers each requester in their language [AGENTS.md]
+- ...6 earlier decisions not shown (`pjm search`, or `search_events(query)` via MCP)
 - Agent memory under contract: besides the 6 ADAP tools the model only gets update_profile and update_user_memory (the requester's own memory); memory is a hint, never authorization; no secrets. Pinned by tests/test_agent.py [agents/adap/instructions.md]
 - ADR-0006 (proposed): the GitOps repo is the catalog. Delivered = instances/<team>/<group>/<kind>-<name>.yaml on GITOPS_BASE; pending = open adap/proposal-* PRs. Read-only tool list_instances (adap/inventory.py, GET only); agent checks it before proposing. No ownership labels until ADR-0007... [docs/adr/0006-gitops-repo-is-the-catalog.md]
 - GitOps write has two transports: api (default, GITHUB git data API) and git (GITOPS_TRANSPORT=git, git push with machine credentials, PR still opened over the API as draft). Guard and contract run before either. [adap/gitops.py]
@@ -35,40 +34,41 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - ADR-0011 accepted by the owner (2026-12-13), merged in PR #20: one agent delivers every part, short core plus a guide per capability read with read_guide; map says adap/not-yet/never. Next: cycle 2, repository and pipeline. [docs/adr/0011-one-agent-delivers-every-part.md]
 - ADR-0012 (proposed): a repository is ADAP's own kind adap.io/v1alpha1 RepositoryRequest in the same draft PR (requests/repositories/<team>/), template chosen with read-only read_template, created private after the merge by platform/repositories workflow with a GitHub App. [platform/repositories/]
 - Repository automation: an existing repo is ADAP's only with topics adap+team-<ns> AND template_repository == <org>/<prefix><template>; else collision, no write. Install uses --require-hashes. A before commit missing from the clone re-reads every request. [platform/repositories/create.py]
+- Cycle 3 (ADR-0013, proposed): workload = kro Workload golden path; kro runs in each environment cluster, guard writes workloads/<env>/<team>/<name>.yaml, hub ApplicationSet per env; k8s namespace = team; workload Azure identity is debt; baseline enforced by RGD and by-characteristic cluster rules. [plugins/workload/]
 
 ## Notes
-- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
-- New feature: feat(plugins): new-service capability guide [tests/test_guard.py]
-- New feature: feat(agent): short core, with the guides listed at composition [adap/tools.py]
-- Merge: Merge pull request #20 from iamalanabreu/claude/adr-0011-one-agent-capability-guides
-- New feature: feat(guard): a repository request is one of ADAP's own kinds [adap/guard.py]
-- New feature: feat(gitops): a pull request can carry a repository request [adap/gitops.py]
-- New feature: feat(inventory): the catalog lists repository requests [adap/inventory.py]
-- New feature: feat(tools): read the organization's template repositories [adap/templates.py]
-- New feature: feat(platform): the automation that creates a requested repository [platform/repositories/create.py]
 - New feature: feat(agent): a new service brings its repository in the same proposal [adap/tools.py]
+- New feature: feat(schemas): pin the Kubernetes OpenAPI the workload golden path is checked against [adap/schemas.py]
+- New feature: feat(policies): a workload baseline for every pod template and a pinned image [adap/bindings.py]
+- New feature: feat(plugins): the workload golden path, a kro Workload with a fixed security baseline [adap/schemas.py]
+- New feature: feat(guard): a workload goes to workloads/<environment>/<team>/, for its own team and environment [adap/gitops.py]
+- New feature: feat(inventory): the catalog lists a team's workloads per environment [adap/inventory.py]
+- New feature: feat(platform): install files for workloads and ADR-0013 (proposed) [tests/test_workloads_install.py]
+- gotcha: kro v0.10.0 cannot resolve ${schema.spec.x} when the instance omits an optional field with no default (instance stays IN_PROGRESS, 'no such key'). Give every optional RGD field a default, e.g. map[string]string | default={}. [plugins/workload/assets/platform/rgd.yaml]
+- New feature: feat(ecosystem): services and workers are delivered as a kro Workload [tests/test_ecosystem.py]
+- New feature: feat(plugins): a new service's workload is a Workload in the same pull request [tests/test_guides.py]
 
 ## Key files
 - `adap/tools.py`
 - `agents/adap/instructions.md`
 - `adap/inventory.py`
-- `evals/adap_real.py`
 - `plugins/.blueprints/new-service.json`
+- `evals/adap_real.py`
 - `tests/test_agent.py`
-- `AGENTS.md`
 - `adap/gitops.py`
+- `tests/test_guard.py`
+- `AGENTS.md`
 - `adap/README.md`
 - `README.md`
-- `platform/repositories/README.md`
-- `platform/repositories/create.py`
 - `tests/test_gitops.py`
-- `contracts/proposal.schema.json`
 - `knowledge/ecosystem/application.yaml`
 - `tests/test_guides.py`
-- `tests/test_guard.py`
 - `plugins/new-service/SKILL.md`
-- `tests/test_repositories_automation.py`
-- `docs/context/adap/context.json`
+- `platform/repositories/README.md`
+- `platform/repositories/create.py`
+- `tests/test_inventory.py`
+- `contracts/proposal.schema.json`
+- `adap/schemas.py`
 
 ## Open questions
 - None logged yet.
