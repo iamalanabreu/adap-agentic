@@ -20,16 +20,19 @@ merged file is the only input.
    `requests/repositories/<metadata.namespace>/<metadata.name>.yaml`.
 2. Checks that `<org>/<ADAP_TEMPLATE_PREFIX><spec.template>` exists and is a template repository.
 3. Checks that the team `<ADAP_TEAM_PREFIX><metadata.namespace>` exists in the organization.
-4. If `<org>/<metadata.name>` exists with the topics `adap` and `team-<namespace>`, ADAP created it:
-   it only gives the team access again. Any other existing repository is a collision: the run
-   fails and changes nothing.
+4. If `<org>/<metadata.name>` exists with the topics `adap` and `team-<namespace>` **and** was
+   generated from the requested template, ADAP created it: it only gives the team access again.
+   Topics alone prove nothing, since any admin of a repository can set them. Any other existing
+   repository is a collision: the run fails and changes nothing.
 5. Otherwise it creates the repository from the template, **private**, sets the topics `adap` and
    `team-<namespace>`, then gives the team `push`.
 
 The organization is the GitOps repository's owner. A failed request fails the run, with a table in
 the run summary saying which file and which repository to look at. A deleted request file
 changes nothing. A renamed file is read as a new one: a plain move fails on its path, and a file
-with a new name asks for a new repository; the old one is never renamed or deleted.
+with a new name asks for a new repository; the old one is never renamed or deleted. When the
+push's previous commit is not in the clone (a force-push), every request file is read again: a
+request already carried out only completes or fails, it is never created twice.
 
 ## Install (whoever operates the platform, once per organization)
 

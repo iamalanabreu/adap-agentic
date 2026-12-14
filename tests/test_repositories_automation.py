@@ -34,8 +34,16 @@ def write(root: Path, path: Path = PATH, request: dict | None = None) -> Path:
     return path
 
 
-def github(calls: list, *, template=True, team=True, existing: list[str] | None = None) -> httpx.Client:
-    """existing: the topics of a repository that already has the requested name; None when it does not exist."""
+def github(
+    calls: list,
+    *,
+    template=True,
+    team=True,
+    existing: list[str] | None = None,
+    source: str | None = "my-org/template-domain-api",
+) -> httpx.Client:
+    """existing: the topics of a repository that already has the requested name; None when it does not exist.
+    source: the template that existing repository was generated from; None when it was not generated."""
 
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content) if request.content else None
@@ -46,7 +54,10 @@ def github(calls: list, *, template=True, team=True, existing: list[str] | None 
         if request.method == "GET" and path == "/orgs/my-org/teams/sales":
             return httpx.Response(200, json={"slug": "sales"}) if team else httpx.Response(404)
         if request.method == "GET" and path == "/repos/my-org/orders-api":
-            return httpx.Response(404) if existing is None else httpx.Response(200, json={"topics": existing})
+            if existing is None:
+                return httpx.Response(404)
+            origin = {"template_repository": {"full_name": source}} if source else {}
+            return httpx.Response(200, json={"topics": existing, **origin})
         if request.method == "POST" and path == "/repos/my-org/template-domain-api/generate":
             return httpx.Response(201, json={"full_name": "my-org/orders-api"})
         if request.method == "PUT" and path == "/repos/my-org/orders-api/topics":
@@ -88,6 +99,17 @@ def test_a_repository_adap_created_only_gets_its_team_access_completed(tmp_path)
 def test_a_name_another_team_owns_fails_and_writes_nothing(tmp_path, topics):
     calls: list = []
     result = create.apply(write(tmp_path), tmp_path, "my-org", github(calls, existing=topics))
+    assert result["outcome"] == "failed" and "collision" in result["reason"]
+    assert writes(calls) == []
+
+
+@pytest.mark.parametrize("source", [None, "my-org/template-worker", "other-org/template-domain-api"])
+def test_topics_alone_do_not_make_a_repository_adaps(tmp_path, source):
+    """A repository admin can set topics, not the template a repository was generated from."""
+    calls: list = []
+    result = create.apply(
+        write(tmp_path), tmp_path, "my-org", github(calls, existing=["adap", "team-sales"], source=source)
+    )
     assert result["outcome"] == "failed" and "collision" in result["reason"]
     assert writes(calls) == []
 
@@ -239,3 +261,19 @@ def test_a_trailing_newline_is_not_a_valid_name(tmp_path, request_):
     calls: list = []
     result = create.apply(write(tmp_path, request=request_), tmp_path, "my-org", github(calls))
     assert result["outcome"] == "failed" and calls == []
+
+
+def test_an_unknown_before_commit_reads_every_request_file(tmp_path):
+    """After a force-push GitHub's `before` names a commit the clone does not have: read them all."""
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "config", "user.email", "ci@example.com")
+    git(tmp_path, "config", "user.name", "ci")
+    for name in ("one", "two"):
+        write(tmp_path, Path(f"requests/repositories/sales/{name}.yaml"))
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "one")
+    after = git(tmp_path, "rev-parse", "HEAD")
+    assert create.changed("1" * 40, after, tmp_path) == [
+        Path("requests/repositories/sales/one.yaml"),
+        Path("requests/repositories/sales/two.yaml"),
+    ]

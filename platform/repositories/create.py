@@ -36,13 +36,19 @@ def changed(before: str, after: str, root: Path) -> list[Path]:
     A deleted file is not selected. A renamed file counts as a new file at its new path: git's rename
     detection would also pair a deleted request with an unrelated new one that looks alike and skip it.
     A plain move then fails on its path; a new name is a new request. Nothing is ever deleted or renamed.
+    A `before` the clone does not have (after a force-push) also selects every request file: carrying out
+    a request twice only completes it or refuses it.
     """
 
     def git(*args: str) -> list[str]:
         out = subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout
         return [line for line in out.splitlines() if line]
 
-    if not before or set(before) == {"0"}:
+    def known(commit: str) -> bool:
+        found = subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root, capture_output=True)
+        return found.returncode == 0
+
+    if not before or set(before) == {"0"} or not known(before):
         names = git("ls-tree", "-r", "--name-only", after, "--", FOLDER)
     else:
         names = git("diff", "--name-only", "--no-renames", "--diff-filter=AM", before, after, "--", FOLDER)
@@ -89,7 +95,10 @@ def apply(
             return _result(path, repository, "failed", f"team {slug} does not exist in {org}")
         current = client.get(f"/repos/{org}/{name}")
         if _exists(current):
-            if not set(topics) <= set(current.json().get("topics") or []):
+            # Topics are a claim any repository admin can make; the template it came from is not.
+            source = (current.json().get("template_repository") or {}).get("full_name", "")
+            ours = set(topics) <= set(current.json().get("topics") or [])
+            if not ours or source.lower() != f"{org}/{template}".lower():
                 return _result(
                     path, repository, "failed", f"collision: {repository} exists and ADAP did not create it for {team}"
                 )
