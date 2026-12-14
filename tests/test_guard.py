@@ -458,3 +458,10 @@ def test_a_workload_environment_must_be_a_name(environment):
 def test_a_golden_path_instance_must_belong_to_its_namespace():
     with pytest.raises(GuardError, match="spec.team"):
         guard.check([workload(team="checkout")], schemas.load_rgds())
+
+
+def test_every_optional_workload_field_has_a_default():
+    """kro cannot resolve ${schema.spec.x} for a field the instance left out and that has no default:
+    a worker without config stayed IN_PROGRESS in a real kro v0.10.0 (docs/e2e.md section 7)."""
+    fields = yaml.safe_load(WORKLOAD_RGD.read_text())["spec"]["schema"]["spec"]
+    assert all("required=true" in str(v) or "default=" in str(v) for v in fields.values()), fields

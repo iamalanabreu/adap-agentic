@@ -14,7 +14,7 @@ spec:
       replicas: integer | default=2
       cpu: string | default="250m"
       memory: string | default="256Mi"
-      config: "map[string]string"
+      config: map[string]string | default={}
   resources:
   - id: serviceAccount
     template:
