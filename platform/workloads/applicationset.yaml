@@ -10,7 +10,8 @@ spec:
   sourceRepos:
     - https://github.com/my-org/gitops.git
   # A manifest names its own metadata.namespace. The guard keeps ADAP's to the team; these deny
-  # rules (Argo CD's `!` destinations) keep anything merged by hand out of the system namespaces.
+  # rules (Argo CD's `!` destinations) keep namespaced objects merged by hand out of the system
+  # namespaces.
   destinations:
     - name: aks-example-dev
       namespace: "*"
@@ -32,6 +33,24 @@ spec:
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
+  # A Namespace manifest names itself, so the `!` destinations above do not see it: a
+  # Namespace merged by hand could relabel a system namespace. Denied by name.
+  clusterResourceBlacklist:
+    - group: ""
+      kind: Namespace
+      name: kube-system
+    - group: ""
+      kind: Namespace
+      name: kube-public
+    - group: ""
+      kind: Namespace
+      name: kube-node-lease
+    - group: ""
+      kind: Namespace
+      name: argocd
+    - group: ""
+      kind: Namespace
+      name: kro-system
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet

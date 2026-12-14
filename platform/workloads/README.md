@@ -73,11 +73,17 @@ Prerequisites:
   the bindings if anything existing fails, and fix it before switching to `Deny`.
 - **Namespace created by the sync:** `CreateNamespace=true` needs `{group: "", kind: Namespace}`
   in the project's `clusterResourceWhitelist`, and the file has it: without it Argo CD refuses every
-  sync with "resource :Namespace is not permitted in project workloads". Checked against Argo CD
-  v3.6.6 run locally, not in a real cluster. The trade-off: the project now also accepts a
-  `Namespace` manifest merged by hand under `workloads/<environment>/<team>/`; the `!` destination
-  rules still keep the system namespaces out (checked the same way: a Workload naming `kube-system`
-  was refused with "namespace kube-system is not permitted in project 'workloads'").
+  sync with "resource :Namespace is not permitted in project workloads".
+- **System namespaces:** the `!` destination rules cover namespaced objects (a Workload naming
+  `kube-system` was refused with "namespace kube-system is not permitted in project 'workloads'"),
+  but not a `Namespace` manifest, which names itself. So the project also denies the same system
+  namespaces by name in `clusterResourceBlacklist`: a `Namespace` named `kube-system` merged by hand
+  is refused with it, and without it was accepted and relabeled.
+- **Not covered:** a `Namespace` manifest merged by hand that names another team's namespace or
+  `default` is still accepted by the project; the pull request's human review is the gate.
+- **How this was checked:** against Argo CD v3.6.6 run locally as processes, not in a real cluster.
+  The `name` field of `clusterResourceWhitelist` and `clusterResourceBlacklist` entries exists in the
+  AppProject CRD of v3.6.6; on an older Argo CD, check that your version has it.
 - **After a merge:** the Application `<team>-<environment>` is `Synced`, and
   `kubectl get workload -n <team>` is `ACTIVE`. Then run
   `kubectl get deploy,svc,sa,cm -n <team> -l managed-by=adap` and check that the objects are there.
