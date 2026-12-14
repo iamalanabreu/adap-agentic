@@ -71,9 +71,13 @@ Prerequisites:
 
 - **Before step 3:** list what the baseline would deny. Start with `Warn` instead of `Deny` in
   the bindings if anything existing fails, and fix it before switching to `Deny`.
-- **Namespace not created:** if the first sync fails because the team's namespace is missing, add
-  `{group: "", kind: Namespace}` to the project's `clusterResourceWhitelist`. Not checked in a real
-  Argo CD: its docs do not say whether `CreateNamespace` needs it.
+- **Namespace created by the sync:** `CreateNamespace=true` needs `{group: "", kind: Namespace}`
+  in the project's `clusterResourceWhitelist`, and the file has it: without it Argo CD refuses every
+  sync with "resource :Namespace is not permitted in project workloads". Checked against Argo CD
+  v3.6.6 run locally, not in a real cluster. The trade-off: the project now also accepts a
+  `Namespace` manifest merged by hand under `workloads/<environment>/<team>/`; the `!` destination
+  rules still keep the system namespaces out (checked the same way: a Workload naming `kube-system`
+  was refused with "namespace kube-system is not permitted in project 'workloads'").
 - **After a merge:** the Application `<team>-<environment>` is `Synced`, and
   `kubectl get workload -n <team>` is `ACTIVE`. Then run
   `kubectl get deploy,svc,sa,cm -n <team> -l managed-by=adap` and check that the objects are there.

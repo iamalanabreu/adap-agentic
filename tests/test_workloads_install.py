@@ -45,6 +45,7 @@ def test_the_project_never_syncs_into_a_system_namespace():
 def test_the_project_syncs_only_workload_instances():
     project = docs("applicationset.yaml")["AppProject"]["spec"]
     assert project["namespaceResourceWhitelist"] == [{"group": "kro.run", "kind": "Workload"}]
+    assert project["clusterResourceWhitelist"] == [{"group": "", "kind": "Namespace"}]
     assert project["sourceRepos"] and all("my-org" in r for r in project["sourceRepos"])
 
 

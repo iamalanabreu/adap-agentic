@@ -28,6 +28,10 @@ spec:
   namespaceResourceWhitelist:
     - group: kro.run
       kind: Workload
+  # CreateNamespace=true creates the team namespace, and a Namespace is cluster-scoped.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
