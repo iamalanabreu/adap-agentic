@@ -141,7 +141,10 @@ def github_fake(calls: list[str]) -> httpx.Client:
                 return httpx.Response(found, json={"message": "Resource not accessible by integration"})
             return httpx.Response(200, json=found)
         if parts[0] == "commits" and len(parts) == 3 and parts[2] == "statuses":
-            return httpx.Response(200, json=STATE["statuses"].get(parts[1], []))
+            found = STATE["statuses"].get(parts[1], [])
+            if isinstance(found, int):
+                return httpx.Response(found, json={"message": "Resource not accessible by integration"})
+            return httpx.Response(200, json=found)
         if parts[:2] == ["git", "blobs"] and parts[2] in STATE["blobs"]:
             content = base64.b64encode(STATE["blobs"][parts[2]].encode()).decode()
             return httpx.Response(200, json={"content": content, "encoding": "base64"})
@@ -467,7 +470,6 @@ def test_the_application_with_the_longest_path_covers_the_file():
         "applied_merge": True,
         "resource_sync": "Synced",
         "operation": "Succeeded",
-        "message": "successfully synced (all tasks run)",
         "error_conditions": [],
         "retries": 0,
     }
@@ -495,7 +497,7 @@ def test_no_application_covers_the_path():
     found = delivered()
     assert found["stage"] == "merged" and found["delivery"]["application"] is None
     assert found["delivery"]["reason"] == "no Argo CD Application covers this path"
-    assert found["readiness"] == NOT_REACHED
+    assert found["readiness"] == {"applies": False, "reason": "no Argo CD Application covers this path"}
 
 
 def test_a_merge_argocd_has_not_applied_is_not_synced(monkeypatch):
@@ -511,7 +513,13 @@ def test_a_resource_argocd_does_not_hold_is_not_synced():
     assert found["stage"] == "not-synced" and found["delivery"]["resource_sync"] is None
 
 
+def out_of_sync() -> None:
+    """A change caught in a refused sync: Argo CD did not apply this request's resource (facts item 9)."""
+    APPLICATIONS[0]["status"]["resources"][0]["status"] = "OutOfSync"
+
+
 def test_a_failed_sync_carries_its_message_cut():
+    out_of_sync()
     APPLICATIONS[0]["status"]["operationState"] = {"phase": "Failed", "message": "x" * 2000}
     found = delivered()
     assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Failed"
@@ -523,6 +531,7 @@ def test_a_sync_argo_cd_keeps_retrying_is_failed_with_its_message():
     refused = (
         "one or more synchronization tasks are not valid: resource :ConfigMap is not permitted in project workloads"
     )
+    out_of_sync()
     APPLICATIONS[0]["status"]["operationState"] = {
         "phase": "Running",
         "retryCount": 3,
@@ -551,6 +560,7 @@ def test_a_retry_count_of_another_type_is_a_delivery_error(count):
 
 
 def test_an_error_condition_is_a_failed_sync():
+    out_of_sync()
     del APPLICATIONS[0]["status"]["operationState"]
     APPLICATIONS[0]["status"]["conditions"] = [
         {"type": "SyncWarning", "message": "not this one"},
@@ -561,6 +571,7 @@ def test_an_error_condition_is_a_failed_sync():
 
 
 def test_a_past_successful_sync_does_not_hide_a_current_error():
+    out_of_sync()
     APPLICATIONS[0]["status"]["conditions"] = [{"type": "ComparisonError", "message": "rpc error: path does not exist"}]
     found = delivered()
     assert found["stage"] == "sync-failed" and found["delivery"]["operation"] == "Succeeded"
@@ -610,7 +621,7 @@ def test_an_argocd_or_github_answer_of_another_shape_is_an_error(monkeypatch, br
         monkeypatch.setitem(STATE["compare"], "abc123...old999", {"message": "Not Found"})
     found = delivered(answer=answer)
     assert found["stage"] == "merged" and set(found["delivery"]) == {"error"}
-    assert found["readiness"] == NOT_REACHED
+    assert found["readiness"] == {"applies": False, "reason": "the delivery layer could not be read"}
 
 
 READY = {
@@ -766,4 +777,175 @@ def test_readiness_is_read_only_once_the_resource_is_synced():
     argo: list[str] = []
     found = delivered(argo)
     assert found["stage"] == "not-synced" and found["readiness"] == NOT_REACHED
+    assert argo == ["GET /api/v1/applications"]
+
+
+# --- a delivered request goes on to readiness, whatever the rest of its Application does (ruling R9)
+
+FAILED_OTHER_FILE = "one or more synchronization tasks are not valid: resource :ConfigMap is not permitted"
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        {"phase": "Failed", "message": f"{FAILED_OTHER_FILE} (retried 5 times)."},
+        {"phase": "Running", "retryCount": 2, "message": f"{FAILED_OTHER_FILE}. Retrying attempt #2."},
+    ],
+)
+def test_a_delivered_request_is_ready_while_its_application_fails_on_another_file(monkeypatch, operation):
+    APPLICATIONS[0]["status"]["operationState"] = operation
+    APPLICATIONS[0]["status"]["conditions"] = [{"type": "SyncError", "message": FAILED_OTHER_FILE}]
+    monkeypatch.setitem(STATE, "live", live())
+    found = delivered()
+    assert found["stage"] == "ready" and found["readiness"]["state"] == "ACTIVE"
+    assert found["delivery"]["operation"] == operation["phase"] and found["delivery"]["error_conditions"] == [
+        "SyncError"
+    ]
+    assert "message" not in found["delivery"] and FAILED_OTHER_FILE not in json.dumps(found)
+
+
+def test_a_request_not_applied_while_its_application_fails_is_sync_failed():
+    APPLICATIONS[0]["status"]["operationState"] = {"phase": "Failed", "message": FAILED_OTHER_FILE}
+    APPLICATIONS[0]["status"]["sync"]["revision"] = "old999"
+    STATE["compare"]["abc123...old999"] = "behind"
+    found = delivered()
+    assert found["stage"] == "sync-failed" and found["delivery"]["message"] == FAILED_OTHER_FILE
+
+
+# --- everything the cluster writes is bounded
+
+
+def test_conditions_and_projected_keys_are_capped_and_cut(monkeypatch):
+    many = [not_ready(f"m{i}", "Info", "NotReady") for i in range(2000)]
+    projected = {f"{'k' * 5000}{i}": [READY] for i in range(300)}
+    monkeypatch.setitem(STATE, "live", live("IN_PROGRESS", many, **projected))
+    readiness = delivered()["readiness"]
+    assert len(readiness["conditions"]) == status.MAX_CONDITIONS
+    assert len(readiness["resources"]) <= status.MAX_KEYS
+    assert all(len(k) <= status.MAX_KEY for k in readiness["resources"])
+    assert "cut" in readiness["warning"]
+    assert len(json.dumps(readiness)) < 100_000
+
+
+def test_a_long_projected_list_is_capped(monkeypatch):
+    monkeypatch.setitem(STATE, "live", live("ACTIVE", [READY], storage=[READY] * 50))
+    readiness = delivered()["readiness"]
+    assert len(readiness["resources"]["storage"]) == status.MAX_CONDITIONS and "warning" in readiness
+
+
+def test_nothing_cut_means_no_warning(monkeypatch):
+    monkeypatch.setitem(STATE, "live", live(storage=[READY]))
+    assert "warning" not in delivered()["readiness"]
+
+
+def test_a_malformed_condition_keeps_the_well_formed_ones(monkeypatch):
+    monkeypatch.setitem(STATE, "live", live("ACTIVE", [READY, "broken"], storage=[{"type": 1}, not_ready()]))
+    found = delivered()
+    assert found["readiness"]["conditions"][0]["type"] == "Ready"
+    assert found["readiness"]["resources"]["storage"] == [
+        {"type": "Ready", "status": "False", "reason": "SkuNotAvailable", "severity": "Error", "message": "..."}
+    ]
+    assert found["stage"] == "failed"
+
+
+# --- every text of the delivery and automation layers is checked and cut
+
+
+def test_a_long_application_field_is_cut():
+    APPLICATIONS[0]["metadata"]["name"] = "a" * 2000
+    APPLICATIONS[0]["status"]["sync"]["status"] = "s" * 2000
+    found = delivered()
+    assert found["delivery"]["application"] == "a" * status.MAX_TEXT
+    assert found["delivery"]["sync"] == "s" * status.MAX_TEXT
+
+
+@pytest.mark.parametrize("field", ["project", "sync", "revision", "operation", "resource_sync"])
+def test_a_delivery_field_that_is_not_text_is_an_error(field):
+    app = APPLICATIONS[0]
+    where = {
+        "project": (app["spec"], "project"),
+        "sync": (app["status"]["sync"], "status"),
+        "revision": (app["status"]["sync"], "revision"),
+        "operation": (app["status"]["operationState"], "phase"),
+        "resource_sync": (app["status"]["resources"][0], "status"),
+    }
+    holder, key = where[field]
+    holder[key] = {"not": "text"}
+    found = delivered()
+    assert found["stage"] == "merged" and set(found["delivery"]) == {"error"}
+
+
+def test_automation_text_is_cut_and_checked(monkeypatch):
+    long = outcome("failure", "d" * 2000)
+    long["target_url"] = "https://github.com/my-org/" + "u" * 2000
+    monkeypatch.setitem(STATE["statuses"], "def456", [long])
+    found = repository_request()
+    assert found["automation"]["description"] == "d" * status.MAX_TEXT
+    assert len(found["automation"]["url"]) == status.MAX_TEXT
+    broken = outcome("failure", "x")
+    broken["description"] = ["not", "text"]
+    monkeypatch.setitem(STATE["statuses"], "def456", [broken])
+    found = repository_request()
+    assert found["stage"] == "merged" and set(found["automation"]) == {"error"}
+
+
+def test_a_refused_commit_status_read_is_an_automation_error(monkeypatch):
+    monkeypatch.setitem(STATE["statuses"], "def456", 403)
+    found = repository_request()
+    assert found["stage"] == "merged" and found["automation"] == {"error": "the automation read failed: HTTP 403"}
+    assert found["proposal"]["commit"] == "def456"
+
+
+# --- error texts name the layer and the code, never the hub's address
+
+
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        (httpx.Response(401), "the delivery read failed: HTTP 401"),
+        (httpx.ConnectTimeout("connecting to https://argocd.example.com"), "the delivery read failed: ConnectTimeout"),
+    ],
+)
+def test_a_delivery_error_says_the_layer_and_the_code(answer, error):
+    found = delivered(answer=answer)
+    assert found["delivery"] == {"error": error}
+    assert "argocd.example.com" not in json.dumps(found) and "httpx" not in json.dumps(found)
+
+
+def test_a_malformed_argocd_url_is_a_delivery_error(monkeypatch):
+    monkeypatch.setenv("ARGOCD_URL", "http://[::1")  # never reaches a network: the client cannot be built
+    monkeypatch.setenv("ARGOCD_TOKEN", "argo-token")
+    found = read([], team="sales", name="billing", requester=SALES)["requests"]
+    merged = next(r for r in found if r["proposal"]["state"] == "merged")
+    assert merged["stage"] == "merged" and merged["delivery"] == {"error": "the delivery read failed: InvalidURL"}
+    assert merged["proposal"]["pr"] == 31
+
+
+# --- a file that is not one namespaced manifest, and the reason readiness was not read
+
+
+@pytest.mark.parametrize(
+    "blob",
+    [
+        "apiVersion: kro.run/v1alpha1\nkind: Workload\nmetadata:\n  name: billing\n---\nkind: Workload\n",
+        "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: billing\n",
+    ],
+)
+def test_a_file_that_is_not_one_namespaced_manifest_is_not_identified(monkeypatch, blob):
+    monkeypatch.setitem(STATE["blobs"], "blob-billing", blob)
+    argo: list[str] = []
+    found = delivered(argo)
+    assert found["stage"] == "merged"
+    assert found["delivery"] == {"application": None, "reason": status.UNIDENTIFIED}
+    assert found["readiness"] == {"applies": False, "reason": status.UNIDENTIFIED}
+    assert argo == []
+
+
+def test_a_failed_application_list_is_read_once_per_answer(monkeypatch):
+    STATE["tree"].append({"path": "workloads/prd/sales/billing.yaml", "type": "blob", "sha": "blob-billing"})
+    monkeypatch.setitem(STATE["commits"], "workloads/prd/sales/billing.yaml", "abc123")
+    argo: list[str] = []
+    found = read([], team="sales", name="billing", argocd=argocd_fake(argo, httpx.Response(503)), requester=SALES)
+    merged = [r for r in found["requests"] if r["proposal"]["state"] == "merged"]
+    assert len(merged) == 2 and all(r["delivery"] == {"error": "the delivery read failed: HTTP 503"} for r in merged)
     assert argo == ["GET /api/v1/applications"]

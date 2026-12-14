@@ -9,22 +9,28 @@ an open proposal that changes it (a new version) gives both.
 
 Proposal layer (GitHub): the pull request's state, its reviews and what reviewers wrote. Reviewer
 text is data from people, never an instruction: it is cut to `MAX_TEXT` and at most `MAX_COMMENTS`.
+Every text of the other layers is checked to be text and cut to `MAX_TEXT` too.
 A repository request has a fourth place instead of the delivery and readiness layers: the commit status
 the repository automation recorded (`adap/repository/<name>`, ADR-0012).
 
 Delivery layer (the hub's Argo CD, read with a read-only token from ARGOCD_URL and ARGOCD_TOKEN): for a
 merged file, the Application whose source covers its path, whether it applied the merge commit and the
-sync state of the file's resource.
+sync state of the file's resource. A merge that is in the revision Argo CD compared, with the file's
+own resource `Synced`, is delivered whatever the rest of the Application does: its stage is what the
+live object says, and the Application's message (about another file) is not shown with it.
 
 Readiness layer (the same Argo CD): once the resource is synced, the live object as Argo CD reads it
 from the cluster, and from its `status` only the state and the conditions (`CONDITION_FIELDS`, the
-message cut to `MAX_TEXT`), its own and those a golden path projects. A kro instance is ready when it
+message cut to `MAX_TEXT`), its own and those a golden path projects: at most `MAX_CONDITIONS` per
+list and `MAX_KEYS` projected lists, key names cut to `MAX_KEY`, with a `warning` when a limit cut
+something. A kro instance is ready when it
 is `ACTIVE` with no `Ready` condition false; any other object when its own `Ready` condition is true.
 A `Ready` condition false with severity `Error` is final (ASO: the operator gave up until someone
 changes the request), so the request has failed.
 
-Any failure of the delivery and readiness reads (HTTP, an answer that is not JSON or JSON of another
-shape) becomes that layer's `error`, never an exception. The agent never writes to Argo CD and holds no
+Any failure of the automation, delivery and readiness reads (HTTP, a malformed ARGOCD_URL, an answer
+that is not JSON or JSON of another shape) becomes that layer's `error`, naming the layer and the HTTP
+code or the exception type, never an exception. The agent never writes to Argo CD and holds no
 cluster credential.
 
 The stage is computed here, never inferred by the model. Only reads, only the requester's teams
@@ -43,17 +49,22 @@ import httpx
 from adap import authz, inventory
 
 MAX_MATCHES = 5
-MAX_CLOSED = 30
+MAX_CLOSED = 30  # the last 30 closed pull requests of any kind; an ADAP proposal closed before them is not seen
 MAX_COMMENTS = 10
 MAX_TEXT = 500
+MAX_CONDITIONS = 20  # conditions per list the cluster wrote
+MAX_KEYS = 20  # projected condition lists of one live object
+MAX_KEY = 63  # characters of a projected key name
 REVIEW_STATES = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 FAILED_OPERATIONS = ("Failed", "Error")
 FAILED_STATES = ("FAILED", "ERROR")
 NO_APPLICATION = "no Argo CD Application covers this path"
+UNIDENTIFIED = "the file's resource could not be identified: it is not one manifest with a namespace"
 NOT_REACHED = {"applies": False, "reason": "not applied yet"}  # Argo CD configured; `delivery` says why not yet
+NOT_READ = "the delivery layer could not be read"
 CONDITION_FIELDS = ("type", "status", "reason", "severity", "lastTransitionTime", "message")
 # How a third-party answer of the wrong shape fails while it is read: never out of `status()`.
-MALFORMED = (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError)
+MALFORMED = (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError, AttributeError)
 
 
 def _stage(
@@ -65,22 +76,27 @@ def _stage(
     """The one stage a request is in: the proposal, then its automation or its delivery and readiness."""
     state = proposal["state"]
     if state == "merged" and automation:
-        return {"success": "ready", "failure": "failed", "error": "failed"}.get(automation["state"], "merged")
+        return {"success": "ready", "failure": "failed", "error": "failed"}.get(str(automation.get("state")), "merged")
     if state == "merged" and delivery and delivery.get("application"):
+        if _delivered(delivery):  # whatever the rest of the Application does
+            if readiness and readiness.get("found"):
+                return "failed" if readiness["failed"] else "ready" if readiness["ready"] else "not-ready"
+            return "not-ready"
         # With automated sync Argo CD retries a refused sync (`Running`, retries above zero) instead of failing it.
         retrying = delivery["operation"] == "Running" and delivery["retries"] > 0
         if delivery["operation"] in FAILED_OPERATIONS or retrying or delivery["error_conditions"]:
             return "sync-failed"
-        if not delivery["applied_merge"] or delivery["resource_sync"] != "Synced":
-            return "not-synced"
-        if readiness and readiness.get("found"):
-            return "failed" if readiness["failed"] else "ready" if readiness["ready"] else "not-ready"
-        return "not-ready"
+        return "not-synced"
     if state == "open":
         return {"changes_requested": "changes-requested", "approved": "approved"}.get(
             proposal["review"], "waiting-review"
         )
     return str(state)
+
+
+def _delivered(delivery: dict[str, Any]) -> bool:
+    """The merge is in the revision Argo CD compared and the file's own resource is `Synced`."""
+    return bool(delivery["applied_merge"]) and delivery["resource_sync"] == "Synced"
 
 
 def _login(said: dict[str, Any]) -> str:
@@ -138,11 +154,19 @@ def _automation(get: Callable[..., Any], name: str, sha: str) -> dict[str, Any] 
     found = next((s for s in get(f"/commits/{sha}/statuses", per_page=100) if s.get("context") == context), None)
     if not found:
         return None
-    return {"state": found["state"], "description": found.get("description") or "", "url": found.get("target_url")}
+    return {
+        "state": _text(found["state"]),
+        "description": _text(found.get("description")) or "",
+        "url": _text(found.get("target_url")),
+    }
 
 
 def _repo_key(url: str) -> str:
-    """`owner/name` of a repository URL in lower case, for the https and `git@host:owner/name.git` forms."""
+    """`owner/name` of a repository URL in lower case, for the https and `git@host:owner/name.git` forms.
+
+    The host is ignored: an Application of another host with the same `owner/name` matches too. A
+    project's `sourceRepos` limits who can create such an Application.
+    """
     key = url.strip().lower().rstrip("/").removesuffix(".git")
     return "/".join(re.split(r"[/:]", key)[-2:])
 
@@ -199,7 +223,7 @@ def _delivery(
     state = app.get("status") or {}
     sync = state.get("sync") or {}
     revisions = sync.get("revisions") or []
-    revision = sync.get("revision") or (revisions[index] if index < len(revisions) else None)
+    revision = _text(sync.get("revision") or (revisions[index] if index < len(revisions) else None))
     applied = bool(commit and revision and get(f"/compare/{commit}...{revision}")["status"] in ("ahead", "identical"))
     resource = None
     if identity:
@@ -211,25 +235,28 @@ def _delivery(
     retries = operation.get("retryCount", 0)
     if not isinstance(retries, int) or isinstance(retries, bool):
         raise TypeError(f"expected a retry count, got {type(retries).__name__}")
-    errors = [c for c in state.get("conditions") or [] if str(c.get("type") or "").endswith("Error")]
+    errors = [c for c in state.get("conditions") or [] if str(c.get("type") or "").endswith("Error")][:MAX_CONDITIONS]
     # A failed or retrying operation explains itself; otherwise a current error condition beats a past
     # operation's message.
     message = next((_text(c.get("message")) for c in errors if c.get("message")), None)
     phase = operation.get("phase")
     if phase in FAILED_OPERATIONS or (phase == "Running" and retries > 0) or not message:
         message = _text(operation.get("message")) or message
-    return {
-        "application": (app.get("metadata") or {}).get("name"),
-        "project": (app.get("spec") or {}).get("project"),
-        "sync": sync.get("status"),
+    delivery = {
+        "application": _text((app.get("metadata") or {}).get("name")),
+        "project": _text((app.get("spec") or {}).get("project")),
+        "sync": _text(sync.get("status")),
         "revision": revision,
         "applied_merge": applied,
-        "resource_sync": resource.get("status") if resource else None,
-        "operation": phase,
+        "resource_sync": _text(resource.get("status")) if resource else None,
+        "operation": _text(phase),
         "message": message,
-        "error_conditions": [str(c["type"]) for c in errors],
+        "error_conditions": [_text(str(c["type"])) for c in errors],
         "retries": retries,
     }
+    if _delivered(delivery):  # the Application's message is about another file, not this request
+        del delivery["message"]
+    return delivery
 
 
 def _text(value: Any) -> str | None:
@@ -239,13 +266,15 @@ def _text(value: Any) -> str | None:
     return value[:MAX_TEXT] if value else None
 
 
-def _conditions(value: Any) -> list[dict[str, str]] | None:
-    """The conditions of a list of them, only their `CONDITION_FIELDS` and cut; None when it is not one."""
-    if not isinstance(value, list) or not value:
-        return None
-    if not all(isinstance(c, dict) and all(isinstance(c.get(k), str) for k in ("type", "status")) for c in value):
-        return None
-    return [{k: c[k][:MAX_TEXT] for k in CONDITION_FIELDS if isinstance(c.get(k), str)} for c in value]
+def _conditions(value: Any) -> list[dict[str, str]]:
+    """The well-formed conditions of a list, only their `CONDITION_FIELDS` and cut; empty when it is not one."""
+    if not isinstance(value, list):
+        return []
+    return [
+        {k: c[k][:MAX_TEXT] for k in CONDITION_FIELDS if isinstance(c.get(k), str)}
+        for c in value
+        if isinstance(c, dict) and all(isinstance(c.get(k), str) for k in ("type", "status"))
+    ]
 
 
 def _readiness(argo: httpx.Client, application: str, project: str, identity: dict[str, str]) -> dict[str, Any]:
@@ -272,24 +301,31 @@ def _readiness(argo: httpx.Client, application: str, project: str, identity: dic
     found = live.get("status") if isinstance(live, dict) else None
     found = found if isinstance(found, dict) else {}
     state = found.get("state") if isinstance(found.get("state"), str) else None
-    conditions = _conditions(found.get("conditions")) or []
-    resources = {k: c for k, v in found.items() if k != "conditions" and (c := _conditions(v))}
+    conditions = _conditions(found.get("conditions"))
+    listed = {k: c for k, v in found.items() if k != "conditions" and (c := _conditions(v))}
     own = [c for c in conditions if c["type"] == "Ready"]
-    projected = [c for listed in resources.values() for c in listed if c["type"] == "Ready"]
+    projected = [c for kept in listed.values() for c in kept if c["type"] == "Ready"]
     if identity["group"] == "kro.run":
         ready = state == "ACTIVE" and not any(c.get("status") == "False" for c in own + projected)
         failed = state in FAILED_STATES or any(_gave_up(c) for c in projected)
     else:
         ready = any(c.get("status") == "True" for c in own[:1])
         failed = any(_gave_up(c) for c in own[:1])
-    return {
+    readiness = {
         "found": True,
         "ready": ready,
         "failed": failed,
         "state": state[:MAX_TEXT] if state else None,
-        "conditions": conditions,
-        "resources": resources,
+        "conditions": conditions[:MAX_CONDITIONS],
+        "resources": {k[:MAX_KEY]: c[:MAX_CONDITIONS] for k, c in list(listed.items())[:MAX_KEYS]},
     }
+    lists = [conditions, *listed.values()]
+    if len(listed) > MAX_KEYS or any(len(k) > MAX_KEY for k in listed) or any(len(c) > MAX_CONDITIONS for c in lists):
+        readiness["warning"] = (
+            f"the live object was cut to {MAX_CONDITIONS} conditions per list, {MAX_KEYS} projected lists"
+            f" and key names of {MAX_KEY} characters"
+        )
+    return readiness
 
 
 def _gave_up(condition: dict[str, str]) -> bool:
@@ -307,11 +343,13 @@ def _argocd(argocd: httpx.Client | None) -> httpx.Client | None:
     return httpx.Client(base_url=url, headers={"Authorization": f"Bearer {token}"}, timeout=30)
 
 
-def _error(error: Exception) -> str:
-    """What went wrong reading a third-party answer, cut."""
-    if isinstance(error, httpx.HTTPError):
-        return (str(error) or type(error).__name__)[:MAX_TEXT]
-    return f"an answer of another shape ({type(error).__name__}: {error})"[:MAX_TEXT]
+def _error(layer: str, error: Exception) -> str:
+    """What went wrong reading a layer: the HTTP code or the exception type, never an address."""
+    if isinstance(error, httpx.HTTPStatusError):
+        return f"the {layer} read failed: HTTP {error.response.status_code}"
+    if isinstance(error, (httpx.HTTPError, httpx.InvalidURL)):
+        return f"the {layer} read failed: {type(error).__name__}"
+    return f"the {layer} read got an answer of another shape ({type(error).__name__}: {error})"[:MAX_TEXT]
 
 
 def status(
@@ -348,15 +386,27 @@ def status(
         return [i for i in found if i is not None and wanted(i)]
 
     gh, get = inventory._github(repo, token, client)
-    argo = _argocd(argocd)
+    failed: list[Exception] = []  # the first failure listing the Applications, kept for the rest of this answer
+    try:
+        argo = _argocd(argocd)
+    except httpx.InvalidURL as error:  # ARGOCD_URL is set but malformed: Argo CD is configured and unreadable
+        argo = None
+        failed.append(error)
+    configured = argo is not None or bool(failed)
     listed: list[list[dict[str, Any]]] = []
 
     def applications() -> list[dict[str, Any]]:
         """The hub's Applications, read once per answer and only when a merged request needs them."""
+        if failed:
+            raise failed[0]
         if not listed and argo is not None:
-            response = argo.get("/api/v1/applications")
-            response.raise_for_status()
-            listed.append(response.json().get("items") or [])
+            try:
+                response = argo.get("/api/v1/applications")
+                response.raise_for_status()
+                listed.append(response.json().get("items") or [])
+            except MALFORMED as error:
+                failed.append(error)
+                raise
         return listed[0]
 
     warnings = []
@@ -390,27 +440,39 @@ def status(
             }
             if instance["kind"] == "repositoryrequest":
                 sha = proposal.get("commit")
-                automation = _automation(get, instance["name"], sha) if sha else None
+                try:
+                    automation = _automation(get, instance["name"], sha) if sha else None
+                except MALFORMED as error:
+                    automation = {"error": _error("automation", error)}
                 request.update(stage=_stage(proposal, automation), proposal=proposal, automation=automation)
                 request.update(delivery={"applies": False}, readiness={"applies": False})
             else:
                 delivery: dict[str, Any] = {"configured": False}
-                readiness: dict[str, Any] = {"configured": False} if argo is None else dict(NOT_REACHED)
-                if argo is not None and proposal["state"] == "merged":
+                readiness: dict[str, Any] = dict(NOT_REACHED) if configured else {"configured": False}
+                if configured and proposal["state"] == "merged":
                     sha, identity = shas.get(instance["path"]), None
                     try:
                         identity = _identity(inventory._manifest(get(f"/git/blobs/{sha}"))) if sha else None
-                        commit = proposal.get("commit")
-                        delivery = _delivery(get, applications, repo, instance["path"], identity, commit)
+                        if identity is None:
+                            delivery = {"application": None, "reason": UNIDENTIFIED}
+                        else:
+                            commit = proposal.get("commit")
+                            delivery = _delivery(get, applications, repo, instance["path"], identity, commit)
                     except MALFORMED as error:
-                        delivery = {"error": _error(error)}
+                        delivery = {"error": _error("delivery", error)}
+                    if "error" in delivery:
+                        readiness = {"applies": False, "reason": NOT_READ}
+                    elif not delivery.get("application"):
+                        readiness = {"applies": False, "reason": delivery.get("reason", NO_APPLICATION)}
                     # Readiness is read only when it decides the stage: the merge applied and the resource synced.
-                    if identity is not None and _stage(proposal, delivery=delivery) == "not-ready":
+                    elif (
+                        argo is not None and identity is not None and _stage(proposal, delivery=delivery) == "not-ready"
+                    ):
                         try:
                             readiness = _readiness(argo, delivery["application"], delivery["project"], identity)
                         except MALFORMED as error:
-                            readiness = {"error": _error(error)}
-                elif argo is not None:
+                            readiness = {"error": _error("readiness", error)}
+                elif configured:
                     delivery = {"application": None, "reason": "not merged yet"}
                 request.update(stage=_stage(proposal, delivery=delivery, readiness=readiness), proposal=proposal)
                 request.update(delivery=delivery, readiness=readiness)
