@@ -38,8 +38,6 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - Workload golden path: each Deployment is ready only with observedGeneration == metadata.generation, updatedReplicas == spec.replicas and availableReplicas == spec.replicas, so a new version is not ready while old pods serve. Proven on kro v0.10.0 locally (no kubelet); change via the blueprint. [plugins/.blueprints/workload.json]
 
 ## Notes
-- New feature: feat(status): where a request's pull request is [adap/inventory.py]
-- New feature: feat(repositories): the automation records each request's outcome [adap/status.py]
 - New feature: feat(status): what Argo CD did with a merged request [adap/inventory.py]
 - New feature: feat(status): whether the resource is ready, and why not [adap/status.py]
 - New feature: feat(plugins): a golden path is active when what it creates is ready [tests/test_guard.py]
@@ -48,6 +46,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - gotcha: Argo CD AppProject `!` destination rules do not cover cluster-scoped objects. With Namespace in clusterResourceWhitelist (needed by CreateNamespace=true), a hand-merged Namespace can relabel kube-system; deny system namespaces by name in clusterResourceBlacklist (v3.6.6, local proof). [platform/workloads/applicationset.yaml]
 - gotcha: with automated sync, Argo CD v3.6.6 retries a refused sync: operationState.phase stays Running with retryCount>0 for minutes, then Failed after 5 retries with a SyncError condition. A status reader must treat Running+retryCount>0 as a failed sync. [adap/status.py]
 - New feature: feat(local): a kind cluster for local tests and a quick start in three levels [scripts/local-cluster.sh]
+- gotcha: once bound, adap-workload-baseline denies UPDATES of any Deployment that does not meet it, kro's and Argo CD's own included (re-apply of kro v0.10.0 manifest unchanged was denied). Install policies last; upgrade kro with bindings on Warn (D21). [platform/policies/workload-baseline.yaml]
+- gotcha: PyYAML safe_load reads ASO CRD field names like `on` as booleans (YAML 1.1) and corrupts the CRD on re-dump; scripts/local-cluster.sh uses a loader where only true/false are booleans and emits JSON. [scripts/local-cluster.sh]
 
 ## Key files
 - `adap/tools.py`
@@ -65,8 +65,8 @@ ADAP, an agentic IDP on Agno: teams ask by chat or ticket, the agent reasons wit
 - `tests/test_guides.py`
 - `plugins/.blueprints/workload.json`
 - `adap/README.md`
-- `docs/debt.md`
 - `docs/e2e.md`
+- `docs/debt.md`
 - `adap/schemas.py`
 - `platform/repositories/README.md`
 - `platform/repositories/create.py`
