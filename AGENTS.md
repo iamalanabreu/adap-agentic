@@ -61,7 +61,7 @@ Read [this authorized context](docs/context/adap/INDEX.md) when working in this 
 | `evals/` | Agent behavior evaluations (they spend model calls). |
 | `db/` | Shared PostgreSQL database and knowledge adapters. |
 | `Makefile` | Local workflow: setup, verify, boot AgentOS, evals (`make help`). |
-| `scripts/` | Setup, validation, security gates. |
+| `scripts/` | Setup, validation, security gates, and `local-cluster.sh`: a kind cluster for local tests (`make cluster-up`). |
 | `tests/` | Deterministic tests of the base (no model key). |
 | `.agents/skills/` | Single place for development skills. `.claude/skills` links here. |
 | `.claude/settings.json` | Claude Code marketplaces, enabled plugins, permissions and hooks. |

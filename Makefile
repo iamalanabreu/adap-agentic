@@ -8,10 +8,10 @@ PY := $(VENV)/bin/python
 CONTEXT := .agents/skills/project-context-architect/scripts/context.py
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks crds format lint test context security verify up health smoke logs down reset-db evals
+.PHONY: help setup hooks crds format lint test context security verify up health smoke logs down reset-db evals cluster-up cluster-status cluster-down
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 setup: ## Create .venv (Python 3.14, uv), install deps, git hooks and the ASO CRDs
 	env -u VIRTUAL_ENV ./scripts/venv_setup.sh
@@ -61,6 +61,15 @@ down: ## Stop the containers (keeps the database)
 
 reset-db: ## Stop the containers and DELETE the local database volume
 	docker compose down --volumes
+
+cluster-up: ## Local kind cluster: policies, kro + golden paths, Argo CD, read-only token (needs GITOPS_REPO)
+	./scripts/local-cluster.sh up
+
+cluster-status: ## Golden paths, Argo CD Applications and Workload instances of the local cluster
+	./scripts/local-cluster.sh status
+
+cluster-down: ## DELETE the local kind cluster adap-local (asks first)
+	./scripts/local-cluster.sh down
 
 evals: ## Real-LLM scenarios for the adap agent (needs ADAP_EVAL_API_KEY, ADAP_EVAL_BASE_URL, ADAP_EVAL_MODEL)
 	@test -n "$$ADAP_EVAL_API_KEY" -a -n "$$ADAP_EVAL_BASE_URL" -a -n "$$ADAP_EVAL_MODEL" || \
