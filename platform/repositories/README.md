@@ -52,6 +52,9 @@ again, which undoes access someone removed or changed by hand.
 
    The workflow does not narrow the token with `permission-*` inputs: `create-github-app-token`
    has no input for repository creation, so the token carries exactly what the App was given.
+   The App writes no commit status: the outcome of each request is recorded by the workflow's own
+   token (`statuses: write` in `workflow.yaml`), one commit status per request on the GitOps
+   repository only, with the context `adap/repository/<name>`.
 2. **Install the App** on the organization, on all repositories (it creates new ones).
 3. In the GitOps repository, **create the environment `adap-repositories`** with deployment branches
    limited to the base branch, so only a merged change can use the key.
@@ -72,6 +75,8 @@ again, which undoes access someone removed or changed by hand.
 8. **Templates:** each kind of code is a repository named `<prefix><kind>` in the same organization,
    marked as template, with a description the agent reads. The agent reads them with a separate
    read-only token (`ADAP_TEMPLATE_ORG`, `ADAP_TEMPLATE_TOKEN`: Contents and Metadata read).
+9. **Reading the outcome:** the agent's `GITOPS_TOKEN` also needs "Commit statuses: read" on the
+   GitOps repository, so `request_status` can say whether a merged request was carried out.
 
 ## Check
 

@@ -71,9 +71,25 @@ Prerequisites:
 
 - **Before step 3:** list what the baseline would deny. Start with `Warn` instead of `Deny` in
   the bindings if anything existing fails, and fix it before switching to `Deny`.
-- **Namespace not created:** if the first sync fails because the team's namespace is missing, add
-  `{group: "", kind: Namespace}` to the project's `clusterResourceWhitelist`. Not checked in a real
-  Argo CD: its docs do not say whether `CreateNamespace` needs it.
+- **Namespace created by the sync:** `CreateNamespace=true` needs `{group: "", kind: Namespace}`
+  in the project's `clusterResourceWhitelist`, and the file has it: without it Argo CD refuses every
+  sync with "resource :Namespace is not permitted in project workloads".
+- **System namespaces:** the `!` destination rules cover namespaced objects (a Workload naming
+  `kube-system` was refused with "namespace kube-system is not permitted in project 'workloads'"),
+  but not a `Namespace` manifest, which names itself. So the project also denies the same system
+  namespaces by name in `clusterResourceBlacklist`: a `Namespace` named `kube-system` merged by hand
+  is refused with it, and without it was accepted and relabeled.
+- **Not covered:** a `Namespace` manifest merged by hand under `workloads/<environment>/<team>/`
+  that names any namespace not on the deny list (another team's, `default`, the namespace of your
+  ASO controller or policy engine, or the team's own) is adopted by that team's Application: Argo CD
+  creates the namespace or overwrites its labels, the Pod Security ones included. The Application
+  has `prune: true`, so removing that file later, a revert included, would delete the namespace and
+  everything in it (not run: inferred from how prune works). The pull request's human review is the
+  gate. Add your cluster's own system namespaces to both lists of the project: the `!`
+  destinations and `clusterResourceBlacklist` (a test keeps the two equal).
+- **How this was checked:** against Argo CD v3.6.6 run locally as processes, not in a real cluster.
+  The `name` field of `clusterResourceWhitelist` and `clusterResourceBlacklist` entries exists in the
+  AppProject CRD of v3.6.6; on an older Argo CD, check that your version has it.
 - **After a merge:** the Application `<team>-<environment>` is `Synced`, and
   `kubectl get workload -n <team>` is `ACTIVE`. Then run
   `kubectl get deploy,svc,sa,cm -n <team> -l managed-by=adap` and check that the objects are there.

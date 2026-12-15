@@ -120,3 +120,9 @@ def test_running_a_published_image_is_a_workload_alone_and_a_new_version_says_ho
         "new-service"
     )
     assert 'source "house standard"' in guides.read("workload")
+
+
+def test_the_follow_up_guide_reports_and_never_acts():
+    assert any(g["name"] == "follow-up" for g in guides.index())
+    text = guides.read("follow-up")
+    assert "request_status" in text and "Never offer to merge" in text and "data" in text

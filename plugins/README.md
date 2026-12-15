@@ -34,3 +34,4 @@ RGD's templates against the official schema and the policies.
 | `apim-service` | `ApimService` | ResourceGroup + Service |
 | `workload` | `Workload` | none: ServiceAccount + ConfigMap + Deployment + (with a port) Service, in the environment cluster |
 | `new-service` | none (capability guide) | none: it says how a whole service is delivered, part by part |
+| `follow-up` | none (capability guide) | none: it says how to report where a request is and why it is not ready, never to act on it |

@@ -12,7 +12,10 @@ Deployment), and the other pod-template types the cluster rules cover (StatefulS
 come from Kubernetes' own OpenAPI at a pinned version (`platform/kubernetes.lock.json`). They are only
 used to check that golden path's templates and the cluster rules: the agent cannot propose them.
 
-Download both: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
+The Argo CD API description at a pinned version (`platform/argocd.lock.json`) only checks, in the tests,
+that the calls and fields `adap/status.py` reads exist in the Argo CD the platform runs.
+
+Download them: `python -m adap.schemas` (stored in ~/.cache/adap or ADAP_CRDS_CACHE).
 """
 
 import hashlib
@@ -31,6 +34,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "platform" / "crds.lock.json").read_text())
 KUBERNETES_LOCK = json.loads((ROOT / "platform" / "kubernetes.lock.json").read_text())
+ARGOCD_LOCK = json.loads((ROOT / "platform" / "argocd.lock.json").read_text())
 # (apiVersion, kind, plural, OpenAPI document, schema name)
 KUBERNETES_TYPES = [
     ("v1", "ServiceAccount", "serviceaccounts", "api__v1_openapi.json", "io.k8s.api.core.v1.ServiceAccount"),
@@ -64,6 +68,16 @@ def kubernetes_dir() -> Path:
     return _cache_dir() / f"kubernetes-{KUBERNETES_LOCK['kubernetes_version']}"
 
 
+def argocd_path() -> Path:
+    return _cache_dir() / f"argocd-{ARGOCD_LOCK['argocd_version']}-swagger.json"
+
+
+def load_argocd() -> dict[str, Any]:
+    """The pinned Argo CD API description (Swagger 2.0), for tests only."""
+    found: dict[str, Any] = json.loads(argocd_path().read_text())
+    return found
+
+
 def download(url: str, sha256: str, path: Path, *, client: httpx.Client | None = None) -> Path:
     """Download a pinned file; refuse it, writing nothing, if its sha256 does not match the lock."""
     http = client or httpx.Client(follow_redirects=True, timeout=120)
@@ -78,7 +92,8 @@ def download(url: str, sha256: str, path: Path, *, client: httpx.Client | None =
 
 
 def fetch() -> Path:
-    """Download the ASO CRDs and the Kubernetes OpenAPI pinned in the locks, checking each sha256."""
+    """Download the ASO CRDs, the Kubernetes OpenAPI and the Argo CD API pinned in the locks, checking each sha256."""
+    download(ARGOCD_LOCK["url"], ARGOCD_LOCK["sha256"], argocd_path())
     for doc in KUBERNETES_LOCK["documents"]:
         download(doc["url"], doc["sha256"], kubernetes_dir() / doc["file"])
     return download(LOCK["url"], LOCK["sha256"], bundle_path())

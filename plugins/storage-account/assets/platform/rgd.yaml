@@ -11,8 +11,13 @@ spec:
       environment: string | required=true
       location: string | required=true
       redundancy: string | required=true
+    status:
+      resourceGroup: ${resourceGroup.status.conditions}
+      storage: ${storage.status.conditions}
   resources:
   - id: resourceGroup
+    readyWhen:
+    - '${resourceGroup.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}'
     template:
       apiVersion: resources.azure.com/v1api20200601
       kind: ResourceGroup
@@ -25,6 +30,8 @@ spec:
           environment: ${schema.spec.environment}
           managed-by: adap
   - id: storage
+    readyWhen:
+    - '${storage.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}'
     template:
       apiVersion: storage.azure.com/v1api20230101
       kind: StorageAccount

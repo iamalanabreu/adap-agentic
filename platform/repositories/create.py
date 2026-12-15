@@ -121,6 +121,32 @@ def apply(
     return _result(path, repository, outcome)
 
 
+def last_commit(path: Path, root: Path) -> str:
+    """The commit that last changed a request file: the one its outcome is recorded on, and the one the tool reads."""
+    out = subprocess.run(
+        ["git", "log", "-1", "--format=%H", "--", str(path)], cwd=root, check=True, capture_output=True, text=True
+    )
+    return out.stdout.strip()
+
+
+def record(client: httpx.Client, repository: str, sha: str, result: dict[str, Any]) -> None:
+    """Record a request's outcome as a commit status of the GitOps repository, where the agent reads it.
+
+    `created` and `completed` are `success`; `failed` is `failure`, with the reason. A re-run writes the
+    newest status of the same context on the same commit. A status that cannot be written raises.
+    """
+    name = Path(result["path"]).stem
+    ok = result["outcome"] != "failed"
+    body = {
+        "context": f"adap/repository/{name}",
+        "state": "success" if ok else "failure",
+        "description": (result["reason"] or result["outcome"])[:140],
+    }
+    if ok:
+        body["target_url"] = f"https://github.com/{result['repository']}"
+    client.post(f"/repos/{repository}/statuses/{sha}", json=body).raise_for_status()
+
+
 def _client(token: str) -> httpx.Client:
     return httpx.Client(
         base_url=os.getenv("GITHUB_API_URL", "https://api.github.com"),
@@ -150,6 +176,9 @@ def main(argv: list[str]) -> int:
             )
             for path in changed(before, after, root)
         ]
+    with _client(os.environ["STATUS_TOKEN"]) as statuses:  # the workflow's own token: only this repository
+        for r in results:
+            record(statuses, os.environ["GITHUB_REPOSITORY"], last_commit(Path(r["path"]), root), r)
     lines = ["| Request | Repository | Outcome | Reason |", "| --- | --- | --- | --- |"]
     lines += [
         f"| `{r['path']}` | {r['repository']} | {r['outcome']} | {r['reason'].replace('|', '/')} |" for r in results

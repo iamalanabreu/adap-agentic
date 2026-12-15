@@ -9,7 +9,7 @@ description: "Use when a team asks for object or file storage on Azure (Storage 
 
 ## Propósito
 
-Golden path for Storage Account: the agent proposes a kro `StorageAccountRequest` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed.
+Golden path for Storage Account: the agent proposes a kro `StorageAccountRequest` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed. The instance becomes `ACTIVE` only when what it creates is ready.
 
 ## Contexto e fonte de verdade
 

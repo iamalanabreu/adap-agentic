@@ -10,6 +10,7 @@ on:
   workflow_dispatch: # re-runs every request file; repositories ADAP already created are only completed
 permissions:
   contents: read
+  statuses: write # the outcome of each request, on this repository only
 concurrency:
   group: adap-repositories
   cancel-in-progress: false
@@ -49,6 +50,7 @@ jobs:
       - name: Carry out the repository requests
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          STATUS_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           ADAP_TEMPLATE_PREFIX: ${{ vars.ADAP_TEMPLATE_PREFIX }}

@@ -9,7 +9,7 @@ description: "Use when a team asks for a managed Kubernetes cluster (AKS) on Azu
 
 ## Propósito
 
-Golden path for AKS cluster: the agent proposes a kro `AksCluster` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed.
+Golden path for AKS cluster: the agent proposes a kro `AksCluster` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed. The instance becomes `ACTIVE` only when what it creates is ready.
 
 ## Contexto e fonte de verdade
 

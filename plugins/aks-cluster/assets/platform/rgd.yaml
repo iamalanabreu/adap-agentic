@@ -12,8 +12,13 @@ spec:
       location: string | required=true
       nodeCount: integer | required=true
       vmSize: string | required=true
+    status:
+      resourceGroup: ${resourceGroup.status.conditions}
+      cluster: ${cluster.status.conditions}
   resources:
   - id: resourceGroup
+    readyWhen:
+    - '${resourceGroup.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}'
     template:
       apiVersion: resources.azure.com/v1api20200601
       kind: ResourceGroup
@@ -26,6 +31,8 @@ spec:
           environment: ${schema.spec.environment}
           managed-by: adap
   - id: cluster
+    readyWhen:
+    - '${cluster.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}'
     template:
       apiVersion: containerservice.azure.com/v20260501
       kind: ManagedCluster

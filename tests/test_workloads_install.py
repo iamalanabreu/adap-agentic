@@ -45,6 +45,7 @@ def test_the_project_never_syncs_into_a_system_namespace():
 def test_the_project_syncs_only_workload_instances():
     project = docs("applicationset.yaml")["AppProject"]["spec"]
     assert project["namespaceResourceWhitelist"] == [{"group": "kro.run", "kind": "Workload"}]
+    assert project["clusterResourceWhitelist"] == [{"group": "", "kind": "Namespace"}]
     assert project["sourceRepos"] and all("my-org" in r for r in project["sourceRepos"])
 
 
@@ -63,3 +64,12 @@ def test_the_kro_cluster_role_covers_everything_the_rgd_creates():
         group = template["apiVersion"].rpartition("/")[0]
         assert (group, plurals[template["kind"]]) in granted, template["kind"]
     assert {("kro.run", "workloads"), ("kro.run", "workloads/status")} <= granted
+
+
+def test_a_namespace_manifest_cannot_name_a_system_namespace():
+    """A Namespace names itself, so the `!` destinations do not see it: the same names are denied by name."""
+    project = docs("applicationset.yaml")["AppProject"]["spec"]
+    denied = {d["namespace"].removeprefix("!") for d in project["destinations"] if d["namespace"].startswith("!")}
+    blacklist = project["clusterResourceBlacklist"]
+    assert all(set(e) == {"group", "kind", "name"} and e["group"] == "" and e["kind"] == "Namespace" for e in blacklist)
+    assert {e["name"] for e in blacklist} == denied

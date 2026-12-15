@@ -9,7 +9,7 @@ description: "Use when a team asks for a managed API gateway (Azure API Manageme
 
 ## Propósito
 
-Golden path for API Management service: the agent proposes a kro `ApimService` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed.
+Golden path for API Management service: the agent proposes a kro `ApimService` instance (kro.run/v1alpha1) and the platform RGD creates the ASO resources with the standards already fixed. The instance becomes `ACTIVE` only when what it creates is ready.
 
 ## Contexto e fonte de verdade
 

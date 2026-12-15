@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from adap import tools
+from adap.authz import Requester
 
 AKS: dict[str, Any] = {
     "apiVersion": "kro.run/v1alpha1",
@@ -42,6 +43,17 @@ def test_inventory_errors_come_back_as_text(monkeypatch):
     assert "error" in json.loads(tools.list_instances("payments"))
 
 
+def test_status_errors_come_back_as_text(monkeypatch):
+    monkeypatch.setenv("GITOPS_REPO", "not a repo")
+    monkeypatch.setenv("GITOPS_TOKEN", "t")
+    assert "error" in json.loads(tools.request_status("payments", "orders-api"))
+    requester: Requester = {"sub": "u1", "teams": ["checkout"]}
+    assert (
+        "may not ask for team"
+        in json.loads(tools.request_status("payments", "orders-api", requester=requester))["error"]
+    )
+
+
 def test_agent_has_only_reads_and_one_write():
     names = {t.__name__ for t in tools.TOOLS}
     assert names == {
@@ -54,6 +66,7 @@ def test_agent_has_only_reads_and_one_write():
         "read_docs",
         "validate_manifests",
         "list_instances",
+        "request_status",
         "open_gitops_pr",
     }
     assert tools.open_gitops_pr not in tools.READ_TOOLS
