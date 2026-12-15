@@ -71,6 +71,12 @@ Prerequisites:
 
 - **Before step 3:** list what the baseline would deny. Start with `Warn` instead of `Deny` in
   the bindings if anything existing fails, and fix it before switching to `Deny`.
+- **After step 3, updates too:** the baseline judges every update of a Deployment, so one that
+  does not meet it can no longer change. On a local API server (2026-12-15) re-applying kro
+  v0.10.0's own manifest, unchanged, was denied ("every container needs a read-only root
+  filesystem"), and so was a restart of Argo CD's `argocd-server`. Upgrade kro, and any system
+  Deployment that does not meet the baseline, with the bindings on `Warn`; whether system
+  namespaces leave the binding is open (debt D21).
 - **Namespace created by the sync:** `CreateNamespace=true` needs `{group: "", kind: Namespace}`
   in the project's `clusterResourceWhitelist`, and the file has it: without it Argo CD refuses every
   sync with "resource :Namespace is not permitted in project workloads".

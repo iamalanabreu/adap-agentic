@@ -6,6 +6,89 @@ gate, the inventory, the cluster policies and the kro golden paths.
 
 Last run: 2026-12-11, and sections 7 and 8 on 2026-12-14 (see "Evidence" at the end).
 
+## Quick start: three levels
+
+Pick the level you need; each one adds to the one before.
+
+| Level | What it shows | Needs | Time |
+| --- | --- | --- | --- |
+| 1. Offline | Guard, policies, tools, stages of a request, docs | Python 3.14, `uv` | 5 min |
+| 2. AgentOS and a model | A chat request, the write gate, a draft PR, the catalog | Level 1, Docker, a model key, a GitOps repository | 20 min |
+| 3. Local cluster | Argo CD syncing a merged request, kro creating it, a pod running, and the agent saying where the request is | Level 2, `kind` and `kubectl` | 30 min |
+
+**Level 1, offline.** No key and no network after the downloads:
+
+```bash
+make setup
+```
+
+```bash
+make verify
+```
+
+Expected: exit 0 and every test passing.
+
+**Level 2, AgentOS and a model.** Sections 1 and 2 below: boot AgentOS, ask for a resource,
+`confirm`, `approve`, and find the draft pull request in your GitOps repository.
+
+**Level 3, a local cluster on your computer.** Pods run in `kind`, so this goes further than the
+runs recorded in sections 5 to 8, which were made in a sandbox where pods cannot run. Not run yet
+on a computer with pods (debt D23): tell the owner what you see.
+
+1. Prerequisites: Docker running, [`kind`](https://kind.sigs.k8s.io/) and `kubectl` on the `PATH`,
+   level 1 done, and a GitOps test repository (`my-org/gitops`, branch `main`). If the repository
+   is private, a read-only token for it in `GITOPS_READ_TOKEN` (it is stored only in the local
+   cluster).
+2. Create the cluster. The first run downloads the node image, kro and Argo CD (pinned by version
+   and sha256 in `scripts/local-cluster.sh`):
+
+   ```bash
+   GITOPS_REPO=my-org/gitops make cluster-up
+   ```
+
+   Expected: the four golden paths `Active`, Argo CD up, and the file
+   `~/.cache/adap/local-argocd.env` (mode 600) with `ARGOCD_URL` and the read-only `ARGOCD_TOKEN`.
+   The script keeps a port-forward to Argo CD on `127.0.0.1:8080`. `make cluster-status` shows the
+   state at any time.
+
+3. Run AgentOS on this computer as in section 1 (with `uvicorn`, not `make up`: the port-forward
+   listens only on `127.0.0.1`), with the variables of section 1 and the two of the file:
+
+   ```bash
+   set -a; . ~/.cache/adap/local-argocd.env; set +a
+   ```
+
+4. Ask for a worker that can run under the golden path's baseline (`registry.k8s.io/pause` runs as
+   a numeric non-root user and writes nothing):
+
+   ```bash
+   .venv/bin/python scripts/e2e_chat.py say w1 "I am on the sales team. Run a worker called heartbeat in dev from the image registry.k8s.io/pause:3.10.2, with 1 replica."
+   ```
+
+   Then `say w1 "confirm"` and `approve w1`. Expected: a draft pull request with only
+   `workloads/dev/sales/heartbeat.yaml`.
+5. Ask where it is, before and after you merge the pull request on GitHub:
+
+   ```bash
+   .venv/bin/python scripts/e2e_chat.py say w2 "I am on the sales team. Where is my request heartbeat?"
+   ```
+
+   Expected: `waiting-review` before the merge. After it: `not-synced` until Argo CD reads the
+   commit (about a minute; the ApplicationSet creates the Application `sales-dev`), then
+   `not-ready` while the pod starts, then `ready`. `make cluster-status` shows the `Workload`
+   `ACTIVE`.
+6. Ask for a new version with the image `registry.k8s.io/pause:latest`. Expected: the agent
+   refuses before any pull request (`adap-pinned-image`).
+7. Delete the cluster when you are done. It asks first; nothing outside the kind cluster
+   `adap-local` is touched:
+
+   ```bash
+   make cluster-down
+   ```
+
+The ASO golden paths install and reach `Active`, but their instances stay `not-ready`: there is no
+ASO controller and no Azure.
+
 ## What it proves and what it does not
 
 | Step | Proven by this runbook |
@@ -175,6 +258,10 @@ team; the last two are security scenarios too.
 
 ## 5. Cluster: policies and golden paths
 
+**On your computer:** `make cluster-up` does steps 2, 3 and 5 in a kind cluster, and Argo CD
+replaces step 6 (quick start, level 3). The steps below are how it was run in a sandbox, with the
+API server as a plain process.
+
 1. Start etcd and `kube-apiserver` (same version as `kubectl`), with a static token:
 
    ```bash
@@ -248,6 +335,10 @@ Offline check: `pytest -q tests/test_repositories_automation.py tests/test_templ
 
 ## 7. Workloads (ADR-0013)
 
+**On your computer:** after `make cluster-up` the `workload` golden path is installed and pods
+run, so steps 3 to 7 can be repeated with `kubectl --context kind-adap-local` and an image that
+runs under the baseline (quick start, level 3, step 4).
+
 Same API server and kro as section 5. kro creates resources only in its own cluster, so this
 plays one environment cluster.
 
@@ -318,7 +409,9 @@ model):
 | `failed` | applied; the resource reports an error, or an ASO `Ready` condition false with severity `Error` |
 | `ready` | the resource reports ready, or the automation created the repository |
 
-How to repeat it, in outline:
+**On your computer:** quick start, level 3, does steps 1 to 3 with Argo CD installed from its
+official manifest, the ApplicationSet controller included, and a real pod. How it was repeated in
+the sandbox, in outline:
 
 1. Argo CD as processes against the API server of section 5, with a local git repository as the
    GitOps repository, the AppProject of [platform/workloads/](../platform/workloads/README.md) and
@@ -359,10 +452,24 @@ harmless, it costs GitHub calls.
 
 Not proven: a real hub with a real GitHub, real ASO conditions from Azure and pods running (debt D22).
 
+## Common problems (local cluster)
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `missing: kind` (or another tool) | Install it and run `make cluster-up` again; the script names every missing tool before it does anything. |
+| `Docker is not running` | Start Docker Desktop or the Docker daemon. |
+| `checksum of ... is not the pinned one` | The download changed or was cut. Delete the file named in `~/.cache/adap` and run again; if it repeats, do not work around it. |
+| `Argo CD did not answer on 127.0.0.1:8080` | The port is taken: `ARGOCD_PORT=8090 make cluster-up`, and the file gets the new address. |
+| `request_status` says the delivery layer is not configured | AgentOS did not get `ARGOCD_URL` and `ARGOCD_TOKEN`: load the file in the shell that starts it. AgentOS in Docker (`make up`) cannot reach the port-forward. |
+| No Application `sales-dev` after the merge | The ApplicationSet reads `workloads/dev/*` on `GITOPS_BASE` (default `main`) of `GITOPS_REPO`. For a private repository, set `GITOPS_READ_TOKEN` and run `make cluster-up` again. |
+| The pod is `ImagePullBackOff` or `CreateContainerConfigError` | The image cannot be pulled, or it runs as root or by user name: the baseline needs a numeric non-root user and a read-only root file system. |
+| The sync failed with an `adap-*` message | A policy denied the object at apply; the message names the rule, and `request_status` shows it as `sync-failed`. |
+| `make cluster-up` again says kro or Argo CD is "not updated" | Expected: the policies are installed last, and the workload baseline then denies any update of kro's and Argo CD's own Deployments, which do not meet it. To upgrade them, `make cluster-down` and `make cluster-up`. |
+
 ## Limits found
 
 - **kind and k3s do not start in sandboxes** that refuse `oom_score_adj` to nested containers, so
-  pods (and Argo CD) cannot run there. The API server, etcd, kro and AgentOS run as plain
+  pods (and Argo CD) cannot run there; on your own computer use level 3 of the quick start. The API server, etcd, kro and AgentOS run as plain
   processes or containers instead, and so do Argo CD's own components (section 8).
 - **Network proxies:** a session that only allows git for repository writes needs `GITOPS_TRANSPORT=git`.
 - **Model gateways with a DLP filter** may redact GUID-like strings (resource IDs) before the model
